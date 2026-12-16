@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="@color/aerix_play_text" android:pathData="M8,5.5C8,4.72 8.85,4.24 9.52,4.64l10.28,6.14a1.42,1.42 0,0 1,0 2.44L9.52,19.36C8.85,19.76 8,19.28 8,18.5z" />
+</vector>

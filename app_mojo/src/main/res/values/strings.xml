@@ -2,6 +2,26 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
     <string name="app_short_name">Aerix Plus</string>
+    <string name="aerix_versions">Versions</string>
+    <string name="aerix_versions_subtitle">Manage installs</string>
+    <string name="aerix_mods">Mods &amp; packs</string>
+    <string name="aerix_mods_subtitle">Browse &amp; install</string>
+    <string name="aerix_resource_packs">Resource packs</string>
+    <string name="aerix_packs_subtitle">Textures &amp; shaders</string>
+    <string name="aerix_worlds">Worlds</string>
+    <string name="aerix_worlds_subtitle">Saved worlds</string>
+    <string name="aerix_your_instances">YOUR INSTANCES</string>
+    <string name="aerix_loading_instances">Loading your instances…</string>
+    <string name="aerix_no_instances">No instances yet</string>
+    <string name="aerix_new_instance_subtitle">Create a new profile</string>
+    <string name="aerix_instance_default">Unnamed instance</string>
+    <string name="aerix_version_not_set">Version not set</string>
+    <string name="aerix_select_instance">Select instance %1$s</string>
+    <string name="aerix_controller_mapping">Controller mapping</string>
+    <string name="aerix_open_versions">Versions</string>
+    <string name="aerix_open_mods">Mods and packs</string>
+    <string name="aerix_open_resource_packs">Resource packs</string>
+    <string name="aerix_open_worlds">Worlds</string>
 
     <!-- Action bar part -->
 
