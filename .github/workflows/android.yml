@@ -58,32 +58,10 @@ jobs:
           max-size: 1G
 
       - name: Build full-runtime APK
-        shell: bash
-        run: |
-          set +e
-          gradle :app_mojo:assembleFullDebug --stacktrace > /tmp/full-runtime-build.log 2>&1
-          build_status=$?
-          tail -n 40 /tmp/full-runtime-build.log
-          if [ "$build_status" -ne 0 ]; then
-            grep -Ei 'FAILURE:|What went wrong:|(^| )e: |error:|Could not|Execution failed|Exception|Caused by:' /tmp/full-runtime-build.log | tail -n 20 | while IFS= read -r line; do
-              echo "::error title=Full-runtime build::$line"
-            done
-            exit "$build_status"
-          fi
+        run: gradle :app_mojo:assembleFullDebug
 
       - name: Build no-runtime APK
-        shell: bash
-        run: |
-          set +e
-          gradle :app_mojo:assembleNoruntimeDebug --stacktrace > /tmp/no-runtime-build.log 2>&1
-          build_status=$?
-          tail -n 40 /tmp/no-runtime-build.log
-          if [ "$build_status" -ne 0 ]; then
-            grep -Ei 'FAILURE:|What went wrong:|(^| )e: |error:|Could not|Execution failed|Exception|Caused by:' /tmp/no-runtime-build.log | tail -n 20 | while IFS= read -r line; do
-              echo "::error title=No-runtime build::$line"
-            done
-            exit "$build_status"
-          fi
+        run: gradle :app_mojo:assembleNoruntimeDebug
 
       - name: Upload full-runtime APK
         uses: actions/upload-artifact@v4

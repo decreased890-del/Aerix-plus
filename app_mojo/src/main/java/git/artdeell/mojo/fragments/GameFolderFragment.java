@@ -156,10 +156,10 @@ public class GameFolderFragment extends Fragment {
                 labels.addView(meta);
             }
             File file = mEntries.get(position);
-            boolean parent = file.equals(mCurrent.getParentFile());
-            icon.setText(parent ? "‹" : file.isDirectory() ? "▰" : "▱");
-            name.setText(parent ? "Parent folder" : file.getName());
-            meta.setText(parent ? "Go up one level" : file.isDirectory() ? "Folder" : readableSize(file.length()));
+            boolean parentEntry = file.equals(mCurrent.getParentFile());
+            icon.setText(parentEntry ? "‹" : file.isDirectory() ? "▰" : "▱");
+            name.setText(parentEntry ? "Parent folder" : file.getName());
+            meta.setText(parentEntry ? "Go up one level" : file.isDirectory() ? "Folder" : readableSize(file.length()));
             return row;
         }
     }
