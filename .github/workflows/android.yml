@@ -65,9 +65,9 @@ jobs:
           build_status=$?
           tail -n 40 /tmp/full-runtime-build.log
           if [ "$build_status" -ne 0 ]; then
-            while IFS= read -r line; do
+            grep -Ei 'FAILURE:|What went wrong:|(^| )e: |error:|Could not|Execution failed|Exception|Caused by:' /tmp/full-runtime-build.log | tail -n 20 | while IFS= read -r line; do
               echo "::error title=Full-runtime build::$line"
-            done < <(tail -n 30 /tmp/full-runtime-build.log)
+            done
             exit "$build_status"
           fi
 
@@ -79,9 +79,9 @@ jobs:
           build_status=$?
           tail -n 40 /tmp/no-runtime-build.log
           if [ "$build_status" -ne 0 ]; then
-            while IFS= read -r line; do
+            grep -Ei 'FAILURE:|What went wrong:|(^| )e: |error:|Could not|Execution failed|Exception|Caused by:' /tmp/no-runtime-build.log | tail -n 20 | while IFS= read -r line; do
               echo "::error title=No-runtime build::$line"
-            done < <(tail -n 30 /tmp/no-runtime-build.log)
+            done
             exit "$build_status"
           fi
 
