@@ -8,8 +8,10 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/controller_mapper_default_view"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:focusable="true">
+        android:layout_height="58dp"
+        android:background="@drawable/aerix_card_ripple"
+        android:focusable="true"
+        android:paddingVertical="2dp">
 
         <!-- Content description is set in ViewHolder -->
         <ImageView

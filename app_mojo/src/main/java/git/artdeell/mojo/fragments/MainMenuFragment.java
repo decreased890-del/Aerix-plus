@@ -84,8 +84,9 @@ public class MainMenuFragment extends Fragment {
         view.findViewById(R.id.versions_button).setOnClickListener(v -> mVersionSpinner.performClick());
         view.findViewById(R.id.mods_button).setOnClickListener(v ->
                 Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
-        view.findViewById(R.id.resource_packs_button).setOnClickListener(v -> openSelectedFolder("resourcepacks"));
-        view.findViewById(R.id.worlds_button).setOnClickListener(v -> openSelectedFolder("saves"));
+        view.findViewById(R.id.resource_packs_button).setOnClickListener(v -> openGameFolder("resourcepacks", "RESOURCE PACKS"));
+        view.findViewById(R.id.worlds_button).setOnClickListener(v -> openGameFolder("saves", "WORLDS"));
+        view.findViewById(R.id.worlds_shortcut).setOnClickListener(v -> openGameFolder("saves", "WORLDS"));
 
         loadRecentInstances();
     }
@@ -123,29 +124,24 @@ public class MainMenuFragment extends Fragment {
         }
 
         if (displayOrder.isEmpty()) {
-            TextView empty = new TextView(requireContext());
-            empty.setText(R.string.aerix_no_instances);
-            empty.setTextColor(ContextCompat.getColor(requireContext(), R.color.secondary_text));
-            empty.setGravity(Gravity.CENTER_VERTICAL);
-            mRecentInstances.addView(empty, new LinearLayout.LayoutParams(
+            mRecentInstances.addView(createAddInstanceCard(), new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
             return;
         }
 
-        int margin = dp(7);
         for (int index = 0; index < displayOrder.size(); index++) {
             final int instanceIndex = displayOrder.get(index);
             DisplayInstance instance = instances.list.get(instanceIndex);
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-            if (index == 0) cardParams.rightMargin = margin;
-            else cardParams.leftMargin = margin;
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+            cardParams.bottomMargin = dp(3);
+            if (index > 0) cardParams.topMargin = dp(3);
             mRecentInstances.addView(createInstanceCard(instance), cardParams);
         }
         if (displayOrder.size() < 2) {
             LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-            addParams.leftMargin = margin;
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+            addParams.topMargin = dp(displayOrder.isEmpty() ? 0 : 3);
             mRecentInstances.addView(createAddInstanceCard(), addParams);
         }
     }
@@ -155,7 +151,7 @@ public class MainMenuFragment extends Fragment {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        card.setPadding(dp(7), dp(3), dp(7), dp(3));
         card.setBackground(ContextCompat.getDrawable(context, R.drawable.aerix_card_ripple));
         card.setClickable(true);
         card.setFocusable(true);
@@ -163,8 +159,8 @@ public class MainMenuFragment extends Fragment {
         ImageView icon = new ImageView(context);
         icon.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_add));
         icon.setColorFilter(ContextCompat.getColor(context, R.color.secondary_text));
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(44), dp(44));
-        iconParams.setMarginEnd(dp(12));
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(28), dp(28));
+        iconParams.setMarginEnd(dp(7));
         card.addView(icon, iconParams);
 
         LinearLayout labels = new LinearLayout(context);
@@ -175,7 +171,7 @@ public class MainMenuFragment extends Fragment {
         TextView name = new TextView(context);
         name.setText(R.string.create_instance);
         name.setTextColor(ContextCompat.getColor(context, R.color.primary_text));
-        name.setTextSize(15);
+        name.setTextSize(12);
         name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
         labels.addView(name, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -183,10 +179,10 @@ public class MainMenuFragment extends Fragment {
         TextView subtitle = new TextView(context);
         subtitle.setText(R.string.aerix_new_instance_subtitle);
         subtitle.setTextColor(ContextCompat.getColor(context, R.color.secondary_text));
-        subtitle.setTextSize(12);
+        subtitle.setTextSize(10);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        subtitleParams.topMargin = dp(4);
+        subtitleParams.topMargin = dp(1);
         labels.addView(subtitle, subtitleParams);
 
         card.setOnClickListener(v -> Tools.swapFragment(requireActivity(),
@@ -199,7 +195,7 @@ public class MainMenuFragment extends Fragment {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        card.setPadding(dp(7), dp(3), dp(7), dp(3));
         card.setBackground(ContextCompat.getDrawable(context, R.drawable.aerix_card_ripple));
         card.setClickable(true);
         card.setFocusable(true);
@@ -209,8 +205,8 @@ public class MainMenuFragment extends Fragment {
         Drawable drawable = InstanceIconProvider.fetchIcon(getResources(), instance);
         icon.setImageDrawable(drawable);
         icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        iconParams.setMarginEnd(dp(12));
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(28), dp(28));
+        iconParams.setMarginEnd(dp(7));
         card.addView(icon, iconParams);
 
         LinearLayout labels = new LinearLayout(context);
@@ -221,7 +217,7 @@ public class MainMenuFragment extends Fragment {
         TextView name = new TextView(context);
         name.setText(displayName(instance));
         name.setTextColor(ContextCompat.getColor(context, R.color.primary_text));
-        name.setTextSize(15);
+        name.setTextSize(12);
         name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -232,12 +228,12 @@ public class MainMenuFragment extends Fragment {
         version.setText(Tools.validOrNullString(instance.versionId) == null
                 ? getString(R.string.aerix_version_not_set) : instance.versionId);
         version.setTextColor(ContextCompat.getColor(context, R.color.secondary_text));
-        version.setTextSize(12);
+        version.setTextSize(10);
         version.setMaxLines(1);
         version.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams versionParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        versionParams.topMargin = dp(4);
+        versionParams.topMargin = dp(1);
         labels.addView(version, versionParams);
 
         card.setOnClickListener(v -> {
@@ -293,18 +289,13 @@ public class MainMenuFragment extends Fragment {
         menu.show();
     }
 
-    private void openSelectedFolder(String folderName) {
-        Instance instance = Instances.loadSelectedInstance();
-        if (instance == null) {
+    private void openGameFolder(String folderName, String title) {
+        if (Instances.loadSelectedInstance() == null) {
             Toast.makeText(requireContext(), R.string.no_instance, Toast.LENGTH_LONG).show();
             return;
         }
-        File folder = new File(instance.getGameDirectory(), folderName);
-        if (!FileUtils.ensureDirectorySilently(folder)) {
-            Toast.makeText(requireContext(), R.string.gamedir_open_failed, Toast.LENGTH_LONG).show();
-            return;
-        }
-        openPath(requireContext(), folder, false);
+        Tools.swapFragment(requireActivity(), GameFolderFragment.class, GameFolderFragment.TAG,
+                GameFolderFragment.arguments(folderName, title));
     }
 
     private void openGameDirectory(Context context) {

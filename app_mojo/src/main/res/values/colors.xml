@@ -5,24 +5,24 @@
 
     <color name="minebutton_color">#E8E7EE</color>
     <color name="minebutton_secondary">#27282D</color>
-    <color name="background_app">#101114</color>
+    <color name="background_app">#08090B</color>
     <color name="divider">#303137</color>
     <color name="background_overlay">#26272C</color>
-    <color name="background_status_bar">#15161A</color>
+    <color name="background_status_bar">#08090B</color>
     <color name="background_bottom_bar">#17181C</color>
     <color name="icon_outline_color">#FFFFFF</color>
     <color name="primary_text">#F4F3F7</color>
     <color name="secondary_text">#A9A9B2</color>
 
-    <color name="aerix_card">#1A1B20</color>
-    <color name="aerix_outline">#34363D</color>
+    <color name="aerix_card">#111215</color>
+    <color name="aerix_outline">#2C2D32</color>
     <color name="aerix_ripple">#28FFFFFF</color>
     <color name="aerix_play_surface">#E9E8EF</color>
     <color name="aerix_play_pressed">#D8D7DE</color>
     <color name="aerix_play_disabled">#777780</color>
     <color name="aerix_play_text">#131419</color>
-    <color name="aerix_accent_violet">#B59AF6</color>
-    <color name="aerix_accent_teal">#82CBC4</color>
-    <color name="aerix_accent_amber">#E7B56B</color>
-    <color name="aerix_accent_green">#91C78C</color>
+    <color name="aerix_accent_violet">#D8D8DE</color>
+    <color name="aerix_accent_teal">#C2C2C9</color>
+    <color name="aerix_accent_amber">#A9A9B2</color>
+    <color name="aerix_accent_green">#E9E8EF</color>
 </resources>
