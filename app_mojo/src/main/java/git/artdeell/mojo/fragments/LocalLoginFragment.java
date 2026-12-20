@@ -31,6 +31,10 @@ public class LocalLoginFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mUsernameEditText = view.findViewById(R.id.login_edit_email);
+        View backButton = view.findViewById(R.id.local_back_button);
+        if (backButton != null) {
+            backButton.setOnClickListener(v -> requireActivity().onBackPressed());
+        }
         view.findViewById(R.id.login_button).setOnClickListener(v -> {
             if(!checkEditText()) {
                 Context context = v.getContext();

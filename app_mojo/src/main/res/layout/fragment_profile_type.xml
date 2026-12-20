@@ -82,10 +82,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
         <!-- OptiFine -->
@@ -107,8 +107,7 @@
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_px_zap"
-                android:tint="#EDEAE1" />
+                android:src="@drawable/ic_aerix_zap" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -135,10 +134,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
         <TextView
@@ -193,10 +192,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
         <!-- Quilt -->
@@ -245,10 +244,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
         <!-- Forge -->
@@ -297,10 +296,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
         <!-- NeoForge -->
@@ -349,10 +348,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
         <!-- Legacy Fabric -->
@@ -402,10 +401,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
         <!-- Modpack -->
@@ -455,10 +454,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
         <!-- BTA -->
@@ -508,10 +507,10 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_aerix_chevron_right" />
+                android:src="@drawable/ic_aerix_radio_ring" />
         </LinearLayout>
 
     </LinearLayout>

@@ -35,6 +35,7 @@ import git.artdeell.mojo.fragments.InstanceEditorFragment;
 import git.artdeell.mojo.fragments.LibraryFragment;
 import git.artdeell.mojo.fragments.MainMenuFragment;
 import git.artdeell.mojo.fragments.MicrosoftLoginFragment;
+import git.artdeell.mojo.fragments.OAuthFragment;
 import git.artdeell.mojo.fragments.ProfileTypeSelectFragment;
 import git.artdeell.mojo.fragments.SearchModFragment;
 import git.artdeell.mojo.fragments.SelectAuthFragment;
@@ -59,6 +60,7 @@ public class LauncherActivity extends BaseActivity {
 
     private FragmentContainerView mFragmentView;
     private View mTopBar;
+    private View mSidebarRail;
     private ImageButton mNavHomeButton;
     private ImageButton mNavInstancesButton;
     private ImageButton mNavModsButton;
@@ -246,9 +248,15 @@ public class LauncherActivity extends BaseActivity {
 
     private void updateShellForFragment(@NonNull Fragment f) {
         boolean isHome = f instanceof MainMenuFragment;
+        boolean isAuthFullscreen = f instanceof SelectAuthFragment
+                || f instanceof LocalLoginFragment
+                || f instanceof WebViewCompletionFragment;
         boolean isInstances = f instanceof LibraryFragment || f instanceof InstanceEditorFragment || f instanceof ProfileTypeSelectFragment;
         boolean isMods = f instanceof SearchModFragment;
         boolean isSettings = f instanceof LauncherPreferenceFragment;
+
+        mSidebarRail.setVisibility(isAuthFullscreen ? View.GONE : View.VISIBLE);
+        mTopBar.setVisibility(isAuthFullscreen ? View.GONE : View.VISIBLE);
 
         setRailItemActive(mNavHomeButton, isHome);
         setRailItemActive(mNavInstancesButton, isInstances);
@@ -258,13 +266,13 @@ public class LauncherActivity extends BaseActivity {
         ViewGroup.LayoutParams lp = mFragmentView.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-            int targetTop = isHome ? 0 : dp(56);
+            int targetTop = (isHome || isAuthFullscreen) ? 0 : dp(56);
             if (mlp.topMargin != targetTop) {
                 mlp.topMargin = targetTop;
                 mFragmentView.setLayoutParams(mlp);
             }
         }
-        mTopBar.setBackgroundColor(isHome ? Color.TRANSPARENT : ContextCompat.getColor(this, R.color.background_app));
+        mTopBar.setBackgroundColor(isHome ? Color.TRANSPARENT : Color.parseColor("#0D0D0F"));
     }
 
     private void setRailItemActive(@NonNull ImageButton button, boolean active) {
@@ -402,6 +410,7 @@ public class LauncherActivity extends BaseActivity {
     private void bindViews(){
         mFragmentView = findViewById(R.id.container_fragment);
         mTopBar = findViewById(R.id.aerix_top_bar);
+        mSidebarRail = findViewById(R.id.aerix_sidebar_rail);
         mNavHomeButton = findViewById(R.id.nav_home_button);
         mNavInstancesButton = findViewById(R.id.nav_instances_button);
         mNavModsButton = findViewById(R.id.nav_mods_button);

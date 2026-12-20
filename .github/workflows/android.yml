@@ -62,6 +62,18 @@ jobs:
           path: ~/.android/debug.keystore
           key: aerix-plus-debug-keystore-v1
 
+      - name: Ensure debug keystore exists
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -noprompt -storetype PKCS12 \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          ls -la "$HOME/.android/debug.keystore"
+
       - name: Set up CCache
         uses: jianmingyong/ccache-action@v1
         with:

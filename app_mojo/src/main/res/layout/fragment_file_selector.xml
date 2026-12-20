@@ -24,7 +24,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_px_folder"
+            android:src="@drawable/ic_aerix_folder"
             android:tint="#EDEAE1" />
 
         <TextView
