@@ -2,9 +2,14 @@ name: Aerix Plus Android CI
 
 on:
   push:
-  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish APK to the apk-latest GitHub release (only when explicitly requested)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -83,29 +88,20 @@ jobs:
           path: app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
           if-no-files-found: error
 
-      - name: Publish APK release
-        if: github.ref == 'refs/heads/arena/5eabbbf1-aerix-plus' || github.ref == 'refs/heads/main'
+      - name: Publish APK release (manual opt-in only)
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           NOTES=$(cat <<'NOTES'
-          Debug-signed AERIX launcher builds, rebuilt automatically from this branch.
+          Debug-signed AERIX launcher builds.
 
-          - `app_mojo-full-debug.apk` — full runtime (recommended, includes the bundled runtime support)
+          - `app_mojo-full-debug.apk` — full runtime (recommended, includes bundled runtime support)
           - `app_mojo-noruntime-debug.apk` — smaller build without the bundled runtime
 
           Install on Android 8+ (allow "install unknown apps" for your file manager/browser).
-          Signed with the Android debug key: not a store build.
-
-          Includes the full AERIX Obsidian & Cream overhaul across the dashboard, tabbed
-          Library (Versions, Worlds, Resource Packs), accounts & login flows, instance
-          creator/editor, mod browser, modloader installers, settings screens, controller
-          remapper, file browser, and dialogs.
-
-          Upgrade note: future CI builds reuse a cached debug keystore so APKs install
-          in-place cleanly. If updating from an older build signed with an uncached
-          runner key, Android may require a one-time uninstall before installing.
+          Signed with the cached Android debug keystore for in-place updates between CI builds.
           NOTES
           )
           gh release view apk-latest >/dev/null 2>&1 || \

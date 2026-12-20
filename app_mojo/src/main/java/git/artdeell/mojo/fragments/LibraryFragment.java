@@ -5,20 +5,28 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import org.apache.commons.io.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -33,6 +41,8 @@ import java.util.zip.ZipFile;
 import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.extra.ExtraConstants;
+import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceIconProvider;
 import git.artdeell.mojo.instances.Instances;
@@ -41,8 +51,9 @@ public class LibraryFragment extends Fragment {
     public static final String TAG = "AERIX_LIBRARY_FRAGMENT";
 
     private static final int TAB_VERSIONS = 0;
-    private static final int TAB_WORLDS = 1;
+    private static final int TAB_MODPACKS = 1;
     private static final int TAB_PACKS = 2;
+    private static final int TAB_WORLDS = 3;
 
     private static final int[] WORLD_FALLBACK_RES = {
             R.drawable.aerix_world_oak,
@@ -51,14 +62,20 @@ public class LibraryFragment extends Fragment {
     };
 
     private TextView mTabVersions;
-    private TextView mTabWorlds;
+    private TextView mTabModpacks;
     private TextView mTabPacks;
+    private TextView mTabWorlds;
+    private TextView mCountBadge;
+    private EditText mSearchInput;
     private RecyclerView mRecycler;
     private View mEmptyState;
     private TextView mEmptyTitle;
     private TextView mEmptySubtitle;
+    private Button mEmptyActionBtn;
 
     private int mActiveTab = TAB_VERSIONS;
+    private String mQuery = "";
+    private final List<LibraryEntry> mAllEntries = new ArrayList<>();
     private final LibraryAdapter mAdapter = new LibraryAdapter();
 
     public LibraryFragment() {
@@ -70,12 +87,16 @@ public class LibraryFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         mTabVersions = view.findViewById(R.id.library_tab_versions);
-        mTabWorlds = view.findViewById(R.id.library_tab_worlds);
+        mTabModpacks = view.findViewById(R.id.library_tab_modpacks);
         mTabPacks = view.findViewById(R.id.library_tab_packs);
+        mTabWorlds = view.findViewById(R.id.library_tab_worlds);
+        mCountBadge = view.findViewById(R.id.library_count_badge);
+        mSearchInput = view.findViewById(R.id.library_search_input);
         mRecycler = view.findViewById(R.id.library_recycler);
         mEmptyState = view.findViewById(R.id.library_empty_state);
         mEmptyTitle = view.findViewById(R.id.library_empty_title);
         mEmptySubtitle = view.findViewById(R.id.library_empty_subtitle);
+        mEmptyActionBtn = view.findViewById(R.id.library_empty_action_btn);
 
         mRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         mRecycler.setAdapter(mAdapter);
@@ -84,9 +105,22 @@ public class LibraryFragment extends Fragment {
                 Tools.swapFragment(requireActivity(), ProfileTypeSelectFragment.class,
                         ProfileTypeSelectFragment.TAG, null));
 
+        mSearchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                mQuery = s == null ? "" : s.toString().trim().toLowerCase(Locale.ROOT);
+                applyFilter();
+            }
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
         mTabVersions.setOnClickListener(v -> switchTab(TAB_VERSIONS));
-        mTabWorlds.setOnClickListener(v -> switchTab(TAB_WORLDS));
+        mTabModpacks.setOnClickListener(v -> switchTab(TAB_MODPACKS));
         mTabPacks.setOnClickListener(v -> switchTab(TAB_PACKS));
+        mTabWorlds.setOnClickListener(v -> switchTab(TAB_WORLDS));
 
         switchTab(mActiveTab);
     }
@@ -100,8 +134,15 @@ public class LibraryFragment extends Fragment {
     private void switchTab(int tab) {
         mActiveTab = tab;
         styleTab(mTabVersions, tab == TAB_VERSIONS);
-        styleTab(mTabWorlds, tab == TAB_WORLDS);
+        styleTab(mTabModpacks, tab == TAB_MODPACKS);
         styleTab(mTabPacks, tab == TAB_PACKS);
+        styleTab(mTabWorlds, tab == TAB_WORLDS);
+        if (mSearchInput != null) {
+            if (tab == TAB_VERSIONS) mSearchInput.setHint("Search versions...");
+            else if (tab == TAB_MODPACKS) mSearchInput.setHint("Search modpacks...");
+            else if (tab == TAB_PACKS) mSearchInput.setHint("Search resource packs...");
+            else mSearchInput.setHint("Search worlds...");
+        }
         loadActiveTab();
     }
 
@@ -120,7 +161,9 @@ public class LibraryFragment extends Fragment {
         MojoApplication.sExecutorService.execute(() -> {
             List<LibraryEntry> entries = new ArrayList<>();
             if (requestedTab == TAB_VERSIONS) {
-                loadVersions(entries);
+                loadVersions(entries, false);
+            } else if (requestedTab == TAB_MODPACKS) {
+                loadVersions(entries, true);
             } else if (requestedTab == TAB_WORLDS) {
                 loadWorlds(entries);
             } else {
@@ -128,40 +171,70 @@ public class LibraryFragment extends Fragment {
             }
             Tools.runOnUiThread(() -> {
                 if (!isAdded() || requestedTab != mActiveTab) return;
-                mAdapter.setEntries(entries);
-                boolean empty = entries.isEmpty();
-                mEmptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
-                mRecycler.setVisibility(empty ? View.GONE : View.VISIBLE);
-                if (empty) {
-                    if (requestedTab == TAB_WORLDS) {
-                        mEmptyTitle.setText("No worlds found");
-                        mEmptySubtitle.setText("Launch Minecraft and create a world to manage it here.");
-                    } else if (requestedTab == TAB_PACKS) {
-                        mEmptyTitle.setText("No resource packs found");
-                        mEmptySubtitle.setText("Drop .zip packs into the resourcepacks folder of your instance.");
-                    } else {
-                        mEmptyTitle.setText("No instances yet");
-                        mEmptySubtitle.setText("Tap + NEW to install Minecraft or a modloader profile.");
-                    }
-                }
+                mAllEntries.clear();
+                mAllEntries.addAll(entries);
+                applyFilter();
             });
         });
     }
 
-    private void loadVersions(@NonNull List<LibraryEntry> out) {
+    private void applyFilter() {
+        List<LibraryEntry> filtered = new ArrayList<>();
+        for (LibraryEntry e : mAllEntries) {
+            if (mQuery.isEmpty()
+                    || (e.title != null && e.title.toLowerCase(Locale.ROOT).contains(mQuery))
+                    || (e.meta != null && e.meta.toLowerCase(Locale.ROOT).contains(mQuery))) {
+                filtered.add(e);
+            }
+        }
+        mCountBadge.setText(String.valueOf(filtered.size()));
+        mAdapter.setEntries(filtered);
+
+        boolean empty = filtered.isEmpty();
+        mEmptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+        mRecycler.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (empty) {
+            mEmptyActionBtn.setVisibility(View.GONE);
+            if (!mQuery.isEmpty()) {
+                mEmptyTitle.setText("No matching items");
+                mEmptySubtitle.setText("Try clearing your search filter.");
+            } else if (mActiveTab == TAB_MODPACKS) {
+                mEmptyTitle.setText("No modpacks installed");
+                mEmptySubtitle.setText("Browse Modrinth or CurseForge to install a modpack into its own isolated profile.");
+                mEmptyActionBtn.setText("Browse Modpacks");
+                mEmptyActionBtn.setVisibility(View.VISIBLE);
+                mEmptyActionBtn.setOnClickListener(v ->
+                        Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
+            } else if (mActiveTab == TAB_WORLDS) {
+                mEmptyTitle.setText("No worlds found");
+                mEmptySubtitle.setText("Launch Minecraft and create a world to manage it here.");
+            } else if (mActiveTab == TAB_PACKS) {
+                mEmptyTitle.setText("No resource packs found");
+                mEmptySubtitle.setText("Drop .zip packs into the resourcepacks folder of your active instance.");
+            } else {
+                mEmptyTitle.setText("No instances yet");
+                mEmptySubtitle.setText("Tap + NEW INSTANCE to install Minecraft or a modloader profile.");
+            }
+        }
+    }
+
+    private void loadVersions(@NonNull List<LibraryEntry> out, boolean modpacksOnly) {
         try {
             Instance selected = Instances.loadSelectedInstance();
             List<Instance> all = Instances.loadAllInstances();
             String selectedKey = selected != null ? selected.getGameDirectory().getAbsolutePath() + "|" + selected.name + "|" + selected.versionId : null;
             for (Instance inst : all) {
+                boolean isIsolated = !inst.sharedData;
+                if (modpacksOnly && !isIsolated) continue;
+
                 String title = Tools.isValidString(inst.name) ? inst.name : inst.versionId;
                 if (!Tools.isValidString(title)) title = "Instance";
                 String ver = Tools.isValidString(inst.versionId) ? inst.versionId : "No version";
-                String dirNote = inst.sharedData ? "Shared game dir" : "Isolated dir";
+                String dirNote = inst.sharedData ? "Shared game dir" : "Isolated modpack dir";
                 String key = inst.getGameDirectory().getAbsolutePath() + "|" + inst.name + "|" + inst.versionId;
                 boolean isSelected = selectedKey != null && selectedKey.equals(key);
                 long ts = inst.getLastActivityTimestamp();
-                String meta = ver + " · " + dirNote;
+                String meta = "Minecraft " + ver + " · " + dirNote;
                 if (ts > 0L) {
                     CharSequence rel = DateUtils.getRelativeTimeSpanString(ts,
                             System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS,
@@ -172,14 +245,13 @@ public class LibraryFragment extends Fragment {
                 LibraryEntry entry = new LibraryEntry();
                 entry.title = title;
                 entry.meta = meta;
-                entry.badge = isSelected ? "ACTIVE" : null;
+                entry.badge = isSelected ? "ACTIVE" : (inst.installer != null ? "INSTALLING" : null);
                 entry.instance = inst;
                 entry.isSelected = isSelected;
                 entry.fallbackDrawable = InstanceIconProvider.fetchIcon(getResources(), inst);
                 out.add(entry);
             }
-        } catch (IOException e) {
-            // Leave list empty if instances dir can't be enumerated
+        } catch (IOException ignored) {
         }
     }
 
@@ -198,6 +270,7 @@ public class LibraryFragment extends Fragment {
                     System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS,
                     DateUtils.FORMAT_ABBREV_RELATIVE);
             entry.meta = formatBytes(size) + " · " + rel;
+            entry.file = world;
             entry.fallbackResId = WORLD_FALLBACK_RES[idx % WORLD_FALLBACK_RES.length];
             File icon = new File(world, "icon.png");
             if (icon.isFile()) {
@@ -222,10 +295,41 @@ public class LibraryFragment extends Fragment {
             entry.title = pack.getName().replaceAll("(?i)\\.zip$", "");
             long size = pack.isDirectory() ? dirSizeLimited(pack, 200) : pack.length();
             entry.meta = (pack.isDirectory() ? "Folder pack" : "ZIP archive") + " · " + formatBytes(size);
+            entry.file = pack;
             entry.fallbackResId = R.drawable.ic_aerix_cube_filled;
             entry.bitmap = extractPackIcon(pack);
             out.add(entry);
         }
+    }
+
+    private void confirmDeleteFile(@NonNull File target, @NonNull String label) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Delete " + label + "?")
+                .setMessage("This will permanently remove \"" + label + "\" from this device.")
+                .setNegativeButton(R.string.global_no, null)
+                .setPositiveButton(R.string.global_delete, (d, w) -> {
+                    MojoApplication.sExecutorService.execute(() -> {
+                        boolean ok = false;
+                        try {
+                            if (target.isDirectory()) {
+                                FileUtils.deleteDirectory(target);
+                                ok = true;
+                            } else {
+                                ok = target.delete();
+                            }
+                        } catch (IOException ignored) {
+                        }
+                        boolean finalOk = ok;
+                        Tools.runOnUiThread(() -> {
+                            if (!isAdded()) return;
+                            Toast.makeText(requireContext(),
+                                    finalOk ? "Deleted " + label : "Failed to delete " + label,
+                                    Toast.LENGTH_SHORT).show();
+                            loadActiveTab();
+                        });
+                    });
+                })
+                .show();
     }
 
     @Nullable
@@ -252,9 +356,8 @@ public class LibraryFragment extends Fragment {
     }
 
     private static long dirSizeLimited(@NonNull File dir, int maxFiles) {
-        long total = 0L;
         int[] count = new int[]{0};
-        return walkSize(dir, maxFiles, count, total);
+        return walkSize(dir, maxFiles, count, 0L);
     }
 
     private static long walkSize(@NonNull File dir, int maxFiles, int[] count, long acc) {
@@ -286,6 +389,7 @@ public class LibraryFragment extends Fragment {
         String meta;
         String badge;
         Instance instance;
+        File file;
         boolean isSelected;
         Drawable fallbackDrawable;
         int fallbackResId;
@@ -330,26 +434,60 @@ public class LibraryFragment extends Fragment {
             }
 
             if (e.instance != null) {
-                h.secondaryBtn.setVisibility(View.VISIBLE);
-                h.secondaryBtn.setText("Edit");
-                h.secondaryBtn.setOnClickListener(v -> {
-                    Instances.setSelectedInstance(e.instance);
-                    Tools.swapFragment(requireActivity(), InstanceEditorFragment.class,
-                            InstanceEditorFragment.TAG, null);
-                });
                 h.primaryBtn.setVisibility(View.VISIBLE);
-                h.primaryBtn.setText(e.isSelected ? "HOME" : "SELECT");
+                h.primaryBtn.setText("PLAY");
                 h.primaryBtn.setOnClickListener(v -> {
                     Instances.setSelectedInstance(e.instance);
-                    if (!e.isSelected) {
-                        Toast.makeText(requireContext(), "Selected " + e.title, Toast.LENGTH_SHORT).show();
-                    }
+                    ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
+                });
+                h.moreBtn.setVisibility(View.VISIBLE);
+                h.moreBtn.setOnClickListener(v -> {
+                    PopupMenu menu = new PopupMenu(requireContext(), v);
+                    menu.getMenu().add(0, 1, 0, "Set Active");
+                    menu.getMenu().add(0, 2, 1, "Edit Instance");
+                    menu.getMenu().add(0, 3, 2, "Browse Mods");
+                    menu.getMenu().add(0, 4, 3, "Delete");
+                    menu.setOnMenuItemClickListener(item -> {
+                        Instances.setSelectedInstance(e.instance);
+                        int id = item.getItemId();
+                        if (id == 1) {
+                            Toast.makeText(requireContext(), "Selected " + e.title, Toast.LENGTH_SHORT).show();
+                            loadActiveTab();
+                        } else if (id == 2) {
+                            Tools.swapFragment(requireActivity(), InstanceEditorFragment.class,
+                                    InstanceEditorFragment.TAG, null);
+                        } else if (id == 3) {
+                            Tools.swapFragment(requireActivity(), SearchModFragment.class,
+                                    SearchModFragment.TAG, null);
+                        } else if (id == 4) {
+                            DeleteConfirmDialogFragment dialog = new DeleteConfirmDialogFragment();
+                            dialog.setOnDeletedListener(LibraryFragment.this::loadActiveTab);
+                            dialog.show(getParentFragmentManager(), DeleteConfirmDialogFragment.TAG);
+                        }
+                        return true;
+                    });
+                    menu.show();
+                });
+                h.itemView.setOnClickListener(v -> {
+                    Instances.setSelectedInstance(e.instance);
                     Tools.backToMainMenu(requireActivity());
                 });
-                h.itemView.setOnClickListener(v -> h.primaryBtn.performClick());
-            } else {
-                h.secondaryBtn.setVisibility(View.GONE);
+            } else if (e.file != null) {
                 h.primaryBtn.setVisibility(View.GONE);
+                h.moreBtn.setVisibility(View.VISIBLE);
+                h.moreBtn.setOnClickListener(v -> {
+                    PopupMenu menu = new PopupMenu(requireContext(), v);
+                    menu.getMenu().add(0, 1, 0, "Delete");
+                    menu.setOnMenuItemClickListener(item -> {
+                        if (item.getItemId() == 1) confirmDeleteFile(e.file, e.title);
+                        return true;
+                    });
+                    menu.show();
+                });
+                h.itemView.setOnClickListener(null);
+            } else {
+                h.primaryBtn.setVisibility(View.GONE);
+                h.moreBtn.setVisibility(View.GONE);
                 h.itemView.setOnClickListener(null);
             }
         }
@@ -364,8 +502,8 @@ public class LibraryFragment extends Fragment {
             final TextView title;
             final TextView badge;
             final TextView meta;
-            final Button secondaryBtn;
             final Button primaryBtn;
+            final ImageButton moreBtn;
 
             VH(@NonNull View itemView) {
                 super(itemView);
@@ -373,8 +511,8 @@ public class LibraryFragment extends Fragment {
                 title = itemView.findViewById(R.id.library_item_title);
                 badge = itemView.findViewById(R.id.library_item_badge);
                 meta = itemView.findViewById(R.id.library_item_meta);
-                secondaryBtn = itemView.findViewById(R.id.library_item_secondary_btn);
                 primaryBtn = itemView.findViewById(R.id.library_item_primary_btn);
+                moreBtn = itemView.findViewById(R.id.library_item_more_btn);
             }
         }
     }

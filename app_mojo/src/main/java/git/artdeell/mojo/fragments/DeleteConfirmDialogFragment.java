@@ -24,6 +24,11 @@ import git.artdeell.mojo.instances.Instances;
 
 public class DeleteConfirmDialogFragment extends DialogFragment {
     private final Instance mInstance = Instances.loadSelectedInstance();
+    private Runnable mOnDeletedListener;
+
+    public void setOnDeletedListener(@Nullable Runnable listener) {
+        mOnDeletedListener = listener;
+    }
 
     @NonNull
     @Override
@@ -42,11 +47,15 @@ public class DeleteConfirmDialogFragment extends DialogFragment {
             }
             InstanceIconProvider.dropIcon(mInstance);
             dismiss();
-            Tools.removeCurrentFragment(requireActivity());
             try {
                 Instances.removeInstance(mInstance);
             } catch (IOException e) {
                 Tools.showErrorRemote(e);
+            }
+            if (mOnDeletedListener != null) {
+                mOnDeletedListener.run();
+            } else {
+                Tools.removeCurrentFragment(requireActivity());
             }
         });
 

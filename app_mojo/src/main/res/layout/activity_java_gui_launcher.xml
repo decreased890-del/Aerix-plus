@@ -1,201 +1,244 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout
-	xmlns:android="http://schemas.android.com/apk/res/android"
-	xmlns:app="http://schemas.android.com/apk/res-auto"
-	xmlns:tools="http://schemas.android.com/tools"
-	android:layout_height="match_parent"
-	android:layout_width="match_parent">
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
 
-	<androidx.constraintlayout.widget.ConstraintLayout
-		android:layout_width="match_parent"
-		android:layout_height="match_parent"
-		android:background="#000000">
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#050505">
 
-		<git.artdeell.mojo.input.keyboard.TouchCharInput
-			android:id="@+id/awt_touch_char"
-			android:layout_width="1dp"
-			android:layout_height="1dp"
-			android:background="@android:color/darker_gray"
-			android:ems="10"
-			android:imeOptions="flagNoFullscreen|flagNoExtractUi|flagNoPersonalizedLearning|actionDone"
-			android:inputType="textFilter|textImeMultiLine|textAutoComplete|textAutoCorrect"
-			tools:ignore="TouchTargetSizeCheck"
-			/>
+        <git.artdeell.mojo.input.keyboard.TouchCharInput
+            android:id="@+id/awt_touch_char"
+            android:layout_width="1dp"
+            android:layout_height="1dp"
+            android:background="@android:color/darker_gray"
+            android:ems="10"
+            android:imeOptions="flagNoFullscreen|flagNoExtractUi|flagNoPersonalizedLearning|actionDone"
+            android:inputType="textFilter|textImeMultiLine|textAutoComplete|textAutoCorrect"
+            tools:ignore="TouchTargetSizeCheck" />
 
-		<git.artdeell.mojo.awt.AWTView
-			android:id="@+id/installmod_surfaceview"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent"
-			android:foregroundGravity="bottom"
-			app:layout_constraintBottom_toBottomOf="parent"
-			app:layout_constraintEnd_toEndOf="parent"
-			app:layout_constraintStart_toStartOf="parent"
-			app:layout_constraintTop_toTopOf="parent" />
+        <git.artdeell.mojo.awt.AWTView
+            android:id="@+id/installmod_surfaceview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:foregroundGravity="bottom"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-		<LinearLayout
-			android:id="@+id/main_touchpad"
-			android:layout_width="0dp"
-			android:layout_height="0dp"
-			android:orientation="vertical"
-			app:layout_constraintStart_toStartOf="@id/installmod_surfaceview"
-			app:layout_constraintTop_toTopOf="@id/installmod_surfaceview"
+        <LinearLayout
+            android:id="@+id/main_touchpad"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="@id/installmod_surfaceview"
             app:layout_constraintEnd_toEndOf="@id/installmod_surfaceview"
-            >
+            app:layout_constraintStart_toStartOf="@id/installmod_surfaceview"
+            app:layout_constraintTop_toTopOf="@id/installmod_surfaceview">
 
-			<ImageView
-				android:id="@+id/main_mouse_pointer"
-				android:layout_width="18dp"
-				android:layout_height="27dp"
-				android:src="@drawable/ic_mouse_pointer" />
+            <ImageView
+                android:id="@+id/main_mouse_pointer"
+                android:layout_width="18dp"
+                android:layout_height="27dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_mouse_pointer" />
+        </LinearLayout>
 
-		</LinearLayout>
+        <!-- Right utility buttons -->
+        <Button
+            android:id="@+id/installmod_btn2"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/aerix_btn_danger"
+            android:fontFamily="sans-serif-medium"
+            android:onClick="forceClose"
+            android:paddingHorizontal="14dp"
+            android:text="@string/control_forceclose"
+            android:textAllCaps="false"
+            android:textColor="#F9F5F2"
+            android:textSize="11.5sp"
+            app:layout_constraintRight_toRightOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-		<Button
-			android:id="@+id/installmod_btn2"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_alignParentRight="true"
-			android:background="@drawable/control_button"
-			android:onClick="forceClose"
-			android:text="@string/control_forceclose"
-			app:layout_constraintRight_toRightOf="parent"
-			app:layout_constraintTop_toTopOf="parent" />
+        <Button
+            android:id="@+id/installmod_btn3"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/control_button"
+            android:fontFamily="sans-serif-medium"
+            android:onClick="openLogOutput"
+            android:paddingHorizontal="14dp"
+            android:text="@string/control_viewout"
+            android:textAllCaps="false"
+            android:textColor="#F1EDE6"
+            android:textSize="11.5sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/installmod_btn2" />
 
-		<Button
-			android:id="@+id/installmod_btn3"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_toLeftOf="@id/installmod_btn2"
-			android:layout_marginTop="2dp"
-			android:background="@drawable/control_button"
-			android:onClick="openLogOutput"
-			android:text="@string/control_viewout"
-			app:layout_constraintEnd_toEndOf="parent"
-			app:layout_constraintRight_toLeftOf="@id/installmod_btn2"
-			app:layout_constraintTop_toBottomOf="@+id/installmod_btn2" />
+        <Button
+            android:id="@+id/button2"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/control_button"
+            android:fontFamily="sans-serif-medium"
+            android:onClick="toggleVirtualMouse"
+            android:paddingHorizontal="14dp"
+            android:text="@string/control_mouse"
+            android:textAllCaps="false"
+            android:textColor="#F1EDE6"
+            android:textSize="11.5sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/installmod_btn3" />
 
-		<Button
-			android:id="@+id/button2"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_toLeftOf="@id/installmod_btn3"
-			android:layout_marginTop="2dp"
-			android:background="@drawable/control_button"
-			android:onClick="toggleVirtualMouse"
-			android:text="@string/control_mouse"
-			app:layout_constraintEnd_toEndOf="parent"
-			app:layout_constraintRight_toLeftOf="@id/installmod_btn3"
-			app:layout_constraintTop_toBottomOf="@+id/installmod_btn3" />
+        <!-- Left utility buttons -->
+        <Button
+            android:id="@+id/button"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/control_button"
+            android:fontFamily="sans-serif-medium"
+            android:onClick="toggleKeyboard"
+            android:paddingHorizontal="14dp"
+            android:text="Keyboard"
+            android:textAllCaps="false"
+            android:textColor="#F1EDE6"
+            android:textSize="11.5sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-		<Button
-			android:id="@+id/button"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_marginStart="2dp"
-			android:layout_marginTop="2dp"
-			android:background="@drawable/control_button"
-			android:onClick="toggleKeyboard"
-			android:text="Keyboard"
-			app:layout_constraintStart_toStartOf="parent"
-			app:layout_constraintTop_toTopOf="parent" />
+        <Button
+            android:id="@+id/button3"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/control_button"
+            android:fontFamily="sans-serif-medium"
+            android:onClick="performCopy"
+            android:paddingHorizontal="14dp"
+            android:text="Copy"
+            android:textAllCaps="false"
+            android:textColor="#F1EDE6"
+            android:textSize="11.5sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/button" />
 
-		<Button
-			android:id="@+id/button3"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_marginStart="2dp"
-			android:layout_marginTop="2dp"
-			android:background="@drawable/control_button"
-			android:onClick="performCopy"
-			android:text="Copy"
-			app:layout_constraintStart_toStartOf="parent"
-			app:layout_constraintTop_toBottomOf="@+id/button" />
+        <Button
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/control_button"
+            android:fontFamily="sans-serif-medium"
+            android:onClick="performPaste"
+            android:paddingHorizontal="14dp"
+            android:text="Paste"
+            android:textAllCaps="false"
+            android:textColor="#F1EDE6"
+            android:textSize="11.5sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/button3" />
 
-		<Button
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_marginStart="2dp"
-			android:layout_marginTop="2dp"
-			android:background="@drawable/control_button"
-			android:onClick="performPaste"
-			android:text="Paste"
-			app:layout_constraintStart_toStartOf="parent"
-			app:layout_constraintTop_toBottomOf="@+id/button3" />
+        <!-- Bottom left mouse buttons -->
+        <Button
+            android:id="@+id/installmod_mouse_pri"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/control_button"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="16dp"
+            android:text="@string/control_primary"
+            android:textAllCaps="false"
+            android:textColor="#F1EDE6"
+            android:textSize="11.5sp"
+            app:layout_constraintBottom_toTopOf="@id/installmod_mouse_sec"
+            app:layout_constraintStart_toStartOf="parent" />
 
-		<Button
-			android:id="@+id/installmod_mouse_pri"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_alignParentBottom="true"
-			android:layout_marginBottom="2dp"
-			android:background="@drawable/control_button"
-			android:text="@string/control_primary"
-			app:layout_constraintBottom_toTopOf="@+id/installmod_mouse_sec"
-			app:layout_constraintStart_toStartOf="parent" />
+        <Button
+            android:id="@+id/installmod_mouse_sec"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/control_button"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="16dp"
+            android:text="@string/control_secondary"
+            android:textAllCaps="false"
+            android:textColor="#F1EDE6"
+            android:textSize="11.5sp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
-		<Button
-			android:id="@+id/installmod_mouse_sec"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_alignParentBottom="true"
-			android:layout_toRightOf="@id/installmod_mouse_pri"
-			android:background="@drawable/control_button"
-			android:text="@string/control_secondary"
-			app:layout_constraintBottom_toBottomOf="parent"
-			app:layout_constraintLeft_toRightOf="@id/installmod_mouse_pri"
-			app:layout_constraintStart_toStartOf="parent" />
+        <!-- Bottom right arrows -->
+        <Button
+            android:id="@+id/installmod_window_moveleft"
+            android:layout_width="44dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/control_button"
+            android:text="◀"
+            android:textColor="#EDEAE1"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
 
-		<Button
-			android:id="@+id/installmod_window_moveleft"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_alignParentBottom="true"
-			android:background="@drawable/control_button"
-			android:text="◀"
-			app:layout_constraintBottom_toBottomOf="parent"
-			app:layout_constraintEnd_toEndOf="parent" />
+        <Button
+            android:id="@+id/installmod_window_moveright"
+            android:layout_width="44dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/control_button"
+            android:text="▶"
+            android:textColor="#EDEAE1"
+            app:layout_constraintBottom_toTopOf="@id/installmod_window_moveleft"
+            app:layout_constraintEnd_toEndOf="parent" />
 
-		<Button
-			android:id="@+id/installmod_window_moveright"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_alignParentBottom="true"
-			android:layout_toRightOf="@id/installmod_mouse_pri"
-			android:background="@drawable/control_button"
-			android:text="▶"
-			app:layout_constraintBottom_toTopOf="@+id/installmod_window_moveleft"
-			app:layout_constraintEnd_toEndOf="@+id/installmod_window_moveleft" />
+        <Button
+            android:id="@+id/installmod_window_moveup"
+            android:layout_width="44dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/control_button"
+            android:text="▲"
+            android:textColor="#EDEAE1"
+            app:layout_constraintBottom_toTopOf="@id/installmod_window_moveleft"
+            app:layout_constraintEnd_toStartOf="@id/installmod_window_moveright" />
 
-		<Button
-			android:id="@+id/installmod_window_moveup"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_alignParentBottom="true"
-			android:layout_toRightOf="@id/installmod_mouse_pri"
-			android:background="@drawable/control_button"
-			android:text="▲"
-			app:layout_constraintBottom_toTopOf="@+id/installmod_window_moveleft"
-			app:layout_constraintEnd_toStartOf="@+id/installmod_window_moveright" />
+        <Button
+            android:id="@+id/installmod_window_movedown"
+            android:layout_width="44dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/control_button"
+            android:text="▼"
+            android:textColor="#EDEAE1"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/installmod_window_moveleft" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
-		<Button
-			android:id="@+id/installmod_window_movedown"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_alignParentBottom="true"
-			android:background="@drawable/control_button"
-			android:text="▼"
-			app:layout_constraintBottom_toBottomOf="parent"
-			app:layout_constraintEnd_toStartOf="@+id/installmod_window_moveleft" />
-
-	</androidx.constraintlayout.widget.ConstraintLayout>
-
-	<com.kdt.LoggerView
-		android:id="@+id/launcherLoggerView"
-		android:layout_width="match_parent"
-		android:layout_height="match_parent"
-		android:visibility="gone"
-		/>
+    <com.kdt.LoggerView
+        android:id="@+id/launcherLoggerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
 </FrameLayout>
-
