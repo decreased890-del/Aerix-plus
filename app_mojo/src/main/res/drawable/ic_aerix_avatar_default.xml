@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#262422"
+        android:pathData="M12,0 A12,12 0 1,0 12,24 A12,12 0 1,0 12,0 Z" />
+    <!-- Subtle voxel-style head silhouette -->
+    <path
+        android:fillColor="#C69F82"
+        android:pathData="M7.5,7.5 H16.5 V16.5 H7.5 Z" />
+    <!-- Hair -->
+    <path
+        android:fillColor="#3A281E"
+        android:pathData="M7.5,7.5 H16.5 V10.5 H15 V9.5 H9 V10.5 H7.5 Z" />
+    <!-- Eyes -->
+    <path
+        android:fillColor="#F4EFE6"
+        android:pathData="M8.8,11.8 H10.8 V13 H8.8 Z M13.2,11.8 H15.2 V13 H13.2 Z" />
+    <path
+        android:fillColor="#2B2730"
+        android:pathData="M9.6,11.8 H10.8 V13 H9.6 Z M13.2,11.8 H14.4 V13 H13.2 Z" />
+    <!-- Subtle inner border -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#3A3835"
+        android:strokeWidth="1"
+        android:pathData="M12,0.5 A11.5,11.5 0 1,0 12,23.5 A11.5,11.5 0 1,0 12,0.5 Z" />
+</vector>

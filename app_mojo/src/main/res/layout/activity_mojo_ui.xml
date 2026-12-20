@@ -1,86 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_app">
+    android:background="@color/aerix_hero_bg">
 
-    <ImageView
-        android:id="@+id/aerix_mark"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginStart="16dp"
-        android:background="@drawable/aerix_mark_background"
-        android:contentDescription="Aerix Plus"
-        android:scaleType="centerCrop"
-        android:src="@drawable/aerix_mark"
-        app:layout_constraintBottom_toBottomOf="@id/account_spinner"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/account_spinner" />
-
-    <TextView
-        android:id="@+id/aerix_wordmark"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:fontFamily="sans-serif-medium"
-        android:letterSpacing="0.08"
-        android:text="AERIX PLUS"
-        android:textColor="@color/primary_text"
-        android:textSize="17sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@id/aerix_mark"
-        app:layout_constraintStart_toEndOf="@id/aerix_mark"
-        app:layout_constraintTop_toTopOf="@id/aerix_mark" />
-
-    <com.kdt.mcgui.AccountSpinner
-        android:id="@+id/account_spinner"
-        android:layout_width="0dp"
-        android:layout_height="48dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="8dp"
-        android:background="@drawable/aerix_card_background"
-        android:dropDownWidth="250dp"
-        android:dropDownVerticalOffset="48dp"
-        android:ellipsize="end"
-        android:singleLine="true"
-        android:textColor="@color/primary_text"
-        android:textSize="14sp"
-        app:layout_constraintEnd_toStartOf="@id/setting_button"
-        app:layout_constraintStart_toEndOf="@id/aerix_wordmark"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <ImageButton
-        android:id="@+id/setting_button"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/aerix_icon_ripple"
-        android:contentDescription="Settings"
-        android:padding="12dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_px_sliders"
-        android:tint="@color/primary_text"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
+    <!-- Main fragment host (full-bleed on Home, offset below top bar on sub-screens) -->
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/container_fragment"
         android:name="git.artdeell.mojo.fragments.MainMenuFragment"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
         app:layout_constraintBottom_toTopOf="@+id/progress_layout"
-        app:layout_constraintTop_toBottomOf="@+id/account_spinner" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/aerix_sidebar_rail"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Top floating header bar -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/aerix_top_bar"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:background="@android:color/transparent"
+        android:elevation="6dp"
+        android:paddingStart="24dp"
+        android:paddingEnd="22dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/aerix_sidebar_rail"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/aerix_mark"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@string/aerix_brand_wordmark"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_aerix_cube_logo"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/aerix_wordmark"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:fontFamily="sans-serif"
+            android:letterSpacing="0.32"
+            android:text="@string/aerix_brand_wordmark"
+            android:textColor="#EDE8DF"
+            android:textSize="15sp"
+            app:layout_constraintBottom_toBottomOf="@id/aerix_mark"
+            app:layout_constraintStart_toEndOf="@id/aerix_mark"
+            app:layout_constraintTop_toTopOf="@id/aerix_mark" />
+
+        <com.kdt.mcgui.AccountSpinner
+            android:id="@+id/account_spinner"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:background="@drawable/aerix_account_chip_ripple"
+            android:dropDownWidth="260dp"
+            android:dropDownVerticalOffset="42dp"
+            android:gravity="center_vertical"
+            android:overlapAnchor="false"
+            android:spinnerMode="dropdown"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Left vertical navigation rail -->
+    <LinearLayout
+        android:id="@+id/aerix_sidebar_rail"
+        android:layout_width="54dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/aerix_rail_bg"
+        android:elevation="8dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="44dp"
+        android:paddingBottom="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/nav_home_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/aerix_rail_item_active"
+            android:contentDescription="@string/aerix_nav_home"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_aerix_nav_home" />
+
+        <ImageButton
+            android:id="@+id/nav_instances_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/aerix_rail_item_ripple"
+            android:contentDescription="@string/aerix_nav_instances"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_aerix_nav_cube" />
+
+        <ImageButton
+            android:id="@+id/nav_mods_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/aerix_rail_item_ripple"
+            android:contentDescription="@string/aerix_nav_mods"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_aerix_nav_download" />
+
+        <ImageButton
+            android:id="@+id/setting_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/aerix_rail_item_ripple"
+            android:contentDescription="@string/aerix_nav_settings"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_aerix_nav_settings" />
+    </LinearLayout>
 
     <com.kdt.mcgui.ProgressLayout
         android:id="@+id/progress_layout"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/aerix_sidebar_rail" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -6,10 +6,12 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.system.Os;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.Toast;
 
@@ -29,8 +31,11 @@ import git.artdeell.mojo.authenticator.accounts.Accounts;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
+import git.artdeell.mojo.fragments.InstanceEditorFragment;
 import git.artdeell.mojo.fragments.MainMenuFragment;
 import git.artdeell.mojo.fragments.MicrosoftLoginFragment;
+import git.artdeell.mojo.fragments.ProfileTypeSelectFragment;
+import git.artdeell.mojo.fragments.SearchModFragment;
 import git.artdeell.mojo.fragments.SelectAuthFragment;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceInstaller;
@@ -52,18 +57,21 @@ public class LauncherActivity extends BaseActivity {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;
+    private View mTopBar;
+    private ImageButton mNavHomeButton;
+    private ImageButton mNavInstancesButton;
+    private ImageButton mNavModsButton;
     private ImageButton mSettingsButton;
     private ProgressLayout mProgressLayout;
     private ProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
     private static ActivityResultLauncher<String> mRequestPermissionLauncher;
 
-    /* Allows to switch from one button "type" to another */
+    /* Updates active rail highlight and header layering per visible fragment */
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
-            mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
-                    ? R.drawable.ic_px_sliders : R.drawable.ic_px_home));
+            updateShellForFragment(f);
         }
     };
 
@@ -86,16 +94,41 @@ public class LauncherActivity extends BaseActivity {
         return false;
     };
 
+    private final View.OnClickListener mHomeButtonListener = v -> {
+        FragmentManager manager = getSupportFragmentManager();
+        if (manager.isStateSaved()) return;
+        Tools.backToMainMenu(this);
+    };
+
+    private final View.OnClickListener mInstancesButtonListener = v -> {
+        FragmentManager manager = getSupportFragmentManager();
+        if (manager.isStateSaved()) return;
+        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
+        if (fragment instanceof MainMenuFragment) {
+            ((MainMenuFragment) fragment).openInstancePicker(v);
+        } else {
+            Tools.swapFragment(this, ProfileTypeSelectFragment.class, ProfileTypeSelectFragment.TAG, null);
+        }
+    };
+
+    private final View.OnClickListener mModsButtonListener = v -> {
+        FragmentManager manager = getSupportFragmentManager();
+        if (manager.isStateSaved()) return;
+        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
+        if (!(fragment instanceof SearchModFragment)) {
+            Tools.swapFragment(this, SearchModFragment.class, SearchModFragment.TAG, null);
+        }
+    };
+
     /* Listener for the settings fragment */
     private final View.OnClickListener mSettingButtonListener = v -> {
         FragmentManager manager = getSupportFragmentManager();
         if(manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if(fragment instanceof MainMenuFragment){
-            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
-        } else{
-            // The setting button doubles as a home button now
+        if(fragment instanceof LauncherPreferenceFragment){
             Tools.backToMainMenu(this);
+        } else {
+            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
         }
     };
 
@@ -145,6 +178,7 @@ public class LauncherActivity extends BaseActivity {
         }
         return false;
     };
+
     @Override
     protected boolean shouldIgnoreNotch() {
         return getResources().getConfiguration().orientation == ORIENTATION_PORTRAIT;
@@ -152,7 +186,7 @@ public class LauncherActivity extends BaseActivity {
 
     @Override
     public boolean setFullscreen() {
-        return false;
+        return true;
     }
 
     @Override
@@ -186,7 +220,11 @@ public class LauncherActivity extends BaseActivity {
         ProgressKeeper.addTaskCountListener(mDoubleLaunchPreventionListener);
         ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
 
+        mNavHomeButton.setOnClickListener(mHomeButtonListener);
+        mNavInstancesButton.setOnClickListener(mInstancesButtonListener);
+        mNavModsButton.setOnClickListener(mModsButtonListener);
         mSettingsButton.setOnClickListener(mSettingButtonListener);
+
         ProgressKeeper.addTaskCountListener(mProgressLayout);
         ExtraCore.addExtraListener(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.addExtraListener(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
@@ -202,6 +240,45 @@ public class LauncherActivity extends BaseActivity {
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_VERSION_LIST);
         mProgressLayout.observe(ProgressLayout.INSTANCE_INSTALL);
         mProgressLayout.observe(ProgressLayout.DATA_MIGRATION);
+
+        Fragment initial = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+        if (initial != null) updateShellForFragment(initial);
+    }
+
+    private void updateShellForFragment(@NonNull Fragment f) {
+        boolean isHome = f instanceof MainMenuFragment;
+        boolean isInstances = f instanceof InstanceEditorFragment || f instanceof ProfileTypeSelectFragment;
+        boolean isMods = f instanceof SearchModFragment;
+        boolean isSettings = f instanceof LauncherPreferenceFragment;
+
+        setRailItemActive(mNavHomeButton, isHome);
+        setRailItemActive(mNavInstancesButton, isInstances);
+        setRailItemActive(mNavModsButton, isMods);
+        setRailItemActive(mSettingsButton, isSettings);
+
+        ViewGroup.LayoutParams lp = mFragmentView.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            int targetTop = isHome ? 0 : dp(56);
+            if (mlp.topMargin != targetTop) {
+                mlp.topMargin = targetTop;
+                mFragmentView.setLayoutParams(mlp);
+            }
+        }
+        mTopBar.setBackgroundColor(isHome ? Color.TRANSPARENT : ContextCompat.getColor(this, R.color.background_app));
+    }
+
+    private void setRailItemActive(@NonNull ImageButton button, boolean active) {
+        button.setBackgroundResource(active ? R.drawable.aerix_rail_item_active : R.drawable.aerix_rail_item_ripple);
+        if (active) {
+            button.setColorFilter(Color.parseColor("#F1EDE6"));
+        } else {
+            button.setColorFilter(Color.parseColor("#9C978E"));
+        }
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     @Override
@@ -325,6 +402,10 @@ public class LauncherActivity extends BaseActivity {
     /** Stuff all the view boilerplate here */
     private void bindViews(){
         mFragmentView = findViewById(R.id.container_fragment);
+        mTopBar = findViewById(R.id.aerix_top_bar);
+        mNavHomeButton = findViewById(R.id.nav_home_button);
+        mNavInstancesButton = findViewById(R.id.nav_instances_button);
+        mNavModsButton = findViewById(R.id.nav_mods_button);
         mSettingsButton = findViewById(R.id.setting_button);
         mProgressLayout = findViewById(R.id.progress_layout);
     }

@@ -16,6 +16,7 @@
     <color name="secondary_text">#9C978E</color>
 
     <!-- surfaces -->
+    <color name="aerix_hero_bg">#050505</color>
     <color name="aerix_card">#141415</color>
     <color name="aerix_card_elevated">#19191A</color>
     <color name="aerix_outline">#2E2E31</color>
@@ -24,16 +25,16 @@
     <color name="aerix_line">#232325</color>
 
     <!-- cream accent -->
-    <color name="aerix_cream">#EDE3D2</color>
+    <color name="aerix_cream">#EDEAE1</color>
     <color name="aerix_cream_high">#F6EFE2</color>
-    <color name="aerix_cream_low">#DCD1BD</color>
+    <color name="aerix_cream_low">#DCD6C8</color>
     <color name="aerix_ink">#141312</color>
     <color name="aerix_muted">#9C978E</color>
     <color name="aerix_dim">#6B6862</color>
 
     <!-- primary action surface (PLAY, Apply, Install) -->
-    <color name="aerix_play_surface">#EDE3D2</color>
-    <color name="aerix_play_pressed">#DCD1BD</color>
+    <color name="aerix_play_surface">#EDEAE1</color>
+    <color name="aerix_play_pressed">#D9D4C8</color>
     <color name="aerix_play_disabled">#6B6862</color>
     <color name="aerix_play_text">#141312</color>
 

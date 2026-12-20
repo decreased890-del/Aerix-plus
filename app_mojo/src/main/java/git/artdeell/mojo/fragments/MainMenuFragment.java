@@ -5,15 +5,21 @@ import static git.artdeell.mojo.Tools.shareLog;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Outline;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.Menu;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ImageButton;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
+import android.widget.PopupWindow;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -24,7 +30,6 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.kdt.mcgui.ProgressLayout;
-import com.kdt.mcgui.mcVersionSpinner;
 
 import git.artdeell.mojo.CustomControlsActivity;
 import git.artdeell.mojo.MojoApplication;
@@ -33,6 +38,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
+import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceIconProvider;
@@ -41,22 +47,35 @@ import git.artdeell.mojo.utils.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class MainMenuFragment extends Fragment {
     public static final String TAG = "MainMenuFragment";
 
-    private mcVersionSpinner mVersionSpinner;
-    private LinearLayout mRecentInstances;
+    private static final Pattern MC_VERSION_PATTERN = Pattern.compile("(\\d+\\.\\d+(?:\\.\\d+)?)");
 
-    private static final int ACTION_INSTALL_JAR = 1;
-    private static final int ACTION_CONTROLS = 2;
-    private static final int ACTION_OPEN_DIRECTORY = 3;
-    private static final int ACTION_SHARE_LOGS = 4;
-    private static final int ACTION_GAMEPAD = 5;
-    private static final int ACTION_HELP = 6;
-    private static final int ACTION_COMMUNITY = 7;
+    private ImageView mLastPlayedThumb;
+    private TextView mLastPlayedTitle;
+    private TextView mLastPlayedSubtitle;
+    private TextView mInstancesCountText;
+    private TextView mVersionSelectorText;
+    private View mVersionSelectorPill;
+    private View mInstancesCard;
+    private View mLastPlayedCard;
+
+    private Instances mCachedInstances;
+    private PopupWindow mActivePopup;
+
+    private final ColorMatrixColorFilter mGrayscaleFilter;
+
+    private final ExtraListener<Void> mRefreshListener = (key, value) -> {
+        loadInstances();
+        ExtraCore.consumeValue(key);
+        return false;
+    };
 
     private final ActivityResultLauncher<Object> mModInstallerLauncher =
             registerForActivityResult(new OpenDocumentWithExtension("jar"), (data) -> {
@@ -65,232 +84,371 @@ public class MainMenuFragment extends Fragment {
 
     public MainMenuFragment() {
         super(R.layout.fragment_launcher);
+        ColorMatrix matrix = new ColorMatrix();
+        matrix.setSaturation(0f);
+        mGrayscaleFilter = new ColorMatrixColorFilter(matrix);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        ImageButton editProfileButton = view.findViewById(R.id.edit_profile_button);
-        ImageButton moreActionsButton = view.findViewById(R.id.more_actions_button);
-        androidx.appcompat.widget.AppCompatButton playButton = view.findViewById(R.id.play_button);
-        mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
-        mRecentInstances = view.findViewById(R.id.recent_instances_container);
+        mLastPlayedThumb = view.findViewById(R.id.last_played_thumb);
+        mLastPlayedTitle = view.findViewById(R.id.last_played_title);
+        mLastPlayedSubtitle = view.findViewById(R.id.last_played_subtitle);
+        mInstancesCountText = view.findViewById(R.id.instances_count_text);
+        mVersionSelectorText = view.findViewById(R.id.version_selector_text);
+        mVersionSelectorPill = view.findViewById(R.id.version_selector_pill);
+        mInstancesCard = view.findViewById(R.id.instances_card);
+        mLastPlayedCard = view.findViewById(R.id.last_played_card);
+        View playButton = view.findViewById(R.id.play_button);
 
-        editProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
+        // Clip last-played thumbnail to crisp 8dp rounded corners
+        final int thumbRadius = dp(8);
+        mLastPlayedThumb.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline outline) {
+                outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), thumbRadius);
+            }
+        });
+        mLastPlayedThumb.setClipToOutline(true);
+
         playButton.setOnClickListener(v -> ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true));
-        moreActionsButton.setOnClickListener(this::showMoreActions);
+        mVersionSelectorPill.setOnClickListener(v -> showInstancePicker(v, true));
+        mInstancesCard.setOnClickListener(v -> showInstancePicker(v, false));
+        mLastPlayedCard.setOnClickListener(this::showQuickActionsPopup);
 
-        view.findViewById(R.id.versions_button).setOnClickListener(v -> mVersionSpinner.performClick());
-        view.findViewById(R.id.mods_button).setOnClickListener(v ->
-                Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
-        view.findViewById(R.id.resource_packs_button).setOnClickListener(v -> openSelectedFolder("resourcepacks"));
-        view.findViewById(R.id.worlds_button).setOnClickListener(v -> openSelectedFolder("saves"));
-
-        loadRecentInstances();
+        ExtraCore.addExtraListener(ExtraConstants.REFRESH_VERSION_SPINNER, mRefreshListener);
+        loadInstances();
     }
 
-    private void loadRecentInstances() {
+    /** Public hook so the sidebar rail's Instances icon can open the same picker. */
+    public void openInstancePicker(@NonNull View anchor) {
+        if (!isAdded()) return;
+        showInstancePicker(anchor, false);
+    }
+
+    private void loadInstances() {
         MojoApplication.sExecutorService.execute(() -> {
             try {
                 Instances instances = Instances.loadDisplay();
-                Tools.runOnUiThread(() -> showRecentInstances(instances));
+                Tools.runOnUiThread(() -> applyInstances(instances));
             } catch (IOException e) {
                 Tools.runOnUiThread(() -> {
-                    if (!isAdded() || mRecentInstances == null) return;
-                    mRecentInstances.removeAllViews();
-                    TextView error = new TextView(requireContext());
-                    error.setText(R.string.aerix_no_instances);
-                    error.setTextColor(ContextCompat.getColor(requireContext(), R.color.secondary_text));
-                    error.setGravity(Gravity.CENTER);
-                    mRecentInstances.addView(error, new LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+                    if (!isAdded() || mLastPlayedTitle == null) return;
+                    mCachedInstances = null;
+                    mLastPlayedTitle.setText(R.string.aerix_no_instances);
+                    mLastPlayedSubtitle.setText(R.string.aerix_new_instance_subtitle);
+                    mInstancesCountText.setText(getString(R.string.aerix_instances_installed, 0));
+                    mVersionSelectorText.setText(R.string.aerix_version_not_set);
                 });
             }
         });
     }
 
-    private void showRecentInstances(Instances instances) {
-        if (!isAdded() || mRecentInstances == null) return;
-        mRecentInstances.removeAllViews();
+    private void applyInstances(@NonNull Instances instances) {
+        if (!isAdded() || mLastPlayedTitle == null) return;
+        mCachedInstances = instances;
 
-        List<Integer> displayOrder = new ArrayList<>();
-        if (instances.selectedIndex >= 0 && instances.selectedIndex < instances.list.size()) {
-            displayOrder.add(instances.selectedIndex);
-        }
-        for (int i = 0; i < instances.list.size() && displayOrder.size() < 2; i++) {
-            if (i != instances.selectedIndex) displayOrder.add(i);
+        int count = instances.list.size();
+        if (count == 1) {
+            mInstancesCountText.setText(R.string.aerix_instances_installed_one);
+        } else {
+            mInstancesCountText.setText(getString(R.string.aerix_instances_installed, count));
         }
 
-        if (displayOrder.isEmpty()) {
-            TextView empty = new TextView(requireContext());
-            empty.setText(R.string.aerix_no_instances);
-            empty.setTextColor(ContextCompat.getColor(requireContext(), R.color.secondary_text));
-            empty.setGravity(Gravity.CENTER_VERTICAL);
-            mRecentInstances.addView(empty, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        if (count == 0 || instances.selectedIndex < 0 || instances.selectedIndex >= count) {
+            mLastPlayedThumb.setColorFilter(null);
+            mLastPlayedThumb.setImageResource(R.drawable.aerix_last_played_thumb);
+            mLastPlayedTitle.setText(R.string.aerix_no_instances);
+            mLastPlayedSubtitle.setText(R.string.aerix_new_instance_subtitle);
+            mVersionSelectorText.setText(R.string.aerix_version_not_set);
             return;
         }
 
-        int margin = dp(7);
-        for (int index = 0; index < displayOrder.size(); index++) {
-            final int instanceIndex = displayOrder.get(index);
-            DisplayInstance instance = instances.list.get(instanceIndex);
-            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-            if (index == 0) cardParams.rightMargin = margin;
-            else cardParams.leftMargin = margin;
-            mRecentInstances.addView(createInstanceCard(instance), cardParams);
-        }
-        if (displayOrder.size() < 2) {
-            LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-            addParams.leftMargin = margin;
-            mRecentInstances.addView(createAddInstanceCard(), addParams);
+        DisplayInstance selected = instances.list.get(instances.selectedIndex);
+        mLastPlayedTitle.setText(displayName(selected));
+        mLastPlayedSubtitle.setText(formatLastPlayed(selected.getLastActivityTimestamp()));
+        mVersionSelectorText.setText(formatVersionBadge(selected.versionId));
+
+        if (selected.hasCustomIcon()) {
+            Drawable icon = InstanceIconProvider.fetchIcon(getResources(), selected);
+            mLastPlayedThumb.setColorFilter(mGrayscaleFilter);
+            mLastPlayedThumb.setImageDrawable(icon);
+        } else {
+            mLastPlayedThumb.setColorFilter(null);
+            mLastPlayedThumb.setImageResource(R.drawable.aerix_last_played_thumb);
         }
     }
 
-    private View createAddInstanceCard() {
-        Context context = requireContext();
-        LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        card.setBackground(ContextCompat.getDrawable(context, R.drawable.aerix_card_ripple));
-        card.setClickable(true);
-        card.setFocusable(true);
-
-        ImageView icon = new ImageView(context);
-        icon.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_add));
-        icon.setColorFilter(ContextCompat.getColor(context, R.color.secondary_text));
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(44), dp(44));
-        iconParams.setMarginEnd(dp(12));
-        card.addView(icon, iconParams);
-
-        LinearLayout labels = new LinearLayout(context);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        labels.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(labels, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView name = new TextView(context);
-        name.setText(R.string.create_instance);
-        name.setTextColor(ContextCompat.getColor(context, R.color.primary_text));
-        name.setTextSize(15);
-        name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
-        labels.addView(name, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        TextView subtitle = new TextView(context);
-        subtitle.setText(R.string.aerix_new_instance_subtitle);
-        subtitle.setTextColor(ContextCompat.getColor(context, R.color.secondary_text));
-        subtitle.setTextSize(12);
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        subtitleParams.topMargin = dp(4);
-        labels.addView(subtitle, subtitleParams);
-
-        card.setOnClickListener(v -> Tools.swapFragment(requireActivity(),
-                ProfileTypeSelectFragment.class, ProfileTypeSelectFragment.TAG, null));
-        return card;
+    private void dismissActivePopup() {
+        if (mActivePopup != null) {
+            mActivePopup.dismiss();
+            mActivePopup = null;
+        }
     }
 
-    private View createInstanceCard(DisplayInstance instance) {
+    private void showInstancePicker(@NonNull View anchor, boolean aboveAnchor) {
+        dismissActivePopup();
         Context context = requireContext();
-        LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        card.setBackground(ContextCompat.getDrawable(context, R.drawable.aerix_card_ripple));
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setContentDescription(getString(R.string.aerix_select_instance, displayName(instance)));
+        Instances instances = mCachedInstances;
 
-        ImageView icon = new ImageView(context);
-        Drawable drawable = InstanceIconProvider.fetchIcon(getResources(), instance);
-        icon.setImageDrawable(drawable);
-        icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        iconParams.setMarginEnd(dp(12));
-        card.addView(icon, iconParams);
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundResource(R.drawable.aerix_popup_bg);
+        root.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        LinearLayout labels = new LinearLayout(context);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        labels.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(labels, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        ScrollView scrollView = new ScrollView(context);
+        LinearLayout listContainer = new LinearLayout(context);
+        listContainer.setOrientation(LinearLayout.VERTICAL);
+        scrollView.addView(listContainer);
 
-        TextView name = new TextView(context);
-        name.setText(displayName(instance));
-        name.setTextColor(ContextCompat.getColor(context, R.color.primary_text));
-        name.setTextSize(15);
-        name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
-        name.setMaxLines(1);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        labels.addView(name, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LayoutInflater inflater = LayoutInflater.from(context);
+        int maxListHeight = dp(200);
 
-        TextView version = new TextView(context);
-        version.setText(Tools.validOrNullString(instance.versionId) == null
-                ? getString(R.string.aerix_version_not_set) : instance.versionId);
-        version.setTextColor(ContextCompat.getColor(context, R.color.secondary_text));
-        version.setTextSize(12);
-        version.setMaxLines(1);
-        version.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams versionParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        versionParams.topMargin = dp(4);
-        labels.addView(version, versionParams);
+        if (instances != null && !instances.list.isEmpty()) {
+            for (int i = 0; i < instances.list.size(); i++) {
+                final DisplayInstance instance = instances.list.get(i);
+                final boolean isSelected = (i == instances.selectedIndex);
+                View row = inflater.inflate(R.layout.item_aerix_instance_row, listContainer, false);
 
-        card.setOnClickListener(v -> {
-            Instances.setSelectedInstance(instance);
-            mVersionSpinner.reloadProfiles();
+                ImageView iconView = row.findViewById(R.id.instance_row_icon);
+                TextView nameView = row.findViewById(R.id.instance_row_name);
+                TextView versionView = row.findViewById(R.id.instance_row_version);
+                View dotView = row.findViewById(R.id.instance_row_dot);
+
+                iconView.setImageDrawable(InstanceIconProvider.fetchIcon(getResources(), instance));
+                nameView.setText(displayName(instance));
+                versionView.setText(formatVersionBadge(instance.versionId));
+                dotView.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+
+                row.setOnClickListener(v -> {
+                    dismissActivePopup();
+                    Instances.setSelectedInstance(instance);
+                    loadInstances();
+                });
+                listContainer.addView(row);
+            }
+        }
+
+        scrollView.measure(
+                View.MeasureSpec.makeMeasureSpec(dp(256), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int scrollHeight = Math.min(scrollView.getMeasuredHeight(), maxListHeight);
+        root.addView(scrollView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, scrollHeight));
+
+        // Subtle divider
+        View divider = new View(context);
+        divider.setBackgroundColor(0xFF28282B);
+        LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        divParams.setMargins(dp(8), dp(6), dp(8), dp(6));
+        root.addView(divider, divParams);
+
+        if (instances != null && !instances.list.isEmpty()) {
+            root.addView(buildActionRow(context, R.drawable.ic_px_edit,
+                    getString(R.string.aerix_edit_instance), () -> {
+                        dismissActivePopup();
+                        Tools.swapFragment(requireActivity(),
+                                InstanceEditorFragment.class, InstanceEditorFragment.TAG, null);
+                    }));
+        }
+
+        root.addView(buildActionRow(context, R.drawable.ic_add,
+                getString(R.string.create_instance), () -> {
+                    dismissActivePopup();
+                    Tools.swapFragment(requireActivity(),
+                            ProfileTypeSelectFragment.class, ProfileTypeSelectFragment.TAG, null);
+                }));
+
+        int popupWidth = dp(264);
+        PopupWindow popup = new PopupWindow(root, popupWidth, ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(dp(12));
+        popup.setOnDismissListener(() -> {
+            if (mActivePopup == popup) mActivePopup = null;
         });
-        return card;
+
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int popupHeight = root.getMeasuredHeight();
+
+        mActivePopup = popup;
+        if (aboveAnchor) {
+            int[] loc = new int[2];
+            anchor.getLocationOnScreen(loc);
+            int x = loc[0] + (anchor.getWidth() - popupWidth) / 2;
+            int y = Math.max(dp(12), loc[1] - popupHeight - dp(10));
+            popup.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y);
+        } else {
+            int xOff = anchor.getId() == R.id.instances_card ? anchor.getWidth() - popupWidth : 0;
+            popup.showAsDropDown(anchor, xOff, dp(8));
+        }
+    }
+
+    private void showQuickActionsPopup(@NonNull View anchor) {
+        dismissActivePopup();
+        Context context = requireContext();
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundResource(R.drawable.aerix_popup_bg);
+        root.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        ScrollView scroll = new ScrollView(context);
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+
+        list.addView(buildActionRow(context, R.drawable.ic_px_folder,
+                getString(R.string.aerix_worlds), () -> {
+                    dismissActivePopup();
+                    openSelectedFolder("saves");
+                }));
+        list.addView(buildActionRow(context, R.drawable.ic_px_image,
+                getString(R.string.aerix_resource_packs), () -> {
+                    dismissActivePopup();
+                    openSelectedFolder("resourcepacks");
+                }));
+        list.addView(buildActionRow(context, R.drawable.ic_px_edit,
+                getString(R.string.aerix_edit_instance), () -> {
+                    dismissActivePopup();
+                    Tools.swapFragment(requireActivity(),
+                            InstanceEditorFragment.class, InstanceEditorFragment.TAG, null);
+                }));
+        list.addView(buildActionRow(context, R.drawable.ic_px_file_dl,
+                getString(R.string.main_install_jar_file), () -> {
+                    dismissActivePopup();
+                    runInstallerWithConfirmation();
+                }));
+        list.addView(buildActionRow(context, R.drawable.ic_px_gamepad,
+                getString(R.string.mcl_option_customcontrol), () -> {
+                    dismissActivePopup();
+                    startActivity(new Intent(requireContext(), CustomControlsActivity.class));
+                }));
+        list.addView(buildActionRow(context, R.drawable.ic_px_control_size,
+                getString(R.string.aerix_controller_mapping), () -> {
+                    dismissActivePopup();
+                    Tools.swapFragment(requireActivity(),
+                            GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);
+                }));
+        list.addView(buildActionRow(context, R.drawable.ic_px_folder,
+                getString(R.string.mcl_button_open_directory), () -> {
+                    dismissActivePopup();
+                    openGameDirectory(requireContext());
+                }));
+        list.addView(buildActionRow(context, R.drawable.ic_px_sharelog,
+                getString(R.string.main_share_logs), () -> {
+                    dismissActivePopup();
+                    shareLog(requireContext());
+                }));
+
+        int maxHeight = dp(240);
+        scroll.measure(
+                View.MeasureSpec.makeMeasureSpec(dp(236), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.min(scroll.getMeasuredHeight(), maxHeight)));
+
+        PopupWindow popup = new PopupWindow(root, dp(244), ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(dp(12));
+        popup.setOnDismissListener(() -> {
+            if (mActivePopup == popup) mActivePopup = null;
+        });
+        mActivePopup = popup;
+        popup.showAsDropDown(anchor, 0, dp(8));
+    }
+
+    private View buildActionRow(@NonNull Context context, int iconRes,
+                                @NonNull String label, @NonNull Runnable action) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.aerix_rail_item_ripple);
+        row.setPadding(dp(12), dp(9), dp(12), dp(9));
+        row.setMinimumHeight(dp(40));
+
+        ImageView icon = new ImageView(context);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(ContextCompat.getColor(context, R.color.secondary_text));
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(18), dp(18));
+        iconParams.setMarginEnd(dp(12));
+        row.addView(icon, iconParams);
+
+        TextView text = new TextView(context);
+        text.setText(label);
+        text.setTextColor(ContextCompat.getColor(context, R.color.primary_text));
+        text.setTextSize(13f);
+        text.setMaxLines(1);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        row.setOnClickListener(v -> action.run());
+        return row;
     }
 
     private String displayName(DisplayInstance instance) {
         String name = Tools.validOrNullString(instance.name);
         if (name != null) return name;
         String version = Tools.validOrNullString(instance.versionId);
+        if (Instance.VERSION_LATEST_RELEASE.equalsIgnoreCase(version)) {
+            return getString(R.string.profiles_latest_release);
+        }
+        if (Instance.VERSION_LATEST_SNAPSHOT.equalsIgnoreCase(version)) {
+            return getString(R.string.profiles_latest_snapshot);
+        }
         return version != null ? version : getString(R.string.aerix_instance_default);
     }
 
-    private void showMoreActions(View anchor) {
-        PopupMenu menu = new PopupMenu(requireContext(), anchor);
-        menu.getMenu().add(Menu.NONE, ACTION_INSTALL_JAR, Menu.NONE, R.string.main_install_jar_file);
-        menu.getMenu().add(Menu.NONE, ACTION_CONTROLS, Menu.NONE, R.string.mcl_option_customcontrol);
-        menu.getMenu().add(Menu.NONE, ACTION_OPEN_DIRECTORY, Menu.NONE, R.string.mcl_button_open_directory);
-        menu.getMenu().add(Menu.NONE, ACTION_SHARE_LOGS, Menu.NONE, R.string.main_share_logs);
-        menu.getMenu().add(Menu.NONE, ACTION_GAMEPAD, Menu.NONE, R.string.aerix_controller_mapping);
-        menu.getMenu().add(Menu.NONE, ACTION_HELP, Menu.NONE, R.string.mcl_tab_wiki);
-        menu.getMenu().add(Menu.NONE, ACTION_COMMUNITY, Menu.NONE, R.string.mcl_button_social_media);
-        menu.setOnMenuItemClickListener(item -> {
-            switch (item.getItemId()) {
-                case ACTION_INSTALL_JAR:
-                    runInstallerWithConfirmation();
-                    return true;
-                case ACTION_CONTROLS:
-                    startActivity(new Intent(requireContext(), CustomControlsActivity.class));
-                    return true;
-                case ACTION_OPEN_DIRECTORY:
-                    openGameDirectory(requireContext());
-                    return true;
-                case ACTION_SHARE_LOGS:
-                    shareLog(requireContext());
-                    return true;
-                case ACTION_GAMEPAD:
-                    Tools.swapFragment(requireActivity(), GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);
-                    return true;
-                case ACTION_HELP:
-                    Tools.openURL(requireActivity(), Tools.URL_HOME);
-                    return true;
-                case ACTION_COMMUNITY:
-                    Tools.openURL(requireActivity(), getString(R.string.social_media_invite));
-                    return true;
-                default:
-                    return false;
-            }
-        });
-        menu.show();
+    private String formatVersionBadge(@Nullable String versionId) {
+        String raw = Tools.validOrNullString(versionId);
+        if (raw == null) return getString(R.string.aerix_version_not_set).toUpperCase(Locale.ROOT);
+        if (Instance.VERSION_LATEST_RELEASE.equalsIgnoreCase(raw)) {
+            return getString(R.string.profiles_latest_release).toUpperCase(Locale.ROOT);
+        }
+        if (Instance.VERSION_LATEST_SNAPSHOT.equalsIgnoreCase(raw)) {
+            return getString(R.string.profiles_latest_snapshot).toUpperCase(Locale.ROOT);
+        }
+
+        String lower = raw.toLowerCase(Locale.ROOT);
+        Matcher mcMatcher = MC_VERSION_PATTERN.matcher(raw);
+        String mcVer = mcMatcher.find() ? mcMatcher.group(1) : null;
+
+        if (lower.contains("neoforge")) {
+            return mcVer != null ? "NEOFORGE " + mcVer : raw.toUpperCase(Locale.ROOT);
+        }
+        if (lower.contains("fabric")) {
+            return mcVer != null ? "FABRIC " + mcVer : raw.toUpperCase(Locale.ROOT);
+        }
+        if (lower.contains("quilt")) {
+            return mcVer != null ? "QUILT " + mcVer : raw.toUpperCase(Locale.ROOT);
+        }
+        if (lower.contains("forge")) {
+            return mcVer != null ? "FORGE " + mcVer : raw.toUpperCase(Locale.ROOT);
+        }
+        if (lower.contains("optifine")) {
+            return mcVer != null ? "OPTIFINE " + mcVer : raw.toUpperCase(Locale.ROOT);
+        }
+        if (raw.matches("\\d+\\.\\d+(?:\\.\\d+)?")) {
+            return "VANILLA " + raw;
+        }
+        return raw.toUpperCase(Locale.ROOT);
+    }
+
+    private String formatLastPlayed(long timestampMs) {
+        if (timestampMs <= 0L) return getString(R.string.aerix_ready_to_play);
+        long diffMs = System.currentTimeMillis() - timestampMs;
+        if (diffMs < 0) return getString(R.string.aerix_played_today);
+        long days = TimeUnit.MILLISECONDS.toDays(diffMs);
+        if (days <= 0) return getString(R.string.aerix_played_today);
+        if (days == 1) return getString(R.string.aerix_played_yesterday);
+        if (days <= 365) return getString(R.string.aerix_played_days_ago, (int) days);
+        return getString(R.string.aerix_ready_to_play);
     }
 
     private void openSelectedFolder(String folderName) {
@@ -329,14 +487,21 @@ public class MainMenuFragment extends Fragment {
     public void onResume() {
         super.onResume();
         ExtraCore.setValue(ExtraConstants.REFRESH_ACCOUNT_SPINNER, true);
-        if (mVersionSpinner != null) mVersionSpinner.reloadProfiles();
-        loadRecentInstances();
+        loadInstances();
     }
 
     @Override
     public void onDestroyView() {
-        mVersionSpinner = null;
-        mRecentInstances = null;
+        dismissActivePopup();
+        ExtraCore.removeExtraListenerFromValue(ExtraConstants.REFRESH_VERSION_SPINNER, mRefreshListener);
+        mLastPlayedThumb = null;
+        mLastPlayedTitle = null;
+        mLastPlayedSubtitle = null;
+        mInstancesCountText = null;
+        mVersionSelectorText = null;
+        mVersionSelectorPill = null;
+        mInstancesCard = null;
+        mLastPlayedCard = null;
         super.onDestroyView();
     }
 

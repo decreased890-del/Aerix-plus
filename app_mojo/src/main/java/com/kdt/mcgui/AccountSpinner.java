@@ -7,6 +7,7 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -14,9 +15,11 @@ import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -53,6 +56,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     private final ValueAnimator mLoginStepAnimator = ValueAnimator.ofFloat(mMaxSteps);
     private final Paint mLoginBarPaint = new Paint();
     private float mLoginStep;
+    private boolean mShowLoginBar = false;
 
     class LoginExtraListener implements ExtraListener<String> {
         private final AuthType mAuthType;
@@ -127,7 +131,11 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
         setOnItemSelectedListener(this);
         reload();
 
-        setBackgroundColor(getResources().getColor(R.color.background_status_bar));
+        setBackgroundResource(R.drawable.aerix_account_chip_ripple);
+        Drawable popupBg = ResourcesCompat.getDrawable(getResources(), R.drawable.aerix_popup_bg, getContext().getTheme());
+        if (popupBg != null) {
+            setPopupBackgroundDrawable(popupBg);
+        }
         mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
         mLoginBarPaint.setStrokeWidth(getResources().getDimensionPixelOffset(R.dimen._2sdp));
         mLoginStepAnimator.addUpdateListener(this);
@@ -193,14 +201,16 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
-        float bottom = getHeight() - mLoginBarPaint.getStrokeWidth()/2;
-        float lineFillPercent = (mLoginStep / mMaxSteps);
+        if (!mShowLoginBar) return;
+        float bottom = getHeight() - mLoginBarPaint.getStrokeWidth() / 2f;
+        float lineFillPercent = mMaxSteps > 0 ? (mLoginStep / mMaxSteps) : 0f;
         canvas.drawLine(0, bottom, lineFillPercent * getWidth(), bottom, mLoginBarPaint);
     }
 
     @Override
     public void onLoginDone(Account account) {
         mLoginStep = mMaxSteps;
+        mShowLoginBar = false;
         invalidate();
 
         Toast.makeText(getContext(), R.string.main_login_done, Toast.LENGTH_SHORT).show();
@@ -212,6 +222,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     @Override
     public void onLoginError(Throwable errorMessage) {
         mLoginBarPaint.setColor(Color.RED);
+        mShowLoginBar = true;
         invalidate();
 
         Context context = getContext();
@@ -227,6 +238,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
 
     @Override
     public void onLoginProgress(int step) {
+        mShowLoginBar = true;
         mLoginStepAnimator.cancel();
         mLoginStepAnimator.setFloatValues(mLoginStep, step);
         mLoginStepAnimator.start();
@@ -275,11 +287,51 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
         @NonNull
         @Override
         public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-            if(convertView == null) {
-                convertView = mInflater.inflate(R.layout.item_account, parent, false);
+            if(convertView == null || convertView.findViewById(R.id.account_chip_name) == null) {
+                convertView = mInflater.inflate(R.layout.item_account_chip, parent, false);
+                ImageView avatar = convertView.findViewById(R.id.account_chip_avatar);
+                avatar.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                    }
+                });
+                avatar.setClipToOutline(true);
             }
-            populateView(convertView, position, false);
+            populateChipView(convertView, position);
             return convertView;
+        }
+
+        private void populateChipView(View view, int position) {
+            ImageView avatar = view.findViewById(R.id.account_chip_avatar);
+            TextView name = view.findViewById(R.id.account_chip_name);
+
+            if (position == 0) {
+                avatar.setImageResource(R.drawable.ic_aerix_avatar_default);
+                name.setText(R.string.main_add_account);
+                if (getCount() == 1) view.setOnClickListener(v -> createAccount());
+                else view.setOnClickListener(null);
+                return;
+            }
+
+            view.setOnClickListener(null);
+            Account account = Objects.requireNonNull(getItem(position));
+            name.setText(account.username);
+
+            int headCacheHash = System.identityHashCode(account);
+            BitmapDrawable accountHead = mSkinHeadCache.get(headCacheHash);
+            if (accountHead == null) {
+                Bitmap accountSkinFace = account.getSkinFace();
+                if (accountSkinFace != null) {
+                    accountHead = new BitmapDrawable(getResources(), accountSkinFace);
+                    mSkinHeadCache.put(headCacheHash, accountHead);
+                }
+            }
+            if (accountHead != null) {
+                avatar.setImageDrawable(accountHead);
+            } else {
+                avatar.setImageResource(R.drawable.ic_aerix_avatar_default);
+            }
         }
 
         @Override

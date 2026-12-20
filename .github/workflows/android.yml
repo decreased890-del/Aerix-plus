@@ -78,7 +78,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish APK release
-        if: github.ref == 'refs/heads/arena/9db84683-aerix-plus'
+        if: github.ref == 'refs/heads/arena/5eabbbf1-aerix-plus' || github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -92,9 +92,9 @@ jobs:
           Install on Android 8+ (allow "install unknown apps" for your file manager/browser).
           Signed with the Android debug key: not a store build.
 
-          This APK carries the AERIX palette and the landscape launcher lock. The complete
-          redesigned launcher UI in the design set is built in `prototype/` (open it in a browser);
-          the Android screen-by-screen port is in progress.
+          Includes the redesigned AERIX landscape dashboard with the left navigation rail,
+          hero character stage, LAST PLAYED & INSTANCES cards, cream PLAY pill, version
+          selector pill, and circular account chip.
           NOTES
           )
           gh release view apk-latest >/dev/null 2>&1 || \

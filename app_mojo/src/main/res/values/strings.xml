@@ -22,6 +22,21 @@
     <string name="aerix_open_mods">Mods and packs</string>
     <string name="aerix_open_resource_packs">Resource packs</string>
     <string name="aerix_open_worlds">Worlds</string>
+    <string name="aerix_brand_wordmark">AERIX</string>
+    <string name="aerix_last_played_label">LAST PLAYED</string>
+    <string name="aerix_instances_label">INSTANCES</string>
+    <string name="aerix_instances_installed">%1$d installed</string>
+    <string name="aerix_instances_installed_one">1 installed</string>
+    <string name="aerix_ready_to_play">Ready to play</string>
+    <string name="aerix_played_today">Today</string>
+    <string name="aerix_played_yesterday">Yesterday</string>
+    <string name="aerix_played_days_ago">%1$d days ago</string>
+    <string name="aerix_edit_instance">Edit instance</string>
+    <string name="aerix_nav_home">Home</string>
+    <string name="aerix_nav_instances">Instances</string>
+    <string name="aerix_nav_mods">Mods &amp; downloads</string>
+    <string name="aerix_nav_settings">Settings</string>
+    <string name="aerix_select_version">Select version</string>
 
     <!-- Action bar part -->
 
