@@ -130,7 +130,7 @@ SCREENS.home = () => {
         <span class="home-card-badge">${icon('cube')}</span>
         <span class="home-card-body">
           <span class="kicker">INSTANCES</span>
-          <span class="home-card-count">${DATA.instances.length} installed</span>
+          <span class="home-card-count">${LIBRARY.length} installed</span>
         </span>
         <span class="home-card-arrow">${icon('chevronRight')}</span>
       </button>
