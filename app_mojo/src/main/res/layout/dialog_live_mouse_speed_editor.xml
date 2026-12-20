@@ -1,31 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="wrap_content"
+    android:background="@drawable/aerix_dialog_bg"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="22dp">
 
-    <SeekBar
-        android:id="@+id/mouseSpeed"
-        android:layout_width="0dp"
+    <TextView
+        style="@style/AerixSectionLabel"
+        android:layout_gravity="start"
+        android:text="POINTER SPEED"
+        android:textColor="@color/primary_text"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="16dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/mouseSpeedTV"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_marginTop="2dp"
+        android:text="Adjust in-game pointer sensitivity."
+        android:textColor="#9C978E"
+        android:textSize="11.5sp" />
 
     <TextView
         android:id="@+id/mouseSpeedTV"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
-        android:text="TextView"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-</androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_marginVertical="16dp"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="#EDEAE1"
+        android:textSize="32sp"
+        tools:text="1.25x" />
+
+    <SeekBar
+        android:id="@+id/mouseSpeed"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingVertical="8dp" />
+
+</LinearLayout>

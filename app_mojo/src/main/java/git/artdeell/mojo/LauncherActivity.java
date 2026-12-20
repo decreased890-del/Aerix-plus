@@ -32,6 +32,7 @@ import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.mojo.fragments.InstanceEditorFragment;
+import git.artdeell.mojo.fragments.LibraryFragment;
 import git.artdeell.mojo.fragments.MainMenuFragment;
 import git.artdeell.mojo.fragments.MicrosoftLoginFragment;
 import git.artdeell.mojo.fragments.ProfileTypeSelectFragment;
@@ -104,10 +105,8 @@ public class LauncherActivity extends BaseActivity {
         FragmentManager manager = getSupportFragmentManager();
         if (manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if (fragment instanceof MainMenuFragment) {
-            ((MainMenuFragment) fragment).openInstancePicker(v);
-        } else {
-            Tools.swapFragment(this, ProfileTypeSelectFragment.class, ProfileTypeSelectFragment.TAG, null);
+        if (!(fragment instanceof LibraryFragment)) {
+            Tools.swapFragment(this, LibraryFragment.class, LibraryFragment.TAG, null);
         }
     };
 
@@ -247,7 +246,7 @@ public class LauncherActivity extends BaseActivity {
 
     private void updateShellForFragment(@NonNull Fragment f) {
         boolean isHome = f instanceof MainMenuFragment;
-        boolean isInstances = f instanceof InstanceEditorFragment || f instanceof ProfileTypeSelectFragment;
+        boolean isInstances = f instanceof LibraryFragment || f instanceof InstanceEditorFragment || f instanceof ProfileTypeSelectFragment;
         boolean isMods = f instanceof SearchModFragment;
         boolean isSettings = f instanceof LauncherPreferenceFragment;
 

@@ -51,6 +51,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Cache persistent debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: aerix-plus-debug-keystore-v1
+
       - name: Set up CCache
         uses: jianmingyong/ccache-action@v1
         with:
@@ -92,9 +98,14 @@ jobs:
           Install on Android 8+ (allow "install unknown apps" for your file manager/browser).
           Signed with the Android debug key: not a store build.
 
-          Includes the redesigned AERIX landscape dashboard with the left navigation rail,
-          hero character stage, LAST PLAYED & INSTANCES cards, cream PLAY pill, version
-          selector pill, and circular account chip.
+          Includes the full AERIX Obsidian & Cream overhaul across the dashboard, tabbed
+          Library (Versions, Worlds, Resource Packs), accounts & login flows, instance
+          creator/editor, mod browser, modloader installers, settings screens, controller
+          remapper, file browser, and dialogs.
+
+          Upgrade note: future CI builds reuse a cached debug keystore so APKs install
+          in-place cleanly. If updating from an older build signed with an uncached
+          runner key, Android may require a one-time uninstall before installing.
           NOTES
           )
           gh release view apk-latest >/dev/null 2>&1 || \

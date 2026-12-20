@@ -1,20 +1,26 @@
 package git.artdeell.mojo.fragments;
 
 import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.Window;
+import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 
+import java.io.IOException;
+
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.instances.InstanceIconProvider;
-import java.io.IOException;
-
+import git.artdeell.mojo.instances.Instances;
 
 public class DeleteConfirmDialogFragment extends DialogFragment {
     private final Instance mInstance = Instances.loadSelectedInstance();
@@ -23,21 +29,36 @@ public class DeleteConfirmDialogFragment extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         if (mInstance == null) dismiss();
-        return new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.instance_delete)
-                .setMessage(R.string.instance_delete_confirmation)
-                .setPositiveButton(R.string.global_delete, (dialog, which) -> {
-                    if (mInstance == null) return;
-                    InstanceIconProvider.dropIcon(mInstance);
-                    Tools.removeCurrentFragment(requireActivity());
-                    try {
-                        Instances.removeInstance(mInstance);
-                    } catch (IOException e) {
-                        Tools.showErrorRemote(e);
-                    }
-                })
-                .setNegativeButton(R.string.global_no, null)
+        View view = LayoutInflater.from(requireContext())
+                .inflate(R.layout.dialog_delete_confirm, null, false);
+        Button cancelButton = view.findViewById(R.id.delete_dialog_cancel);
+        Button confirmButton = view.findViewById(R.id.delete_dialog_confirm);
+
+        cancelButton.setOnClickListener(v -> dismiss());
+        confirmButton.setOnClickListener(v -> {
+            if (mInstance == null) {
+                dismiss();
+                return;
+            }
+            InstanceIconProvider.dropIcon(mInstance);
+            dismiss();
+            Tools.removeCurrentFragment(requireActivity());
+            try {
+                Instances.removeInstance(mInstance);
+            } catch (IOException e) {
+                Tools.showErrorRemote(e);
+            }
+        });
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setView(view)
                 .create();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+        return dialog;
     }
+
     public static String TAG = "delete_dialog_confirm";
 }

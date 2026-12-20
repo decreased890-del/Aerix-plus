@@ -3,6 +3,9 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/expendable_list_view"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/_200sdp">
-
-</ExpandableListView>
+    android:layout_height="@dimen/_200sdp"
+    android:background="@drawable/aerix_dialog_bg"
+    android:divider="#232326"
+    android:dividerHeight="1dp"
+    android:paddingVertical="8dp"
+    android:scrollbarThumbVertical="@color/aerix_outline_strong" />
