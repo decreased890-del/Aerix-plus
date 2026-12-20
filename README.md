@@ -11,6 +11,20 @@ Aerix Plus is a branded Android build of [MojoLauncher](https://github.com/MojoL
 
 The original MojoLauncher README is retained in [UPSTREAM_MOJO_README.md](UPSTREAM_MOJO_README.md) (and its Russian edition in [UPSTREAM_MOJO_README_RU.md](UPSTREAM_MOJO_README_RU.md)). The upstream LGPL-3.0 license and third-party notices are retained with the source. This project does **not** include Minecraft game files or a Java runtime; the launcher downloads the components it needs, and a Minecraft account/game license is required to play.
 
+## Design build (landscape)
+
+`prototype/` holds the complete AERIX launcher redesign as a dependency-free, interactive
+landscape prototype — all 36 screens from the design set plus settings sub-pages, dialogs and
+flows, built on the same dark-graphite / cream token set the Android resources use.
+
+```sh
+cd prototype && python3 -m http.server 3000
+```
+
+Open `http://localhost:3000`, press **I** for the screen index, and **← / →** to step through the
+set. See [prototype/README.md](prototype/README.md) for the screen map, tokens and the mapping onto
+the existing Java fragments and preference screens.
+
 ## Build the APK
 
 Use JDK 17, Android SDK Platform 36, and Android NDK `29.0.14206865` (the Android Gradle Plugin can install the SDK/NDK components when accepted in your environment). From the repository root:
