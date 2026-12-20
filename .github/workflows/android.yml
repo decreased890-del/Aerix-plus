@@ -7,7 +7,7 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   CCACHE_NOHASHDIR: "true"
@@ -76,3 +76,30 @@ jobs:
           name: aerix-plus-noruntime-debug-apk
           path: app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
           if-no-files-found: error
+
+      - name: Publish APK release
+        if: github.ref == 'refs/heads/arena/9db84683-aerix-plus'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          NOTES=$(cat <<'NOTES'
+          Debug-signed AERIX launcher builds, rebuilt automatically from this branch.
+
+          - `app_mojo-full-debug.apk` — full runtime (recommended, includes the bundled runtime support)
+          - `app_mojo-noruntime-debug.apk` — smaller build without the bundled runtime
+
+          Install on Android 8+ (allow "install unknown apps" for your file manager/browser).
+          Signed with the Android debug key: not a store build.
+
+          This APK carries the AERIX palette and the landscape launcher lock. The complete
+          redesigned launcher UI in the design set is built in `prototype/` (open it in a browser);
+          the Android screen-by-screen port is in progress.
+          NOTES
+          )
+          gh release view apk-latest >/dev/null 2>&1 || \
+            gh release create apk-latest --title "AERIX launcher — latest APK" --notes "$NOTES" --prerelease
+          gh release upload apk-latest \
+            app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk \
+            app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk \
+            --clobber
