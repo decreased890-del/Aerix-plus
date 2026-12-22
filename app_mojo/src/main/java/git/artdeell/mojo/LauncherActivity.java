@@ -65,6 +65,26 @@ import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 import git.artdeell.mojo.progresskeeper.TaskCountListener;
 import git.artdeell.mojo.services.ProgressServiceKeeper;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.graphics.SurfaceTexture;
+import android.media.MediaPlayer;
+import android.view.Gravity;
+import android.view.Surface;
+import android.view.TextureView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
+import android.widget.TextView;
+import android.graphics.drawable.ColorDrawable;
+import java.io.File;
+import git.artdeell.mojo.aerix.AerixStore;
+import git.artdeell.mojo.aerix.AerixUi;
+import git.artdeell.mojo.aerix.BackgroundPickerFragment;
+import git.artdeell.mojo.aerix.ProjectDetailFragment;
+import git.artdeell.mojo.aerix.ProjectVersionsFragment;
+import git.artdeell.mojo.aerix.SkinPickerFragment;
 import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
 import git.artdeell.mojo.utils.NotificationUtils;
@@ -73,6 +93,12 @@ public class LauncherActivity extends BaseActivity {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;
+    private ImageView mBgImageView;
+    private TextureView mBgVideoView;
+    private View mBgScrimView;
+    private MediaPlayer mBgMediaPlayer;
+    private String mActiveBgVideoPath = "";
+    private ImageButton mHomeEditButton;
     private View mTopBar;
     private View mSidebarRail;
     private ImageButton mNavHomeButton;
@@ -261,6 +287,10 @@ public class LauncherActivity extends BaseActivity {
 
         getWindow().setBackgroundDrawable(null);
         bindViews();
+        if (mHomeEditButton != null) {
+            mHomeEditButton.setOnClickListener(this::showHomeEditMenu);
+        }
+        applyCustomBackgroundNow();
         mRequestPermissionLauncher = this.registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 isAllowed -> {
@@ -310,7 +340,7 @@ public class LauncherActivity extends BaseActivity {
                 || f instanceof LocalLoginFragment
                 || f instanceof WebViewCompletionFragment;
         boolean isInstances = f instanceof LibraryFragment || f instanceof InstanceEditorFragment || f instanceof ProfileTypeSelectFragment;
-        boolean isMods = f instanceof SearchModFragment;
+        boolean isMods = f instanceof SearchModFragment || f instanceof ProjectDetailFragment || f instanceof ProjectVersionsFragment;
         boolean isQuickApps = f instanceof QuickAppsFragment || f instanceof FloatingOverlaySettingsFragment;
         boolean isAi = f instanceof AerixAiFragment || f instanceof AerixAiVoiceFragment || f instanceof AerixAiSettingsFragment || f instanceof VoiceMacrosFragment;
         boolean isServers = f instanceof ServersFragment;
@@ -321,6 +351,13 @@ public class LauncherActivity extends BaseActivity {
 
         mSidebarRail.setVisibility(isAuthFullscreen ? View.GONE : View.VISIBLE);
         mTopBar.setVisibility(isHome ? View.VISIBLE : View.GONE);
+
+        // Live transparency across ALL dark launcher surfaces when a custom background is active
+        boolean hasBg = AerixStore.hasCustomBackground(this);
+        mSidebarRail.setBackgroundColor(hasBg ? 0x800B0B0F : 0xFF0E0E11);
+        if (f.getView() != null && !isHome && !(f instanceof BackgroundPickerFragment) && !(f instanceof SkinPickerFragment)) {
+            applySurfaceTransparency(f.getView(), hasBg);
+        }
 
         setRailItemActive(mNavHomeButton, isHome);
         setRailItemActive(mNavInstancesButton, isInstances);
@@ -360,12 +397,18 @@ public class LauncherActivity extends BaseActivity {
         super.onResume();
         ContextExecutor.setActivity(this);
         InstanceInstaller.postInstallCheck(this);
+        if (mBgMediaPlayer != null) {
+            try { if (!mBgMediaPlayer.isPlaying()) mBgMediaPlayer.start(); } catch (Exception ignored) {}
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         ContextExecutor.clearActivity();
+        if (mBgMediaPlayer != null) {
+            try { if (mBgMediaPlayer.isPlaying()) mBgMediaPlayer.pause(); } catch (Exception ignored) {}
+        }
     }
 
     @Override
@@ -377,6 +420,7 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        releaseBgVideo();
         mProgressLayout.cleanUpObservers();
         ProgressKeeper.removeTaskCountListener(mProgressLayout);
         ProgressKeeper.removeTaskCountListener(mProgressServiceKeeper);
@@ -476,6 +520,10 @@ public class LauncherActivity extends BaseActivity {
     /** Stuff all the view boilerplate here */
     private void bindViews(){
         mFragmentView = findViewById(R.id.container_fragment);
+        mBgImageView = findViewById(R.id.aerix_bg_image);
+        mBgVideoView = findViewById(R.id.aerix_bg_video);
+        mBgScrimView = findViewById(R.id.aerix_bg_scrim);
+        mHomeEditButton = findViewById(R.id.aerix_home_edit_button);
         mTopBar = findViewById(R.id.aerix_top_bar);
         mSidebarRail = findViewById(R.id.aerix_sidebar_rail);
         mNavHomeButton = findViewById(R.id.nav_home_button);
@@ -487,5 +535,176 @@ public class LauncherActivity extends BaseActivity {
         mNavToolsButton = findViewById(R.id.nav_tools_button);
         mSettingsButton = findViewById(R.id.setting_button);
         mProgressLayout = findViewById(R.id.progress_layout);
+    }
+
+    private void showHomeEditMenu(View anchor) {
+        LinearLayout menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setBackground(AerixUi.roundRect(0xEE16161A, 0xFF2E2E35, AerixUi.dp(this, 12), 1));
+        int p = AerixUi.dp(this, 6);
+        menu.setPadding(p, p, p, p);
+
+        PopupWindow popup = new PopupWindow(menu, AerixUi.dp(this, 178), ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(AerixUi.dp(this, 12));
+
+        menu.addView(buildEditOption(R.drawable.ic_aerix_image, "Background", () -> {
+            popup.dismiss();
+            Tools.swapFragment(this, BackgroundPickerFragment.class, BackgroundPickerFragment.TAG, null);
+        }));
+        menu.addView(buildEditOption(R.drawable.ic_aerix_user, "Skins", () -> {
+            popup.dismiss();
+            Tools.swapFragment(this, SkinPickerFragment.class, SkinPickerFragment.TAG, null);
+        }));
+        popup.showAsDropDown(anchor, -AerixUi.dp(this, 120), AerixUi.dp(this, 8), Gravity.START);
+    }
+
+    private View buildEditOption(int iconRes, String label, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.aerix_rail_item_ripple);
+        row.setPadding(AerixUi.dp(this, 12), AerixUi.dp(this, 10), AerixUi.dp(this, 12), AerixUi.dp(this, 10));
+
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(iconRes);
+        ic.setColorFilter(AerixUi.CREAM);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(AerixUi.dp(this, 18), AerixUi.dp(this, 18));
+        ilp.setMarginEnd(AerixUi.dp(this, 10));
+        row.addView(ic, ilp);
+
+        TextView tv = AerixUi.body(this, label, 13f, AerixUi.TEXT);
+        row.addView(tv);
+        row.setOnClickListener(v -> action.run());
+        return row;
+    }
+
+    /** Immediately applies (or clears) custom full-res image/video background with zero restart. */
+    public void applyCustomBackgroundNow() {
+        AerixStore.ThemeSettings ts = AerixStore.loadTheme(this);
+        boolean exists = ts.bgPath != null && !ts.bgPath.isEmpty() && new File(ts.bgPath).isFile();
+
+        if (!exists) {
+            releaseBgVideo();
+            if (mBgVideoView != null) mBgVideoView.setVisibility(View.GONE);
+            if (mBgImageView != null) { mBgImageView.setImageDrawable(null); mBgImageView.setVisibility(View.GONE); }
+            if (mBgScrimView != null) mBgScrimView.setVisibility(View.GONE);
+            if (mSidebarRail != null) mSidebarRail.setBackgroundResource(R.drawable.aerix_rail_bg);
+            return;
+        }
+
+        if (mBgScrimView != null) mBgScrimView.setVisibility(View.VISIBLE);
+        if (mSidebarRail != null) mSidebarRail.setBackgroundColor(0x800B0B0F);
+
+        if (ts.bgIsVideo) {
+            if (mBgImageView != null) { mBgImageView.setImageDrawable(null); mBgImageView.setVisibility(View.GONE); }
+            if (mBgVideoView != null) {
+                mBgVideoView.setVisibility(View.VISIBLE);
+                if (mBgVideoView.isAvailable()) {
+                    startBgVideo(ts.bgPath, mBgVideoView.getSurfaceTexture());
+                } else {
+                    mBgVideoView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+                        @Override
+                        public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
+                            startBgVideo(ts.bgPath, surface);
+                        }
+                        @Override
+                        public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surface, int width, int height) {
+                            applyVideoCenterCrop();
+                        }
+                        @Override
+                        public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surface) {
+                            releaseBgVideo();
+                            return true;
+                        }
+                        @Override
+                        public void onSurfaceTextureUpdated(@NonNull SurfaceTexture surface) {}
+                    });
+                }
+            }
+        } else {
+            releaseBgVideo();
+            if (mBgVideoView != null) mBgVideoView.setVisibility(View.GONE);
+            if (mBgImageView != null) {
+                mBgImageView.setVisibility(View.VISIBLE);
+                final String path = ts.bgPath;
+                MojoApplication.sExecutorService.execute(() -> {
+                    Bitmap bmp = BitmapFactory.decodeFile(path);
+                    if (bmp != null) {
+                        Tools.runOnUiThread(() -> {
+                            if (!isDestroyed() && mBgImageView != null) mBgImageView.setImageBitmap(bmp);
+                        });
+                    }
+                });
+            }
+        }
+    }
+
+    private void startBgVideo(String path, SurfaceTexture st) {
+        if (path.equals(mActiveBgVideoPath) && mBgMediaPlayer != null) return;
+        releaseBgVideo();
+        mActiveBgVideoPath = path;
+        try {
+            MediaPlayer mp = new MediaPlayer();
+            mp.setDataSource(path);
+            mp.setSurface(new Surface(st));
+            mp.setLooping(true);
+            mp.setVolume(0f, 0f);
+            mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+            mp.setOnPreparedListener(player -> {
+                mBgMediaPlayer = player;
+                applyVideoCenterCrop();
+                player.start();
+            });
+            mp.setOnVideoSizeChangedListener((player, w, h) -> applyVideoCenterCrop());
+            mp.setOnErrorListener((player, what, extra) -> { releaseBgVideo(); return true; });
+            mp.prepareAsync();
+        } catch (Exception e) {
+            releaseBgVideo();
+        }
+    }
+
+    private void applyVideoCenterCrop() {
+        if (mBgMediaPlayer == null || mBgVideoView == null) return;
+        int vw = mBgMediaPlayer.getVideoWidth();
+        int vh = mBgMediaPlayer.getVideoHeight();
+        int cw = mBgVideoView.getWidth();
+        int ch = mBgVideoView.getHeight();
+        if (vw <= 0 || vh <= 0 || cw <= 0 || ch <= 0) return;
+
+        float scaleX = (float) cw / vw;
+        float scaleY = (float) ch / vh;
+        float scale = Math.max(scaleX, scaleY);
+        float dx = (cw - vw * scale) / 2f;
+        float dy = (ch - vh * scale) / 2f;
+
+        Matrix matrix = new Matrix();
+        matrix.setScale(scale * vw / cw, scale * vh / ch);
+        matrix.postTranslate(dx, dy);
+        mBgVideoView.setTransform(matrix);
+    }
+
+    private void releaseBgVideo() {
+        mActiveBgVideoPath = "";
+        if (mBgMediaPlayer != null) {
+            try { mBgMediaPlayer.stop(); } catch (Exception ignored) {}
+            try { mBgMediaPlayer.release(); } catch (Exception ignored) {}
+            mBgMediaPlayer = null;
+        }
+    }
+
+    /** Turns opaque dark/black root surfaces translucent so the live background shines through. */
+    private void applySurfaceTransparency(View root, boolean hasBg) {
+        if (!hasBg || root == null) return;
+        android.graphics.drawable.Drawable bg = root.getBackground();
+        if (bg instanceof ColorDrawable) {
+            int col = ((ColorDrawable) bg).getColor();
+            int alpha = Color.alpha(col);
+            int lum = (Color.red(col) + Color.green(col) + Color.blue(col)) / 3;
+            if (alpha > 200 && lum < 28) {
+                root.setBackgroundColor(Color.argb(115, Color.red(col), Color.green(col), Color.blue(col)));
+            }
+        }
     }
 }

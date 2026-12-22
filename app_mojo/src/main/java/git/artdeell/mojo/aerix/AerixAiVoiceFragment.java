@@ -70,7 +70,7 @@ public class AerixAiVoiceFragment extends Fragment {
 
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(AerixUi.BG_DARK);
+        root.setBackgroundColor(AerixUi.bgForTheme(c));
         int p = AerixUi.dp(c, 16);
         root.setPadding(p, AerixUi.dp(c, 8), p, p);
 
@@ -107,6 +107,25 @@ public class AerixAiVoiceFragment extends Fragment {
         center.addView(capCard, clp);
 
         root.addView(center, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Quick Ask fallback bar (for devices without Google Speech Services)
+        LinearLayout quickBar = new LinearLayout(c);
+        quickBar.setOrientation(LinearLayout.HORIZONTAL);
+        quickBar.setGravity(Gravity.CENTER_VERTICAL);
+        quickBar.setPadding(0, 0, 0, AerixUi.dp(c, 8));
+        android.widget.EditText quickInput = AerixUi.input(c, "Type anything to ask by voice...");
+        quickBar.addView(quickInput, new LinearLayout.LayoutParams(0, AerixUi.dp(c, 38), 1f));
+        quickBar.addView(AerixUi.spaceH(c, 8));
+        Button quickSend = AerixUi.primaryButton(c, "ASK");
+        quickSend.setOnClickListener(v -> {
+            String q = quickInput.getText().toString().trim();
+            if (!q.isEmpty()) {
+                quickInput.setText("");
+                handleSpoken(q);
+            }
+        });
+        quickBar.addView(quickSend, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, AerixUi.dp(c, 38)));
+        root.addView(quickBar);
 
         // Bottom dock
         LinearLayout dock = new LinearLayout(c);
@@ -227,17 +246,16 @@ public class AerixAiVoiceFragment extends Fragment {
             }
         }
 
-        // 2. Reply via custom API if configured, otherwise Built-in Local AI Brain (always works!)
-        if (!AerixAiClient.isConfigured(mSettings)) {
-            speak(AerixLocalBrain.reply(requireContext(), text, mSettings));
-            return;
-        }
+        // 2. Real AI answer to ANY question (configured API -> free real LLM -> offline fallback)
+        mStatusTv.setText("Thinking...");
+        mOrb.setActive(true);
         mExec.execute(() -> {
-            try {
-                String reply = AerixAiClient.chat(mSettings, null, text);
-                if (isAdded()) requireActivity().runOnUiThread(() -> speak(reply));
-            } catch (Exception e) {
-                if (isAdded()) requireActivity().runOnUiThread(() -> speak(AerixLocalBrain.reply(requireContext(), text, mSettings)));
+            String reply = AerixAiClient.smartChat(requireContext(), mSettings, null, text);
+            if (isAdded()) {
+                requireActivity().runOnUiThread(() -> {
+                    mOrb.setActive(false);
+                    speak(reply);
+                });
             }
         });
     }

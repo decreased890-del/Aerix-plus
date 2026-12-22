@@ -61,6 +61,8 @@ public class MainMenuFragment extends Fragment {
     private static final Pattern MC_VERSION_PATTERN = Pattern.compile("(\\d+\\.\\d+(?:\\.\\d+)?)");
 
     private MinecraftSkin3DView mSkin3dView;
+    private View mRotateHint;
+    private View mBottomScrim;
     private TextView mVersionSelectorText;
     private View mVersionSelectorPill;
 
@@ -92,6 +94,8 @@ public class MainMenuFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         mSkin3dView = view.findViewById(R.id.hero_skin_3d);
+        mRotateHint = view.findViewById(R.id.hero_rotate_hint);
+        mBottomScrim = view.findViewById(R.id.hero_bottom_scrim);
         mVersionSelectorText = view.findViewById(R.id.version_selector_text);
         mVersionSelectorPill = view.findViewById(R.id.version_selector_pill);
         View playButton = view.findViewById(R.id.play_button);
@@ -105,10 +109,25 @@ public class MainMenuFragment extends Fragment {
     }
 
     private void refreshAccountSkin() {
-        if (mSkin3dView == null) return;
-        Account current = Accounts.getCurrent();
-        if (current != null && Tools.isValidString(current.username)) {
-            mSkin3dView.loadSkinForUsername(current.username);
+        if (mSkin3dView == null || getContext() == null) return;
+        git.artdeell.mojo.aerix.AerixStore.ThemeSettings ts = git.artdeell.mojo.aerix.AerixStore.loadTheme(requireContext());
+        boolean hasBg = git.artdeell.mojo.aerix.AerixStore.hasCustomBackground(requireContext());
+        if (mBottomScrim != null) mBottomScrim.setVisibility(hasBg ? View.VISIBLE : View.GONE);
+
+        if (!ts.showSkinOnHome) {
+            mSkin3dView.setVisibility(View.GONE);
+            if (mRotateHint != null) mRotateHint.setVisibility(View.GONE);
+            return;
+        }
+        mSkin3dView.setVisibility(View.VISIBLE);
+        if (mRotateHint != null) mRotateHint.setVisibility(View.VISIBLE);
+        if (ts.skinUsername != null && !ts.skinUsername.isEmpty()) {
+            mSkin3dView.forceLoadSkinForUsername(ts.skinUsername);
+        } else {
+            Account current = Accounts.getCurrent();
+            if (current != null && Tools.isValidString(current.username)) {
+                mSkin3dView.loadSkinForUsername(current.username);
+            }
         }
     }
 

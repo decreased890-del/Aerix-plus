@@ -6,25 +6,16 @@
     android:id="@+id/fragment_menu_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/aerix_hero_bg">
+    android:background="@android:color/transparent">
 
-    <!-- Subtle warm studio backdrop vignette (no static character) -->
-    <View
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:background="@drawable/aerix_hero_spotlight"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Interactive 3D 360-degree rotatable Minecraft character model -->
+    <!-- Interactive 3D 360-degree rotatable Minecraft character model (hidden by default for blank black dashboard) -->
     <git.artdeell.mojo.aerix.MinecraftSkin3DView
         android:id="@+id/hero_skin_3d"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="34dp"
         android:layout_marginBottom="92dp"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -32,6 +23,7 @@
 
     <!-- Subtle hint chip under character -->
     <TextView
+        android:id="@+id/hero_rotate_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="6dp"
@@ -40,15 +32,18 @@
         android:text="DRAG TO ROTATE 360°"
         android:textColor="#5E5B55"
         android:textSize="9sp"
+        android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/play_button"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
     <!-- Subtle bottom gradient scrim for pill contrast -->
     <View
+        android:id="@+id/hero_bottom_scrim"
         android:layout_width="0dp"
         android:layout_height="112dp"
         android:background="@drawable/aerix_hero_bottom_scrim"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />

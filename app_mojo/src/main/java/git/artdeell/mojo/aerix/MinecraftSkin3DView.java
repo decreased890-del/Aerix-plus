@@ -119,6 +119,31 @@ public class MinecraftSkin3DView extends GLSurfaceView {
         });
     }
 
+    /** Load a local skin PNG file directly onto the 3D character. */
+    public void loadSkinFromFile(String path) {
+        if (path == null || path.isEmpty()) return;
+        mLoadedUsername = "";
+        mExec.execute(() -> {
+            Bitmap bmp = BitmapFactory.decodeFile(path);
+            if (bmp != null) {
+                mRenderer.queueSkinBitmap(normalizeSkinBitmap(bmp));
+            }
+        });
+    }
+
+    /** Force-reload skin for a username even if it was previously loaded. */
+    public void forceLoadSkinForUsername(String username) {
+        mLoadedUsername = "";
+        loadSkinForUsername(username);
+    }
+
+    /** Apply an already-decoded skin bitmap immediately. */
+    public void setSkinBitmap(Bitmap bmp) {
+        if (bmp != null) {
+            mRenderer.queueSkinBitmap(normalizeSkinBitmap(bmp));
+        }
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         mGestureDetector.onTouchEvent(event);

@@ -472,21 +472,18 @@ public class AerixAiFragment extends Fragment {
             return;
         }
 
-        // Works out of the box via Built-in Local AI Brain if no custom API key is set!
-        if (!AerixAiClient.isConfigured(settings)) {
-            String localReply = AerixLocalBrain.reply(requireContext(), text, settings);
-            addBotMessage(localReply, false, null);
-            return;
-        }
-
+        // Always route general questions to smartChat (configured API -> free real LLM -> [Offline] brain)
+        addBotMessage("Thinking...", false, null);
+        final int thinkingIdx = mActiveThread.messages.size() - 1;
         mExec.execute(() -> {
-            try {
-                String reply = AerixAiClient.chat(settings, mActiveThread.messages, text);
-                if (isAdded()) requireActivity().runOnUiThread(() -> addBotMessage(reply, false, null));
-            } catch (Exception e) {
-                if (isAdded()) requireActivity().runOnUiThread(() -> {
-                    String fallback = AerixLocalBrain.reply(requireContext(), text, settings);
-                    addBotMessage("Cloud API unreachable (" + e.getMessage() + "). Falling back to Built-in AI:\n\n" + fallback, true, null);
+            String reply = AerixAiClient.smartChat(requireContext(), settings, mActiveThread.messages, text);
+            if (isAdded()) {
+                requireActivity().runOnUiThread(() -> {
+                    if (thinkingIdx >= 0 && thinkingIdx < mActiveThread.messages.size()
+                            && "Thinking...".equals(mActiveThread.messages.get(thinkingIdx).text)) {
+                        mActiveThread.messages.remove(thinkingIdx);
+                    }
+                    addBotMessage(reply, reply.startsWith("[Offline]"), null);
                 });
             }
         });

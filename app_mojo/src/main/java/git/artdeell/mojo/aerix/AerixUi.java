@@ -40,6 +40,14 @@ public final class AerixUi {
 
     private AerixUi() {}
 
+    public static int bgForTheme(Context c) {
+        return AerixStore.hasCustomBackground(c) ? 0x3808080A : BG_DARK;
+    }
+
+    public static int cardForTheme(Context c) {
+        return AerixStore.hasCustomBackground(c) ? 0x99121216 : CARD_BG;
+    }
+
     public static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
     }

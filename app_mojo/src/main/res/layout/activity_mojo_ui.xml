@@ -4,7 +4,42 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/aerix_hero_bg">
+    android:background="#000000">
+
+    <!-- Full-bleed live custom background layers (image or smooth native video) -->
+    <ImageView
+        android:id="@+id/aerix_bg_image"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextureView
+        android:id="@+id/aerix_bg_video"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Subtle scrim when custom background is active for crisp text legibility -->
+    <View
+        android:id="@+id/aerix_bg_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#26000000"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Main fragment host (full-bleed on Home, offset below top bar on sub-screens) -->
     <androidx.fragment.app.FragmentContainerView
@@ -54,6 +89,21 @@
             app:layout_constraintBottom_toBottomOf="@id/aerix_mark"
             app:layout_constraintStart_toEndOf="@id/aerix_mark"
             app:layout_constraintTop_toTopOf="@id/aerix_mark" />
+
+        <ImageButton
+            android:id="@+id/aerix_home_edit_button"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/aerix_account_chip_ripple"
+            android:contentDescription="Customize Background or Skin"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_aerix_edit"
+            app:tint="#EDE8DF"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/account_spinner"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <com.kdt.mcgui.AccountSpinner
             android:id="@+id/account_spinner"

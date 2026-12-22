@@ -833,4 +833,59 @@ public final class AerixStore {
         } catch (Exception ignored) {}
         return local.getAbsolutePath();
     }
+
+    // ---- Custom Dashboard Background & Skin Theme ----
+    public static class ThemeSettings {
+        public String bgPath = "";
+        public boolean bgIsVideo = false;
+        public boolean showSkinOnHome = false; // Default pure blank black per user request
+        public String skinUsername = "";
+        public String skinLocalPath = "";
+    }
+
+    public static File getBackgroundsDir(Context ctx) {
+        File d = new File(getBaseDir(ctx), "backgrounds");
+        if (!d.exists()) //noinspection ResultOfMethodCallIgnored
+            d.mkdirs();
+        return d;
+    }
+
+    public static File getSkinsDir(Context ctx) {
+        File d = new File(getBaseDir(ctx), "skins");
+        if (!d.exists()) //noinspection ResultOfMethodCallIgnored
+            d.mkdirs();
+        return d;
+    }
+
+    public static ThemeSettings loadTheme(Context ctx) {
+        ThemeSettings t = new ThemeSettings();
+        try {
+            File f = new File(getBaseDir(ctx), "theme.json");
+            if (!f.isFile()) return t;
+            JSONObject j = new JSONObject(readFile(f));
+            t.bgPath = j.optString("bgPath", "");
+            t.bgIsVideo = j.optBoolean("bgIsVideo", false);
+            t.showSkinOnHome = j.optBoolean("showSkinOnHome", false);
+            t.skinUsername = j.optString("skinUsername", "");
+            t.skinLocalPath = j.optString("skinLocalPath", "");
+        } catch (Exception ignored) {}
+        return t;
+    }
+
+    public static void saveTheme(Context ctx, ThemeSettings t) {
+        try {
+            JSONObject j = new JSONObject();
+            j.put("bgPath", t.bgPath == null ? "" : t.bgPath);
+            j.put("bgIsVideo", t.bgIsVideo);
+            j.put("showSkinOnHome", t.showSkinOnHome);
+            j.put("skinUsername", t.skinUsername == null ? "" : t.skinUsername);
+            j.put("skinLocalPath", t.skinLocalPath == null ? "" : t.skinLocalPath);
+            writeFile(new File(getBaseDir(ctx), "theme.json"), j.toString());
+        } catch (Exception ignored) {}
+    }
+
+    public static boolean hasCustomBackground(Context ctx) {
+        ThemeSettings t = loadTheme(ctx);
+        return t.bgPath != null && !t.bgPath.isEmpty() && new File(t.bgPath).isFile();
+    }
 }

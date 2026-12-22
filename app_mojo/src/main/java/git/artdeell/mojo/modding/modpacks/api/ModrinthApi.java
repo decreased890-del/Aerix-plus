@@ -64,13 +64,19 @@ public class ModrinthApi implements ModpackApi{
         }
         facetString.append("[");
         facetString.append(String.format("[\"project_type:%s\"]", projectType));
-        if(searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
+        if (searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
+        if (searchFilters.loader != null && !searchFilters.loader.isEmpty())
+            facetString.append(String.format(",[\"categories:%s\"]", searchFilters.loader.toLowerCase()));
+        if (searchFilters.category != null && !searchFilters.category.isEmpty())
+            facetString.append(String.format(",[\"categories:%s\"]", searchFilters.category.toLowerCase()));
         facetString.append("]");
         params.put("facets", facetString.toString());
         params.put("query", searchFilters.name);
         params.put("limit", 50);
-        params.put("index", "relevance");
+        String sort = (searchFilters.sortBy == null || searchFilters.sortBy.isEmpty())
+                ? SearchFilters.SORT_RELEVANCE : searchFilters.sortBy;
+        params.put("index", sort);
         if(modrinthSearchResult != null)
             params.put("offset", modrinthSearchResult.previousOffset);
 

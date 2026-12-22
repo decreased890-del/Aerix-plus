@@ -169,56 +169,20 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             super(view);
             mViewHolderSet.add(this);
             view.setOnClickListener(v -> {
-                if(!hasExtended()){
-                    // Inflate the ViewStub
-                    mExtendedLayout = ((ViewStub)v.findViewById(R.id.mod_limited_state_stub)).inflate();
-                    mExtendedButton = mExtendedLayout.findViewById(R.id.mod_extended_select_version_button);
-                    mExtendedSpinner = mExtendedLayout.findViewById(R.id.mod_extended_version_spinner);
-                    mExtendedErrorTextView = mExtendedLayout.findViewById(R.id.mod_extended_error_textview);
-
-                    mExtendedButton.setOnClickListener(v1 -> mModpackApi.handleModpackInstallation(
-                            mExtendedButton.getContext().getApplicationContext(),
-                            mModDetail,
-                            mExtendedSpinner.getSelectedItemPosition()));
-                    mExtendedSpinner.setAdapter(mLoadingAdapter);
-                } else {
-                    if(isExtended()) closeDetailedView();
-                    else openDetailedView();
-                }
-
-                if(isExtended() && mModDetail == null && mExtensionFuture == null) { // only reload if no reloads are in progress
-                    setDetailedStateDefault();
-                    /*
-                     * Why do we do this?
-                     * The reason is simple: multithreading is difficult as hell to manage
-                     * Let me explain:
-                     */
-                    mExtensionFuture = new SelfReferencingFuture(myFuture -> {
-                        /*
-                         * While we are sitting in the function below doing networking, the view might have already gotten recycled.
-                         * If we didn't use a Future, we would have extended a ViewHolder with completely unrelated content
-                         * or with an error that has never actually happened
-                         */
-                        mModDetail = mModpackApi.getModDetails(mModItem);
-                        System.out.println(mModDetail);
-                        Tools.runOnUiThread(() -> {
-                            /*
-                             * Once we enter here, the state we're in is already defined - no view shuffling can happen on the UI
-                             * thread while we are on the UI thread ourselves. If we were cancelled, this means that the future
-                             * we were supposed to have no longer makes sense, so we return and do not alter the state (since we might
-                             * alter the state of an unrelated item otherwise)
-                             */
-                            if(myFuture.isCancelled()) return;
-                            /*
-                             * We do not null the future before returning since this field might already belong to a different item with its
-                             * own Future, which we don't want to interfere with.
-                             * But if the future is not cancelled, it is the right one for this ViewHolder, and we don't need it anymore, so
-                             * let's help GC clean it up once we exit!
-                             */
-                            mExtensionFuture = null;
-                            setStateDetailed(mModDetail);
-                        });
-                    }).startOnExecutor(MojoApplication.sExecutorService);
+                if (mModItem == null) return;
+                androidx.fragment.app.FragmentActivity act = findActivity(v.getContext());
+                if (act != null) {
+                    android.os.Bundle args = new android.os.Bundle();
+                    args.putString(git.artdeell.mojo.aerix.ProjectDetailFragment.ARG_ID, mModItem.id);
+                    args.putString(git.artdeell.mojo.aerix.ProjectDetailFragment.ARG_TITLE, mModItem.title);
+                    args.putString(git.artdeell.mojo.aerix.ProjectDetailFragment.ARG_DESC, mModItem.description);
+                    args.putString(git.artdeell.mojo.aerix.ProjectDetailFragment.ARG_ICON, mModItem.imageUrl);
+                    args.putInt(git.artdeell.mojo.aerix.ProjectDetailFragment.ARG_SOURCE, mModItem.apiSource);
+                    args.putString(git.artdeell.mojo.aerix.ProjectDetailFragment.ARG_CONTENT_TYPE,
+                            mSearchFilters != null && mSearchFilters.contentType != null ? mSearchFilters.contentType
+                                    : (mModItem.isModpack ? "modpack" : "mod"));
+                    Tools.swapFragment(act, git.artdeell.mojo.aerix.ProjectDetailFragment.class,
+                            git.artdeell.mojo.aerix.ProjectDetailFragment.TAG, args);
                 }
             });
 
@@ -327,6 +291,16 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         private void setInstallEnabled(boolean enabled) {
             mInstallEnabled = enabled;
             updateInstallButtonState();
+        }
+
+        private androidx.fragment.app.FragmentActivity findActivity(android.content.Context ctx) {
+            while (ctx instanceof android.content.ContextWrapper) {
+                if (ctx instanceof androidx.fragment.app.FragmentActivity) {
+                    return (androidx.fragment.app.FragmentActivity) ctx;
+                }
+                ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+            }
+            return null;
         }
 
         private void updateInstallButtonState() {
