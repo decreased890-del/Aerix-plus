@@ -81,7 +81,19 @@ jobs:
           max-size: 1G
 
       - name: Build full-runtime APK
-        run: gradle :app_mojo:assembleFullDebug
+        run: |
+          set +e
+          gradle :app_mojo:assembleFullDebug --no-daemon > /tmp/gradle.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            grep -nE "error:|ERROR:|FAILURE:|symbol:|location:|Caused by:" /tmp/gradle.log | head -n 12 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            tail -n 10 /tmp/gradle.log | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit $rc
+          fi
 
       - name: Build no-runtime APK
         run: gradle :app_mojo:assembleNoruntimeDebug
