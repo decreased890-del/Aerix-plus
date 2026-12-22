@@ -46,6 +46,8 @@ import com.kdt.LoggerView;
 
 import git.artdeell.mojo.BaseActivity;
 import git.artdeell.mojo.CallbackBridge;
+import git.artdeell.mojo.aerix.AerixStore;
+import git.artdeell.mojo.aerix.InGameOverlayController;
 import git.artdeell.mojo.game.renderer.GameRenderer;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
@@ -110,6 +112,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     private GameService.LocalBinder mServiceBinder;
 
     private QuickSettingSideDialog mQuickSettingSideDialog;
+    private InGameOverlayController mOverlayController;
+    private long mSessionStartMs;
 
     public static int mForcedPanningHeight = 0;
     public static int mImeHeight = 0;
@@ -323,6 +327,22 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         mDrawerPullButton = findViewById(R.id.drawer_button);
         mHotbarView = findViewById(R.id.hotbar_view);
         mLoadingScreen = findViewById(R.id.main_loading_screen);
+
+        // Record session start time for Playtime Stats & Journal
+        mSessionStartMs = System.currentTimeMillis();
+
+        // Wire Dynamic Live Loading Screen controls
+        View logBtn = findViewById(R.id.main_loading_log_button);
+        if (logBtn != null) logBtn.setOnClickListener(v -> openLogOutput());
+        View cancelBtn = findViewById(R.id.main_loading_cancel_button);
+        if (cancelBtn != null) cancelBtn.setOnClickListener(v -> dialogForceClose(GameActivity.this));
+
+        // Attach AERIX floating dock, mini-browser window & custom crosshair overlay
+        android.widget.FrameLayout contentFrame = findViewById(R.id.content_frame);
+        if (contentFrame != null) {
+            mOverlayController = new InGameOverlayController(this, contentFrame);
+            mOverlayController.attach();
+        }
     }
 
     @Override
@@ -362,6 +382,14 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
     @Override
     protected void onDestroy() {
+        if (mSessionStartMs > 0 && instance != null) {
+            AerixStore.recordPlaySession(getApplicationContext(), instance.name, mSessionStartMs, System.currentTimeMillis());
+            mSessionStartMs = 0;
+        }
+        if (mOverlayController != null) {
+            mOverlayController.destroy();
+            mOverlayController = null;
+        }
         super.onDestroy();
         ContextExecutor.clearActivity();
     }
@@ -491,6 +519,11 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+            if (mOverlayController != null && mOverlayController.shouldConsumeBack()) {
+                return true;
+            }
+        }
         if(isInEditor) {
             if(event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
                 if(event.getAction() == KeyEvent.ACTION_DOWN) mControlLayout.askToExit(this);

@@ -70,8 +70,8 @@
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Left vertical navigation rail -->
-    <LinearLayout
+    <!-- Left vertical navigation rail (scrollable for compact landscape heights) -->
+    <ScrollView
         android:id="@+id/aerix_sidebar_rail"
         android:layout_width="54dp"
         android:layout_height="0dp"
@@ -80,57 +80,107 @@
         android:layout_marginBottom="10dp"
         android:background="@drawable/aerix_rail_bg"
         android:elevation="8dp"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingTop="44dp"
-        android:paddingBottom="16dp"
+        android:scrollbars="none"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageButton
-            android:id="@+id/nav_home_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/aerix_rail_item_active"
-            android:contentDescription="@string/aerix_nav_home"
-            android:padding="9dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_aerix_nav_home" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp">
 
-        <ImageButton
-            android:id="@+id/nav_instances_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/aerix_rail_item_ripple"
-            android:contentDescription="@string/aerix_nav_instances"
-            android:padding="9dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_aerix_nav_cube" />
+            <ImageButton
+                android:id="@+id/nav_home_button"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/aerix_rail_item_active"
+                android:contentDescription="@string/aerix_nav_home"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_aerix_nav_home" />
 
-        <ImageButton
-            android:id="@+id/nav_mods_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/aerix_rail_item_ripple"
-            android:contentDescription="@string/aerix_nav_mods"
-            android:padding="9dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_aerix_nav_download" />
+            <ImageButton
+                android:id="@+id/nav_instances_button"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/aerix_rail_item_ripple"
+                android:contentDescription="@string/aerix_nav_instances"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_aerix_nav_cube" />
 
-        <ImageButton
-            android:id="@+id/setting_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/aerix_rail_item_ripple"
-            android:contentDescription="@string/aerix_nav_settings"
-            android:padding="9dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_aerix_nav_settings" />
-    </LinearLayout>
+            <ImageButton
+                android:id="@+id/nav_mods_button"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/aerix_rail_item_ripple"
+                android:contentDescription="@string/aerix_nav_mods"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_aerix_nav_download" />
+
+            <ImageButton
+                android:id="@+id/nav_quick_apps_button"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/aerix_rail_item_ripple"
+                android:contentDescription="Quick Apps"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_aerix_grid" />
+
+            <ImageButton
+                android:id="@+id/nav_ai_button"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/aerix_rail_item_ripple"
+                android:contentDescription="Aerix AI"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_aerix_sparkle" />
+
+            <ImageButton
+                android:id="@+id/nav_servers_button"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/aerix_rail_item_ripple"
+                android:contentDescription="Servers"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_aerix_globe" />
+
+            <ImageButton
+                android:id="@+id/nav_tools_button"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/aerix_rail_item_ripple"
+                android:contentDescription="Tools"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_aerix_tools" />
+
+            <ImageButton
+                android:id="@+id/setting_button"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/aerix_rail_item_ripple"
+                android:contentDescription="@string/aerix_nav_settings"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_aerix_nav_settings" />
+        </LinearLayout>
+    </ScrollView>
 
     <com.kdt.mcgui.ProgressLayout
         android:id="@+id/progress_layout"

@@ -31,6 +31,19 @@ import git.artdeell.mojo.authenticator.accounts.Accounts;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
+import git.artdeell.mojo.aerix.AerixAiFragment;
+import git.artdeell.mojo.aerix.AerixAiSettingsFragment;
+import git.artdeell.mojo.aerix.AerixAiVoiceFragment;
+import git.artdeell.mojo.aerix.AerixHubFragment;
+import git.artdeell.mojo.aerix.ControlMarketplaceFragment;
+import git.artdeell.mojo.aerix.CrosshairSettingsFragment;
+import git.artdeell.mojo.aerix.FloatingOverlaySettingsFragment;
+import git.artdeell.mojo.aerix.ModUpdatesFragment;
+import git.artdeell.mojo.aerix.PlaytimeStatsFragment;
+import git.artdeell.mojo.aerix.QuickAppsFragment;
+import git.artdeell.mojo.aerix.ServersFragment;
+import git.artdeell.mojo.aerix.StorageCleanerFragment;
+import git.artdeell.mojo.aerix.VoiceMacrosFragment;
 import git.artdeell.mojo.fragments.InstanceEditorFragment;
 import git.artdeell.mojo.fragments.LibraryFragment;
 import git.artdeell.mojo.fragments.LocalLoginFragment;
@@ -65,6 +78,10 @@ public class LauncherActivity extends BaseActivity {
     private ImageButton mNavHomeButton;
     private ImageButton mNavInstancesButton;
     private ImageButton mNavModsButton;
+    private ImageButton mNavQuickAppsButton;
+    private ImageButton mNavAiButton;
+    private ImageButton mNavServersButton;
+    private ImageButton mNavToolsButton;
     private ImageButton mSettingsButton;
     private ProgressLayout mProgressLayout;
     private ProgressServiceKeeper mProgressServiceKeeper;
@@ -119,6 +136,42 @@ public class LauncherActivity extends BaseActivity {
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
         if (!(fragment instanceof SearchModFragment)) {
             Tools.swapFragment(this, SearchModFragment.class, SearchModFragment.TAG, null);
+        }
+    };
+
+    private final View.OnClickListener mQuickAppsButtonListener = v -> {
+        FragmentManager manager = getSupportFragmentManager();
+        if (manager.isStateSaved()) return;
+        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
+        if (!(fragment instanceof QuickAppsFragment)) {
+            Tools.swapFragment(this, QuickAppsFragment.class, QuickAppsFragment.TAG, null);
+        }
+    };
+
+    private final View.OnClickListener mAiButtonListener = v -> {
+        FragmentManager manager = getSupportFragmentManager();
+        if (manager.isStateSaved()) return;
+        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
+        if (!(fragment instanceof AerixAiFragment)) {
+            Tools.swapFragment(this, AerixAiFragment.class, AerixAiFragment.TAG, null);
+        }
+    };
+
+    private final View.OnClickListener mServersButtonListener = v -> {
+        FragmentManager manager = getSupportFragmentManager();
+        if (manager.isStateSaved()) return;
+        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
+        if (!(fragment instanceof ServersFragment)) {
+            Tools.swapFragment(this, ServersFragment.class, ServersFragment.TAG, null);
+        }
+    };
+
+    private final View.OnClickListener mToolsButtonListener = v -> {
+        FragmentManager manager = getSupportFragmentManager();
+        if (manager.isStateSaved()) return;
+        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
+        if (!(fragment instanceof AerixHubFragment)) {
+            Tools.swapFragment(this, AerixHubFragment.class, AerixHubFragment.TAG, null);
         }
     };
 
@@ -225,6 +278,10 @@ public class LauncherActivity extends BaseActivity {
         mNavHomeButton.setOnClickListener(mHomeButtonListener);
         mNavInstancesButton.setOnClickListener(mInstancesButtonListener);
         mNavModsButton.setOnClickListener(mModsButtonListener);
+        mNavQuickAppsButton.setOnClickListener(mQuickAppsButtonListener);
+        mNavAiButton.setOnClickListener(mAiButtonListener);
+        mNavServersButton.setOnClickListener(mServersButtonListener);
+        mNavToolsButton.setOnClickListener(mToolsButtonListener);
         mSettingsButton.setOnClickListener(mSettingButtonListener);
 
         ProgressKeeper.addTaskCountListener(mProgressLayout);
@@ -254,6 +311,12 @@ public class LauncherActivity extends BaseActivity {
                 || f instanceof WebViewCompletionFragment;
         boolean isInstances = f instanceof LibraryFragment || f instanceof InstanceEditorFragment || f instanceof ProfileTypeSelectFragment;
         boolean isMods = f instanceof SearchModFragment;
+        boolean isQuickApps = f instanceof QuickAppsFragment || f instanceof FloatingOverlaySettingsFragment;
+        boolean isAi = f instanceof AerixAiFragment || f instanceof AerixAiVoiceFragment || f instanceof AerixAiSettingsFragment || f instanceof VoiceMacrosFragment;
+        boolean isServers = f instanceof ServersFragment;
+        boolean isTools = f instanceof AerixHubFragment || f instanceof CrosshairSettingsFragment
+                || f instanceof ModUpdatesFragment || f instanceof ControlMarketplaceFragment
+                || f instanceof StorageCleanerFragment || f instanceof PlaytimeStatsFragment;
         boolean isSettings = f instanceof LauncherPreferenceFragment;
 
         mSidebarRail.setVisibility(isAuthFullscreen ? View.GONE : View.VISIBLE);
@@ -262,6 +325,10 @@ public class LauncherActivity extends BaseActivity {
         setRailItemActive(mNavHomeButton, isHome);
         setRailItemActive(mNavInstancesButton, isInstances);
         setRailItemActive(mNavModsButton, isMods);
+        setRailItemActive(mNavQuickAppsButton, isQuickApps);
+        setRailItemActive(mNavAiButton, isAi);
+        setRailItemActive(mNavServersButton, isServers);
+        setRailItemActive(mNavToolsButton, isTools);
         setRailItemActive(mSettingsButton, isSettings);
 
         ViewGroup.LayoutParams lp = mFragmentView.getLayoutParams();
@@ -415,6 +482,10 @@ public class LauncherActivity extends BaseActivity {
         mNavHomeButton = findViewById(R.id.nav_home_button);
         mNavInstancesButton = findViewById(R.id.nav_instances_button);
         mNavModsButton = findViewById(R.id.nav_mods_button);
+        mNavQuickAppsButton = findViewById(R.id.nav_quick_apps_button);
+        mNavAiButton = findViewById(R.id.nav_ai_button);
+        mNavServersButton = findViewById(R.id.nav_servers_button);
+        mNavToolsButton = findViewById(R.id.nav_tools_button);
         mSettingsButton = findViewById(R.id.setting_button);
         mProgressLayout = findViewById(R.id.progress_layout);
     }

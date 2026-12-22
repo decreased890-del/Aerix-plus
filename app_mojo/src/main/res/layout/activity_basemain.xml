@@ -64,13 +64,21 @@
                 android:layout_height="0px" />
         </git.artdeell.mojo.input.ControlLayout>
 
-        <!-- AERIX loading overlay -->
+        <!-- AERIX Dynamic Live Loading Screen -->
         <FrameLayout
             android:id="@+id/main_loading_screen"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#E608080A"
+            android:background="#E808080A"
             android:visibility="visible">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0.24"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/aerix_world_oak" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -78,45 +86,85 @@
                 android:layout_gravity="center"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:padding="32dp">
+                android:padding="28dp">
 
                 <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginBottom="16dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_marginBottom="12dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_aerix_a_logo" />
-
-                <ProgressBar
-                    android:id="@+id/main_loading_screen_progress"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="220dp"
-                    android:layout_height="4dp"
-                    android:layout_marginBottom="16dp"
-                    android:indeterminate="true"
-                    android:indeterminateTint="#EDEAE1" />
 
                 <TextView
                     android:id="@+id/main_loading_screen_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.14"
+                    android:letterSpacing="0.16"
                     android:text="@string/loading_screen_title"
                     android:textAllCaps="true"
                     android:textColor="#F1EDE6"
-                    android:textSize="13sp" />
+                    android:textSize="16sp" />
+
+                <ProgressBar
+                    android:id="@+id/main_loading_screen_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="300dp"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginBottom="12dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="#EDEAE1" />
+
+                <TextView
+                    android:id="@+id/main_loading_stages"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.1"
+                    android:text="✓ Auth   •   ✓ Libraries   •   ● JVM   •   ○ Mods   •   ○ Game"
+                    android:textColor="#D5CFC4"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/main_loading_screen_warning"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/background_card"
                     android:gravity="center"
-                    android:maxWidth="320dp"
+                    android:maxWidth="390dp"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="8dp"
                     android:text="@string/loading_screen_warning"
-                    android:textColor="#8A867E"
+                    android:textColor="#9C978E"
                     android:textSize="11.5sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/main_loading_log_button"
+                        style="@style/AerixButtonOutline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="10dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="LIVE LOG"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/main_loading_cancel_button"
+                        style="@style/AerixButtonOutline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="CANCEL"
+                        android:textColor="#D9746D"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
         </FrameLayout>
 
