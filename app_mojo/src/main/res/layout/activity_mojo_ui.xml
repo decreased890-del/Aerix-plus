@@ -100,7 +100,7 @@
             android:padding="9dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_aerix_edit"
-            app:tint="#EDE8DF"
+            android:tint="#EDE8DF"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/account_spinner"
             app:layout_constraintTop_toTopOf="parent" />
