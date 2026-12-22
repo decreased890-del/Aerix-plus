@@ -97,7 +97,10 @@ public class LauncherActivity extends BaseActivity {
     private TextureView mBgVideoView;
     private View mBgScrimView;
     private MediaPlayer mBgMediaPlayer;
+    private Surface mBgSurface;
     private String mActiveBgVideoPath = "";
+    private String mTargetBgVideoPath = "";
+    private boolean mBgVideoListenerAttached = false;
     private ImageButton mHomeEditButton;
     private View mTopBar;
     private View mSidebarRail;
@@ -398,7 +401,19 @@ public class LauncherActivity extends BaseActivity {
         ContextExecutor.setActivity(this);
         InstanceInstaller.postInstallCheck(this);
         if (mBgMediaPlayer != null) {
-            try { if (!mBgMediaPlayer.isPlaying()) mBgMediaPlayer.start(); } catch (Exception ignored) {}
+            try {
+                if (!mBgMediaPlayer.isPlaying()) mBgMediaPlayer.start();
+            } catch (Exception e) {
+                applyCustomBackgroundNow();
+            }
+        } else {
+            AerixStore.ThemeSettings ts = AerixStore.loadTheme(this);
+            if (ts.bgPath != null && !ts.bgPath.isEmpty()) {
+                File f = new File(ts.bgPath);
+                if (f.isFile() && (ts.bgIsVideo || AerixStore.isVideoFile(f))) {
+                    applyCustomBackgroundNow();
+                }
+            }
         }
     }
 
@@ -583,9 +598,11 @@ public class LauncherActivity extends BaseActivity {
     /** Immediately applies (or clears) custom full-res image/video background with zero restart. */
     public void applyCustomBackgroundNow() {
         AerixStore.ThemeSettings ts = AerixStore.loadTheme(this);
-        boolean exists = ts.bgPath != null && !ts.bgPath.isEmpty() && new File(ts.bgPath).isFile();
+        File bgFile = (ts.bgPath != null && !ts.bgPath.isEmpty()) ? new File(ts.bgPath) : null;
+        boolean exists = bgFile != null && bgFile.isFile() && bgFile.length() > 0;
 
         if (!exists) {
+            mTargetBgVideoPath = "";
             releaseBgVideo();
             if (mBgVideoView != null) mBgVideoView.setVisibility(View.GONE);
             if (mBgImageView != null) { mBgImageView.setImageDrawable(null); mBgImageView.setVisibility(View.GONE); }
@@ -594,41 +611,46 @@ public class LauncherActivity extends BaseActivity {
             return;
         }
 
+        // Verify actual file type by magic bytes so videos always play as videos even if flag drifted
+        String fmt = AerixStore.sniffMediaFormat(bgFile);
+        if ("html".equals(fmt)) {
+            mTargetBgVideoPath = "";
+            releaseBgVideo();
+            if (mBgVideoView != null) mBgVideoView.setVisibility(View.GONE);
+            if (mBgImageView != null) { mBgImageView.setImageDrawable(null); mBgImageView.setVisibility(View.GONE); }
+            return;
+        }
+        boolean isVideo = "mp4".equals(fmt) || "webm".equals(fmt) || (fmt.isEmpty() && ts.bgIsVideo);
+        if (ts.bgIsVideo != isVideo) {
+            ts.bgIsVideo = isVideo;
+            AerixStore.saveTheme(this, ts);
+        }
+
         if (mBgScrimView != null) mBgScrimView.setVisibility(View.VISIBLE);
         if (mSidebarRail != null) mSidebarRail.setBackgroundColor(0x800B0B0F);
 
-        if (ts.bgIsVideo) {
-            if (mBgImageView != null) { mBgImageView.setImageDrawable(null); mBgImageView.setVisibility(View.GONE); }
+        if (isVideo) {
+            mTargetBgVideoPath = bgFile.getAbsolutePath();
+            if (mBgImageView != null) {
+                mBgImageView.setImageDrawable(null);
+                mBgImageView.setVisibility(View.GONE);
+            }
             if (mBgVideoView != null) {
+                mBgVideoView.setOpaque(true);
+                ensureBgVideoListener();
                 mBgVideoView.setVisibility(View.VISIBLE);
                 if (mBgVideoView.isAvailable()) {
-                    startBgVideo(ts.bgPath, mBgVideoView.getSurfaceTexture());
-                } else {
-                    mBgVideoView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
-                        @Override
-                        public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
-                            startBgVideo(ts.bgPath, surface);
-                        }
-                        @Override
-                        public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surface, int width, int height) {
-                            applyVideoCenterCrop();
-                        }
-                        @Override
-                        public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surface) {
-                            releaseBgVideo();
-                            return true;
-                        }
-                        @Override
-                        public void onSurfaceTextureUpdated(@NonNull SurfaceTexture surface) {}
-                    });
+                    SurfaceTexture st = mBgVideoView.getSurfaceTexture();
+                    if (st != null) startBgVideo(mTargetBgVideoPath, st);
                 }
             }
         } else {
+            mTargetBgVideoPath = "";
             releaseBgVideo();
             if (mBgVideoView != null) mBgVideoView.setVisibility(View.GONE);
             if (mBgImageView != null) {
                 mBgImageView.setVisibility(View.VISIBLE);
-                final String path = ts.bgPath;
+                final String path = bgFile.getAbsolutePath();
                 MojoApplication.sExecutorService.execute(() -> {
                     Bitmap bmp = BitmapFactory.decodeFile(path);
                     if (bmp != null) {
@@ -641,24 +663,89 @@ public class LauncherActivity extends BaseActivity {
         }
     }
 
+    private void ensureBgVideoListener() {
+        if (mBgVideoView == null || mBgVideoListenerAttached) return;
+        mBgVideoListenerAttached = true;
+        mBgVideoView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyVideoCenterCrop());
+        mBgVideoView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override
+            public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
+                if (!mTargetBgVideoPath.isEmpty()) {
+                    startBgVideo(mTargetBgVideoPath, surface);
+                }
+            }
+            @Override
+            public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surface, int width, int height) {
+                applyVideoCenterCrop();
+            }
+            @Override
+            public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surface) {
+                releaseBgVideo();
+                return true;
+            }
+            @Override
+            public void onSurfaceTextureUpdated(@NonNull SurfaceTexture surface) {}
+        });
+    }
+
     private void startBgVideo(String path, SurfaceTexture st) {
-        if (path.equals(mActiveBgVideoPath) && mBgMediaPlayer != null) return;
+        if (path == null || path.isEmpty() || st == null) return;
+        if (path.equals(mActiveBgVideoPath) && mBgMediaPlayer != null) {
+            try {
+                if (!mBgMediaPlayer.isPlaying()) mBgMediaPlayer.start();
+                applyVideoCenterCrop();
+            } catch (Exception ignored) {
+                releaseBgVideo();
+            }
+            return;
+        }
         releaseBgVideo();
         mActiveBgVideoPath = path;
+        File videoFile = new File(path);
+        if (!videoFile.isFile()) return;
         try {
+            Surface surface = new Surface(st);
+            mBgSurface = surface;
             MediaPlayer mp = new MediaPlayer();
-            mp.setDataSource(path);
-            mp.setSurface(new Surface(st));
+            mBgMediaPlayer = mp;
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(videoFile)) {
+                mp.setDataSource(fis.getFD());
+            }
+            mp.setSurface(surface);
             mp.setLooping(true);
             mp.setVolume(0f, 0f);
-            mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+            mp.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
+                    .build());
+            // Let TextureView matrix perform exact lossless center-crop (avoids double-crop freeze on some GPUs)
+            mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT);
             mp.setOnPreparedListener(player -> {
-                mBgMediaPlayer = player;
+                if (player != mBgMediaPlayer || isDestroyed()) {
+                    try { player.release(); } catch (Exception ignored) {}
+                    return;
+                }
                 applyVideoCenterCrop();
-                player.start();
+                try {
+                    player.seekTo(0);
+                    player.start();
+                } catch (Exception ignored) {}
             });
-            mp.setOnVideoSizeChangedListener((player, w, h) -> applyVideoCenterCrop());
-            mp.setOnErrorListener((player, what, extra) -> { releaseBgVideo(); return true; });
+            mp.setOnVideoSizeChangedListener((player, w, h) -> {
+                if (player == mBgMediaPlayer) applyVideoCenterCrop();
+            });
+            mp.setOnCompletionListener(player -> {
+                if (player == mBgMediaPlayer) {
+                    try {
+                        player.seekTo(0);
+                        player.start();
+                    } catch (Exception ignored) {}
+                }
+            });
+            mp.setOnErrorListener((player, what, extra) -> {
+                if (player == mBgMediaPlayer) releaseBgVideo();
+                return true;
+            });
             mp.prepareAsync();
         } catch (Exception e) {
             releaseBgVideo();
@@ -667,8 +754,13 @@ public class LauncherActivity extends BaseActivity {
 
     private void applyVideoCenterCrop() {
         if (mBgMediaPlayer == null || mBgVideoView == null) return;
-        int vw = mBgMediaPlayer.getVideoWidth();
-        int vh = mBgMediaPlayer.getVideoHeight();
+        int vw = 0, vh = 0;
+        try {
+            vw = mBgMediaPlayer.getVideoWidth();
+            vh = mBgMediaPlayer.getVideoHeight();
+        } catch (Exception ignored) {
+            return;
+        }
         int cw = mBgVideoView.getWidth();
         int ch = mBgVideoView.getHeight();
         if (vw <= 0 || vh <= 0 || cw <= 0 || ch <= 0) return;
@@ -676,21 +768,34 @@ public class LauncherActivity extends BaseActivity {
         float scaleX = (float) cw / vw;
         float scaleY = (float) ch / vh;
         float scale = Math.max(scaleX, scaleY);
-        float dx = (cw - vw * scale) / 2f;
-        float dy = (ch - vh * scale) / 2f;
+        float scaledW = vw * scale;
+        float scaledH = vh * scale;
+        float dx = (cw - scaledW) / 2f;
+        float dy = (ch - scaledH) / 2f;
 
         Matrix matrix = new Matrix();
-        matrix.setScale(scale * vw / cw, scale * vh / ch);
+        matrix.setScale(scaledW / cw, scaledH / ch);
         matrix.postTranslate(dx, dy);
         mBgVideoView.setTransform(matrix);
     }
 
     private void releaseBgVideo() {
         mActiveBgVideoPath = "";
-        if (mBgMediaPlayer != null) {
-            try { mBgMediaPlayer.stop(); } catch (Exception ignored) {}
-            try { mBgMediaPlayer.release(); } catch (Exception ignored) {}
-            mBgMediaPlayer = null;
+        MediaPlayer mp = mBgMediaPlayer;
+        mBgMediaPlayer = null;
+        if (mp != null) {
+            try { mp.setOnPreparedListener(null); } catch (Exception ignored) {}
+            try { mp.setOnCompletionListener(null); } catch (Exception ignored) {}
+            try { mp.setOnErrorListener(null); } catch (Exception ignored) {}
+            try { mp.setOnVideoSizeChangedListener(null); } catch (Exception ignored) {}
+            try { if (mp.isPlaying()) mp.stop(); } catch (Exception ignored) {}
+            try { mp.reset(); } catch (Exception ignored) {}
+            try { mp.release(); } catch (Exception ignored) {}
+        }
+        Surface s = mBgSurface;
+        mBgSurface = null;
+        if (s != null) {
+            try { s.release(); } catch (Exception ignored) {}
         }
     }
 

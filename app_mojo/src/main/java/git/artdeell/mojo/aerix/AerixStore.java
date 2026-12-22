@@ -888,4 +888,45 @@ public final class AerixStore {
         ThemeSettings t = loadTheme(ctx);
         return t.bgPath != null && !t.bgPath.isEmpty() && new File(t.bgPath).isFile();
     }
+
+    /** Inspects file magic bytes (and extension fallback). Returns "mp4", "webm", "jpg", "png", "webp", "gif", "html", or "". */
+    public static String sniffMediaFormat(File file) {
+        if (file == null || !file.isFile() || file.length() < 12) return "";
+        byte[] h = new byte[32];
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(file)) {
+            int n = fis.read(h);
+            if (n >= 12) {
+                // MP4 / MOV / M4V: "ftyp" at offset 4
+                if (h[4] == 'f' && h[5] == 't' && h[6] == 'y' && h[7] == 'p') return "mp4";
+                // WebM / Matroska EBML header
+                if ((h[0] & 0xFF) == 0x1A && (h[1] & 0xFF) == 0x45 && (h[2] & 0xFF) == 0xDF && (h[3] & 0xFF) == 0xA3) return "webm";
+                // JPEG
+                if ((h[0] & 0xFF) == 0xFF && (h[1] & 0xFF) == 0xD8 && (h[2] & 0xFF) == 0xFF) return "jpg";
+                // PNG
+                if ((h[0] & 0xFF) == 0x89 && h[1] == 'P' && h[2] == 'N' && h[3] == 'G') return "png";
+                // GIF
+                if (h[0] == 'G' && h[1] == 'I' && h[2] == 'F') return "gif";
+                // WebP: RIFF....WEBP
+                if (h[0] == 'R' && h[1] == 'I' && h[2] == 'F' && h[3] == 'F'
+                        && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P') return "webp";
+                // Detect accidental HTML error / Cloudflare challenge pages
+                String head = new String(h, 0, n, java.nio.charset.StandardCharsets.US_ASCII).toLowerCase(Locale.US).trim();
+                if (head.startsWith("<!doctype") || head.startsWith("<html") || head.startsWith("<script") || head.startsWith("<?xml")) {
+                    return "html";
+                }
+            }
+        } catch (Exception ignored) {}
+        String name = file.getName().toLowerCase(Locale.US);
+        if (name.endsWith(".mp4") || name.endsWith(".m4v") || name.endsWith(".mov")) return "mp4";
+        if (name.endsWith(".webm") || name.endsWith(".mkv")) return "webm";
+        if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "jpg";
+        if (name.endsWith(".png")) return "png";
+        if (name.endsWith(".webp")) return "webp";
+        return "";
+    }
+
+    public static boolean isVideoFile(File file) {
+        String fmt = sniffMediaFormat(file);
+        return "mp4".equals(fmt) || "webm".equals(fmt);
+    }
 }
