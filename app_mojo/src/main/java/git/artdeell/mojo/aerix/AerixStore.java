@@ -862,7 +862,7 @@ public final class AerixStore {
         try {
             File f = new File(getBaseDir(ctx), "theme.json");
             if (!f.isFile()) return t;
-            JSONObject j = new JSONObject(readFile(f));
+            JSONObject j = new JSONObject(readText(f));
             t.bgPath = j.optString("bgPath", "");
             t.bgIsVideo = j.optBoolean("bgIsVideo", false);
             t.showSkinOnHome = j.optBoolean("showSkinOnHome", false);
@@ -880,7 +880,7 @@ public final class AerixStore {
             j.put("showSkinOnHome", t.showSkinOnHome);
             j.put("skinUsername", t.skinUsername == null ? "" : t.skinUsername);
             j.put("skinLocalPath", t.skinLocalPath == null ? "" : t.skinLocalPath);
-            writeFile(new File(getBaseDir(ctx), "theme.json"), j.toString());
+            writeText(new File(getBaseDir(ctx), "theme.json"), j.toString());
         } catch (Exception ignored) {}
     }
 
