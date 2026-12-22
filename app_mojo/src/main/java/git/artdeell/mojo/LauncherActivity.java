@@ -236,7 +236,7 @@ public class LauncherActivity extends BaseActivity {
 
     @Override
     protected boolean shouldIgnoreNotch() {
-        return getResources().getConfiguration().orientation == ORIENTATION_PORTRAIT;
+        return true;
     }
 
     @Override
@@ -320,7 +320,7 @@ public class LauncherActivity extends BaseActivity {
         boolean isSettings = f instanceof LauncherPreferenceFragment;
 
         mSidebarRail.setVisibility(isAuthFullscreen ? View.GONE : View.VISIBLE);
-        mTopBar.setVisibility(isAuthFullscreen ? View.GONE : View.VISIBLE);
+        mTopBar.setVisibility(isHome ? View.VISIBLE : View.GONE);
 
         setRailItemActive(mNavHomeButton, isHome);
         setRailItemActive(mNavInstancesButton, isInstances);
@@ -334,13 +334,12 @@ public class LauncherActivity extends BaseActivity {
         ViewGroup.LayoutParams lp = mFragmentView.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-            int targetTop = (isHome || isAuthFullscreen) ? 0 : dp(56);
-            if (mlp.topMargin != targetTop) {
-                mlp.topMargin = targetTop;
+            if (mlp.topMargin != 0) {
+                mlp.topMargin = 0;
                 mFragmentView.setLayoutParams(mlp);
             }
         }
-        mTopBar.setBackgroundColor(isHome ? Color.TRANSPARENT : Color.parseColor("#0D0D0F"));
+        mTopBar.setBackgroundColor(Color.TRANSPARENT);
     }
 
     private void setRailItemActive(@NonNull ImageButton button, boolean active) {

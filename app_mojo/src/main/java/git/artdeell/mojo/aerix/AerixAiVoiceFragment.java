@@ -175,7 +175,16 @@ public class AerixAiVoiceFragment extends Fragment {
                 @Override public void onRmsChanged(float rmsdB) { mOrb.setAmplitude(rmsdB); }
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() { mStatusTv.setText("Thinking..."); mListening = false; }
-                @Override public void onError(int error) { mOrb.setActive(false); mListening = false; mStatusTv.setText("Tap mic to speak"); }
+                @Override public void onError(int error) {
+                    mOrb.setActive(false);
+                    mListening = false;
+                    String msg = "Tap mic to speak";
+                    if (error == SpeechRecognizer.ERROR_NO_MATCH) msg = "Didn't catch that — tap mic to try again";
+                    else if (error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) msg = "No speech detected — tap mic";
+                    else if (error == SpeechRecognizer.ERROR_AUDIO) msg = "Audio error — check microphone";
+                    else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) msg = "Speech needs internet — use Quick Ask below";
+                    mStatusTv.setText(msg);
+                }
                 @Override public void onResults(Bundle results) {
                     mOrb.setActive(false);
                     mListening = false;
@@ -218,9 +227,9 @@ public class AerixAiVoiceFragment extends Fragment {
             }
         }
 
-        // 2. Otherwise reply via Aerix AI API (or helpful offline guidance)
+        // 2. Reply via custom API if configured, otherwise Built-in Local AI Brain (always works!)
         if (!AerixAiClient.isConfigured(mSettings)) {
-            speak("I heard you! Add your API key in AI Settings for live voice conversations, or say a voice macro like check my RAM or open wiki.");
+            speak(AerixLocalBrain.reply(requireContext(), text, mSettings));
             return;
         }
         mExec.execute(() -> {
@@ -228,7 +237,7 @@ public class AerixAiVoiceFragment extends Fragment {
                 String reply = AerixAiClient.chat(mSettings, null, text);
                 if (isAdded()) requireActivity().runOnUiThread(() -> speak(reply));
             } catch (Exception e) {
-                if (isAdded()) requireActivity().runOnUiThread(() -> speak("Sorry, I couldn't reach the AI server."));
+                if (isAdded()) requireActivity().runOnUiThread(() -> speak(AerixLocalBrain.reply(requireContext(), text, mSettings)));
             }
         });
     }

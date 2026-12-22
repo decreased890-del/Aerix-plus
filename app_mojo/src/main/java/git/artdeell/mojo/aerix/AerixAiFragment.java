@@ -55,7 +55,9 @@ public class AerixAiFragment extends Fragment {
 
     private List<AerixStore.AiThread> mThreads = new ArrayList<>();
     private AerixStore.AiThread mActiveThread;
-    private LinearLayout mThreadListView, mMessagesView;
+    private LinearLayout mSidePanel, mThreadListView, mMessagesView;
+    private ImageButton mExpandHistoryBtn, mCollapseHistoryBtn;
+    private boolean mHistoryCollapsed = false;
     private ScrollView mMsgScroll;
     private EditText mInput, mSearchThreads;
     private TextView mStorageTv, mHeaderTitle;
@@ -83,11 +85,11 @@ public class AerixAiFragment extends Fragment {
         int p = AerixUi.dp(c, 10);
         root.setPadding(p, AerixUi.dp(c, 6), p, p);
 
-        // LEFT: Local History Sidebar
-        LinearLayout side = AerixUi.card(c, 10);
+        // LEFT: Local History Sidebar (smoothly collapsible!)
+        mSidePanel = AerixUi.card(c, 10);
         Button newBtn = AerixUi.primaryButton(c, "+ NEW CHAT");
         newBtn.setOnClickListener(v -> createNewThread(true));
-        side.addView(newBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AerixUi.dp(c, 34)));
+        mSidePanel.addView(newBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AerixUi.dp(c, 34)));
 
         mSearchThreads = AerixUi.input(c, "Search chats...");
         mSearchThreads.addTextChangedListener(new TextWatcher() {
@@ -100,7 +102,7 @@ public class AerixAiFragment extends Fragment {
         });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AerixUi.dp(c, 34));
         slp.topMargin = AerixUi.dp(c, 8);
-        side.addView(mSearchThreads, slp);
+        mSidePanel.addView(mSearchThreads, slp);
 
         ScrollView tScroll = new ScrollView(c);
         mThreadListView = new LinearLayout(c);
@@ -108,14 +110,29 @@ public class AerixAiFragment extends Fragment {
         tScroll.addView(mThreadListView);
         LinearLayout.LayoutParams tslp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         tslp.topMargin = AerixUi.dp(c, 8);
-        side.addView(tScroll, tslp);
+        mSidePanel.addView(tScroll, tslp);
+
+        // Bottom row: "Stored locally" + small minimize chevron button (red-boxed area!)
+        LinearLayout sideFoot = new LinearLayout(c);
+        sideFoot.setOrientation(LinearLayout.HORIZONTAL);
+        sideFoot.setGravity(Gravity.CENTER_VERTICAL);
+        sideFoot.setPadding(AerixUi.dp(c, 2), AerixUi.dp(c, 6), 0, 0);
 
         mStorageTv = AerixUi.body(c, "Stored locally", 10f, AerixUi.SUBTLE);
-        mStorageTv.setPadding(AerixUi.dp(c, 4), AerixUi.dp(c, 6), 0, 0);
-        side.addView(mStorageTv);
-        root.addView(side, new LinearLayout.LayoutParams(AerixUi.dp(c, 190), ViewGroup.LayoutParams.MATCH_PARENT));
+        sideFoot.addView(mStorageTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        root.addView(AerixUi.spaceH(c, 10));
+        mCollapseHistoryBtn = AerixUi.iconButton(c, R.drawable.ic_aerix_back);
+        mCollapseHistoryBtn.setContentDescription("Minimize chat history");
+        mCollapseHistoryBtn.setBackground(AerixUi.roundRect(AerixUi.CARD_ALT, AerixUi.BORDER, AerixUi.dp(c, 7), 1));
+        int cp = AerixUi.dp(c, 5);
+        mCollapseHistoryBtn.setPadding(cp, cp, cp, cp);
+        mCollapseHistoryBtn.setOnClickListener(v -> toggleHistorySidebar());
+        sideFoot.addView(mCollapseHistoryBtn, new LinearLayout.LayoutParams(AerixUi.dp(c, 26), AerixUi.dp(c, 26)));
+
+        mSidePanel.addView(sideFoot);
+        LinearLayout.LayoutParams sideLp = new LinearLayout.LayoutParams(AerixUi.dp(c, 196), ViewGroup.LayoutParams.MATCH_PARENT);
+        sideLp.setMarginEnd(AerixUi.dp(c, 10));
+        root.addView(mSidePanel, sideLp);
 
         // RIGHT: Main Chat Area
         LinearLayout main = new LinearLayout(c);
@@ -126,6 +143,19 @@ public class AerixAiFragment extends Fragment {
         hdr.setOrientation(LinearLayout.HORIZONTAL);
         hdr.setGravity(Gravity.CENTER_VERTICAL);
         hdr.setPadding(0, 0, 0, AerixUi.dp(c, 6));
+
+        // Expand history button (shown smoothly when sidebar is collapsed)
+        mExpandHistoryBtn = AerixUi.iconButton(c, R.drawable.ic_aerix_chevron_right);
+        mExpandHistoryBtn.setContentDescription("Open chat history");
+        mExpandHistoryBtn.setBackground(AerixUi.roundRect(AerixUi.CARD_ALT, AerixUi.BORDER, AerixUi.dp(c, 8), 1));
+        int ep = AerixUi.dp(c, 6);
+        mExpandHistoryBtn.setPadding(ep, ep, ep, ep);
+        mExpandHistoryBtn.setVisibility(View.GONE);
+        mExpandHistoryBtn.setOnClickListener(v -> toggleHistorySidebar());
+        LinearLayout.LayoutParams exLp = new LinearLayout.LayoutParams(AerixUi.dp(c, 32), AerixUi.dp(c, 32));
+        exLp.setMarginEnd(AerixUi.dp(c, 8));
+        hdr.addView(mExpandHistoryBtn, exLp);
+
         mHeaderTitle = AerixUi.title(c, "AERIX AI", 15f);
         mHeaderTitle.setLetterSpacing(0.14f);
         hdr.addView(mHeaderTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -206,6 +236,11 @@ public class AerixAiFragment extends Fragment {
         irlp.topMargin = AerixUi.dp(c, 6);
 
         mInput = AerixUi.input(c, "Ask Aerix AI, paste a crash log, or describe an image...");
+        mInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        mInput.setOnEditorActionListener((v, actionId, event) -> {
+            onSend();
+            return true;
+        });
         inputRow.addView(mInput, new LinearLayout.LayoutParams(0, AerixUi.dp(c, 38), 1f));
         inputRow.addView(AerixUi.spaceH(c, 8));
         ImageButton send = new ImageButton(c);
@@ -356,6 +391,46 @@ public class AerixAiFragment extends Fragment {
         mMsgScroll.post(() -> mMsgScroll.fullScroll(View.FOCUS_DOWN));
     }
 
+    private void toggleHistorySidebar() {
+        if (mSidePanel == null) return;
+        Context c = getContext();
+        if (c == null) return;
+        final int fullW = AerixUi.dp(c, 196);
+        final int fullMargin = AerixUi.dp(c, 10);
+        final boolean collapsing = !mHistoryCollapsed;
+        mHistoryCollapsed = collapsing;
+
+        if (!collapsing) {
+            mSidePanel.setVisibility(View.VISIBLE);
+            mExpandHistoryBtn.setVisibility(View.GONE);
+        }
+        int startW = collapsing ? mSidePanel.getWidth() : 0;
+        int endW = collapsing ? 0 : fullW;
+        if (startW == 0 && collapsing) startW = fullW;
+
+        android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofInt(startW, endW);
+        anim.setDuration(240);
+        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        anim.addUpdateListener(va -> {
+            int val = (int) va.getAnimatedValue();
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mSidePanel.getLayoutParams();
+            lp.width = val;
+            lp.setMarginEnd(fullW > 0 ? (fullMargin * val / fullW) : 0);
+            mSidePanel.setLayoutParams(lp);
+            mSidePanel.setAlpha(fullW > 0 ? ((float) val / fullW) : 1f);
+        });
+        anim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (collapsing) {
+                    mSidePanel.setVisibility(View.GONE);
+                    mExpandHistoryBtn.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+        anim.start();
+    }
+
     private void onSend() {
         String text = mInput.getText().toString().trim();
         if (text.isEmpty()) return;
@@ -370,10 +445,6 @@ public class AerixAiFragment extends Fragment {
                 || text.toLowerCase(Locale.US).startsWith("/image ");
 
         if (wantsImage) {
-            if (!settings.enableImageGen || !AerixAiClient.isConfigured(settings)) {
-                addBotMessage("Configure your API key or Proxy URL in Aerix AI Settings to generate images (auto-saved to Pictures/AERIX AI/).", true, null);
-                return;
-            }
             Toast.makeText(requireContext(), "Generating image...", Toast.LENGTH_SHORT).show();
             mExec.execute(() -> {
                 try {
@@ -401,8 +472,10 @@ public class AerixAiFragment extends Fragment {
             return;
         }
 
+        // Works out of the box via Built-in Local AI Brain if no custom API key is set!
         if (!AerixAiClient.isConfigured(settings)) {
-            addBotMessage("To chat freely with Aerix AI, add your API key or Proxy URL in AI Settings (gear icon). Offline Crash Doctor & Discord help work right now — tap Latest Log or Upload Report!", true, null);
+            String localReply = AerixLocalBrain.reply(requireContext(), text, settings);
+            addBotMessage(localReply, false, null);
             return;
         }
 
@@ -411,26 +484,44 @@ public class AerixAiFragment extends Fragment {
                 String reply = AerixAiClient.chat(settings, mActiveThread.messages, text);
                 if (isAdded()) requireActivity().runOnUiThread(() -> addBotMessage(reply, false, null));
             } catch (Exception e) {
-                if (isAdded()) requireActivity().runOnUiThread(() -> addBotMessage("AI request failed: " + e.getMessage(), true, null));
+                if (isAdded()) requireActivity().runOnUiThread(() -> {
+                    String fallback = AerixLocalBrain.reply(requireContext(), text, settings);
+                    addBotMessage("Cloud API unreachable (" + e.getMessage() + "). Falling back to Built-in AI:\n\n" + fallback, true, null);
+                });
             }
         });
     }
 
     private void analyzeLatestLog() {
-        File latest = new File(Tools.DIR_GAME_HOME, "latestlog.txt");
+        List<File> candidates = new ArrayList<>();
+        candidates.add(new File(Tools.DIR_GAME_HOME, "latestlog.txt"));
+        candidates.add(new File(Tools.DIR_GAME_HOME, "logs/latest.log"));
         File crashDir = new File(Tools.DIR_GAME_HOME, "crash-reports");
-        File chosen = latest;
-        if (crashDir.exists()) {
-            File[] files = crashDir.listFiles();
-            if (files != null && files.length > 0) {
-                Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-                if (!latest.exists() || files[0].lastModified() > latest.lastModified()) {
-                    chosen = files[0];
+        addNewestFile(candidates, crashDir);
+
+        try {
+            git.artdeell.mojo.instances.Instance inst = git.artdeell.mojo.instances.Instances.loadSelectedInstance();
+            if (inst != null) {
+                File dir = inst.getGameDirectory();
+                candidates.add(new File(dir, "latestlog.txt"));
+                candidates.add(new File(dir, "logs/latest.log"));
+                addNewestFile(candidates, new File(dir, "crash-reports"));
+            }
+        } catch (Exception ignored) {}
+
+        File chosen = null;
+        for (File f : candidates) {
+            if (f != null && f.isFile() && f.length() > 0) {
+                if (chosen == null || f.lastModified() > chosen.lastModified()) {
+                    chosen = f;
                 }
             }
         }
-        if (chosen == null || !chosen.exists()) {
-            Toast.makeText(requireContext(), "No latestlog.txt or crash report found yet", Toast.LENGTH_SHORT).show();
+
+        if (chosen == null) {
+            addUserMessage("Check latest log & device health", null);
+            addBotMessage("No crash log found yet — here is your live health check instead:\n\n"
+                    + AerixLocalBrain.buildDiagnostics(requireContext()), false, null);
             return;
         }
         try (FileInputStream fis = new FileInputStream(chosen)) {
@@ -440,6 +531,14 @@ public class AerixAiFragment extends Fragment {
         } catch (Exception e) {
             Toast.makeText(requireContext(), "Failed to read log: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private static void addNewestFile(List<File> out, File dir) {
+        if (dir == null || !dir.isDirectory()) return;
+        File[] files = dir.listFiles();
+        if (files == null || files.length == 0) return;
+        Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        out.add(files[0]);
     }
 
     private void handlePickedLog(Uri uri) {

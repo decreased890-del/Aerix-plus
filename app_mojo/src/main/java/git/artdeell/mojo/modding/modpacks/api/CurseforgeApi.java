@@ -62,8 +62,14 @@ public class CurseforgeApi implements ModpackApi{
         CurseforgeSearchResult curseforgeSearchResult = (CurseforgeSearchResult) previousPageResult;
 
         HashMap<String, Object> params = new HashMap<>();
+        int classId = searchFilters.isModpack ? CURSEFORGE_MODPACK_CLASS_ID : CURSEFORGE_MOD_CLASS_ID;
+        if (SearchFilters.TYPE_SHADER.equals(searchFilters.contentType)) classId = 6552;
+        else if (SearchFilters.TYPE_RESOURCE_PACK.equals(searchFilters.contentType)) classId = 12;
+        else if (SearchFilters.TYPE_WORLD.equals(searchFilters.contentType)) classId = 17;
+        else if (SearchFilters.TYPE_MOD.equals(searchFilters.contentType)) classId = CURSEFORGE_MOD_CLASS_ID;
+        else if (SearchFilters.TYPE_MODPACK.equals(searchFilters.contentType)) classId = CURSEFORGE_MODPACK_CLASS_ID;
         params.put("gameId", CURSEFORGE_MC_GAME_ID);
-        params.put("classId", searchFilters.isModpack ? CURSEFORGE_MODPACK_CLASS_ID : CURSEFORGE_MOD_CLASS_ID);
+        params.put("classId", classId);
         params.put("searchFilter", searchFilters.name);
         params.put("sortField", CURSEFORGE_SORT_RELEVANCY);
         params.put("sortOrder", "desc");

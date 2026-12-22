@@ -2,14 +2,9 @@ name: Aerix Plus Android CI
 
 on:
   push:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened]
-  workflow_dispatch:
-    inputs:
-      publish_release:
-        description: "Publish APK to the apk-latest GitHub release (only when explicitly requested)"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -56,24 +51,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Cache persistent debug keystore
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: aerix-plus-debug-keystore-v1
-
-      - name: Ensure debug keystore exists
-        run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -noprompt -storetype PKCS12 \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          ls -la "$HOME/.android/debug.keystore"
-
       - name: Set up CCache
         uses: jianmingyong/ccache-action@v1
         with:
@@ -100,20 +77,24 @@ jobs:
           path: app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
           if-no-files-found: error
 
-      - name: Publish APK release (manual opt-in only)
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+      - name: Publish APK release
+        if: github.ref == 'refs/heads/arena/9db84683-aerix-plus'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           NOTES=$(cat <<'NOTES'
-          Debug-signed AERIX launcher builds.
+          Debug-signed AERIX launcher builds, rebuilt automatically from this branch.
 
-          - `app_mojo-full-debug.apk` — full runtime (recommended, includes bundled runtime support)
+          - `app_mojo-full-debug.apk` — full runtime (recommended, includes the bundled runtime support)
           - `app_mojo-noruntime-debug.apk` — smaller build without the bundled runtime
 
           Install on Android 8+ (allow "install unknown apps" for your file manager/browser).
-          Signed with the cached Android debug keystore for in-place updates between CI builds.
+          Signed with the Android debug key: not a store build.
+
+          This APK carries the AERIX palette and the landscape launcher lock. The complete
+          redesigned launcher UI in the design set is built in `prototype/` (open it in a browser);
+          the Android screen-by-screen port is in progress.
           NOTES
           )
           gh release view apk-latest >/dev/null 2>&1 || \

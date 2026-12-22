@@ -86,10 +86,6 @@ public class LibraryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        mTabVersions = view.findViewById(R.id.library_tab_versions);
-        mTabModpacks = view.findViewById(R.id.library_tab_modpacks);
-        mTabPacks = view.findViewById(R.id.library_tab_packs);
-        mTabWorlds = view.findViewById(R.id.library_tab_worlds);
         mCountBadge = view.findViewById(R.id.library_count_badge);
         mSearchInput = view.findViewById(R.id.library_search_input);
         mRecycler = view.findViewById(R.id.library_recycler);
@@ -105,6 +101,7 @@ public class LibraryFragment extends Fragment {
                 Tools.swapFragment(requireActivity(), ProfileTypeSelectFragment.class,
                         ProfileTypeSelectFragment.TAG, null));
 
+        mSearchInput.setHint("Search versions...");
         mSearchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -117,12 +114,8 @@ public class LibraryFragment extends Fragment {
             public void afterTextChanged(Editable s) {}
         });
 
-        mTabVersions.setOnClickListener(v -> switchTab(TAB_VERSIONS));
-        mTabModpacks.setOnClickListener(v -> switchTab(TAB_MODPACKS));
-        mTabPacks.setOnClickListener(v -> switchTab(TAB_PACKS));
-        mTabWorlds.setOnClickListener(v -> switchTab(TAB_WORLDS));
-
-        switchTab(mActiveTab);
+        mActiveTab = TAB_VERSIONS;
+        loadActiveTab();
     }
 
     @Override
@@ -442,31 +435,9 @@ public class LibraryFragment extends Fragment {
                 });
                 h.moreBtn.setVisibility(View.VISIBLE);
                 h.moreBtn.setOnClickListener(v -> {
-                    PopupMenu menu = new PopupMenu(requireContext(), v);
-                    menu.getMenu().add(0, 1, 0, "Set Active");
-                    menu.getMenu().add(0, 2, 1, "Edit Instance");
-                    menu.getMenu().add(0, 3, 2, "Browse Mods");
-                    menu.getMenu().add(0, 4, 3, "Delete");
-                    menu.setOnMenuItemClickListener(item -> {
-                        Instances.setSelectedInstance(e.instance);
-                        int id = item.getItemId();
-                        if (id == 1) {
-                            Toast.makeText(requireContext(), "Selected " + e.title, Toast.LENGTH_SHORT).show();
-                            loadActiveTab();
-                        } else if (id == 2) {
-                            Tools.swapFragment(requireActivity(), InstanceEditorFragment.class,
-                                    InstanceEditorFragment.TAG, null);
-                        } else if (id == 3) {
-                            Tools.swapFragment(requireActivity(), SearchModFragment.class,
-                                    SearchModFragment.TAG, null);
-                        } else if (id == 4) {
-                            DeleteConfirmDialogFragment dialog = new DeleteConfirmDialogFragment();
-                            dialog.setOnDeletedListener(LibraryFragment.this::loadActiveTab);
-                            dialog.show(getParentFragmentManager(), DeleteConfirmDialogFragment.TAG);
-                        }
-                        return true;
-                    });
-                    menu.show();
+                    Instances.setSelectedInstance(e.instance);
+                    Tools.swapFragment(requireActivity(), InstanceEditorFragment.class,
+                            InstanceEditorFragment.TAG, null);
                 });
                 h.itemView.setOnClickListener(v -> {
                     Instances.setSelectedInstance(e.instance);

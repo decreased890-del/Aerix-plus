@@ -82,6 +82,13 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         renderList.add(view.getContext().getString(R.string.global_default));
         mDefaultRenderer.setAdapter(new ArrayAdapter<>(view.getContext(), R.layout.item_simple_list_1, renderList));
 
+        // Set up back & Add Content (+) buttons
+        View backBtn = view.findViewById(R.id.vprof_editor_back_button);
+        if (backBtn != null) backBtn.setOnClickListener(v -> requireActivity().onBackPressed());
+
+        View addBtn = view.findViewById(R.id.vprof_editor_add_content_button);
+        if (addBtn != null) addBtn.setOnClickListener(v -> showAddContentDialog());
+
         // Set up behaviors
         mSaveButton.setOnClickListener(v -> {
             InstanceIconProvider.dropIcon(mInstance);
@@ -125,6 +132,98 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         }else {
             loadValues(selectedInstance, context);
         }
+    }
+
+    private void showAddContentDialog() {
+        Context c = requireContext();
+        android.widget.LinearLayout modal = new android.widget.LinearLayout(c);
+        modal.setOrientation(android.widget.LinearLayout.VERTICAL);
+        modal.setBackground(git.artdeell.mojo.aerix.AerixUi.roundRect(
+                0xFF16161A, 0xFF2A2A2F,
+                git.artdeell.mojo.aerix.AerixUi.dp(c, 18),
+                git.artdeell.mojo.aerix.AerixUi.dp(c, 1)));
+        int p = git.artdeell.mojo.aerix.AerixUi.dp(c, 20);
+        modal.setPadding(p, p, p, p);
+
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(c)
+                .setView(modal)
+                .create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        }
+
+        android.widget.LinearLayout hdr = new android.widget.LinearLayout(c);
+        hdr.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        hdr.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        android.widget.LinearLayout tCol = new android.widget.LinearLayout(c);
+        tCol.setOrientation(android.widget.LinearLayout.VERTICAL);
+        TextView title = git.artdeell.mojo.aerix.AerixUi.title(c, "ADD TO INSTANCE", 18f);
+        title.setLetterSpacing(0.14f);
+        tCol.addView(title);
+        String instName = (mInstance != null && mInstance.name != null && !mInstance.name.isEmpty())
+                ? mInstance.name : "selected instance";
+        tCol.addView(git.artdeell.mojo.aerix.AerixUi.body(c, "Choose what to download for " + instName, 12f, git.artdeell.mojo.aerix.AerixUi.MUTED));
+        hdr.addView(tCol, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        android.widget.ImageButton close = git.artdeell.mojo.aerix.AerixUi.iconButton(c, R.drawable.ic_aerix_close);
+        close.setOnClickListener(v -> dialog.dismiss());
+        hdr.addView(close);
+        modal.addView(hdr);
+
+        android.widget.LinearLayout row1 = new android.widget.LinearLayout(c);
+        row1.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        android.widget.LinearLayout.LayoutParams r1lp = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        r1lp.topMargin = git.artdeell.mojo.aerix.AerixUi.dp(c, 16);
+        row1.addView(buildContentChoiceCard(c, R.drawable.ic_aerix_sparkle, "Shader", "Lighting and visual effects",
+                git.artdeell.mojo.modding.modpacks.models.SearchFilters.TYPE_SHADER, dialog),
+                new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row1.addView(git.artdeell.mojo.aerix.AerixUi.spaceH(c, 12));
+        row1.addView(buildContentChoiceCard(c, R.drawable.ic_aerix_layers, "Mod", "Gameplay & performance mods",
+                git.artdeell.mojo.modding.modpacks.models.SearchFilters.TYPE_MOD, dialog),
+                new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        modal.addView(row1, r1lp);
+
+        android.widget.LinearLayout row2 = new android.widget.LinearLayout(c);
+        row2.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        android.widget.LinearLayout.LayoutParams r2lp = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        r2lp.topMargin = git.artdeell.mojo.aerix.AerixUi.dp(c, 12);
+        row2.addView(buildContentChoiceCard(c, R.drawable.ic_aerix_image, "Resource Pack", "Textures and audio packs",
+                git.artdeell.mojo.modding.modpacks.models.SearchFilters.TYPE_RESOURCE_PACK, dialog),
+                new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row2.addView(git.artdeell.mojo.aerix.AerixUi.spaceH(c, 12));
+        row2.addView(buildContentChoiceCard(c, R.drawable.ic_aerix_globe, "World", "Custom maps and saves",
+                git.artdeell.mojo.modding.modpacks.models.SearchFilters.TYPE_WORLD, dialog),
+                new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        modal.addView(row2, r2lp);
+
+        dialog.show();
+    }
+
+    private View buildContentChoiceCard(Context c, int iconRes, String title, String subtitle,
+                                        String contentType, androidx.appcompat.app.AlertDialog dialog) {
+        android.widget.LinearLayout card = git.artdeell.mojo.aerix.AerixUi.card(c, 14);
+        card.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        card.setClickable(true);
+        card.setFocusable(true);
+        ImageView icon = new ImageView(c);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(git.artdeell.mojo.aerix.AerixUi.CREAM);
+        int isz = git.artdeell.mojo.aerix.AerixUi.dp(c, 28);
+        card.addView(icon, new android.widget.LinearLayout.LayoutParams(isz, isz));
+        TextView tv = git.artdeell.mojo.aerix.AerixUi.title(c, title, 14f);
+        tv.setPadding(0, git.artdeell.mojo.aerix.AerixUi.dp(c, 8), 0, 2);
+        card.addView(tv);
+        TextView sub = git.artdeell.mojo.aerix.AerixUi.body(c, subtitle, 11f, git.artdeell.mojo.aerix.AerixUi.MUTED);
+        sub.setGravity(android.view.Gravity.CENTER);
+        card.addView(sub);
+        card.setOnClickListener(v -> {
+            dialog.dismiss();
+            Bundle args = new Bundle();
+            args.putString(SearchModFragment.ARG_CONTENT_TYPE, contentType);
+            Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, args);
+        });
+        return card;
     }
 
     private View.OnClickListener getControlSelectListener() {

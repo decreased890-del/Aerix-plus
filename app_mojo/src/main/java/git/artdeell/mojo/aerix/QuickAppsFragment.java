@@ -268,13 +268,15 @@ public class QuickAppsFragment extends Fragment {
 
         mContent.addView(AerixUi.label(c, "PINNED IN FLOATING DOCK (" + pinned.size() + ")"));
         if (!pinned.isEmpty()) {
+            android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(c);
+            hsv.setHorizontalScrollBarEnabled(false);
             LinearLayout row = new LinearLayout(c);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(0, AerixUi.dp(c, 6), 0, AerixUi.dp(c, 10));
             for (AerixStore.QuickApp a : pinned) {
                 LinearLayout card = AerixUi.card(c, 10);
                 card.setGravity(Gravity.CENTER_HORIZONTAL);
-                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(AerixUi.dp(c, 118), ViewGroup.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(AerixUi.dp(c, 132), ViewGroup.LayoutParams.WRAP_CONTENT);
                 clp.setMarginEnd(AerixUi.dp(c, 8));
                 ImageView iv = new ImageView(c);
                 try {
@@ -287,7 +289,9 @@ public class QuickAppsFragment extends Fragment {
                 tv.setSingleLine(true);
                 tv.setPadding(0, AerixUi.dp(c, 4), 0, AerixUi.dp(c, 4));
                 card.addView(tv);
-                Button modeBtn = AerixUi.outlineButton(c, a.launchMode.toUpperCase(Locale.US));
+
+                String modeLabel = "freeform".equals(a.launchMode) ? "FLOATING" : a.launchMode.toUpperCase(Locale.US);
+                Button modeBtn = AerixUi.outlineButton(c, modeLabel);
                 modeBtn.setMinHeight(AerixUi.dp(c, 26));
                 modeBtn.setMinimumHeight(AerixUi.dp(c, 26));
                 modeBtn.setTextSize(9.5f);
@@ -298,10 +302,21 @@ public class QuickAppsFragment extends Fragment {
                     renderContent();
                 });
                 card.addView(modeBtn);
-                card.setOnClickListener(v -> AppWindowLauncher.launch(c, a.packageName, a.launchMode));
+
+                Button openBtn = AerixUi.primaryButton(c, "OPEN");
+                openBtn.setMinHeight(AerixUi.dp(c, 26));
+                openBtn.setMinimumHeight(AerixUi.dp(c, 26));
+                openBtn.setTextSize(9.5f);
+                LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AerixUi.dp(c, 28));
+                olp.topMargin = AerixUi.dp(c, 5);
+                openBtn.setOnClickListener(v -> AppWindowLauncher.launch(requireActivity(), a.packageName, a.label, a.launchMode));
+                card.addView(openBtn, olp);
+
+                card.setOnClickListener(v -> AppWindowLauncher.launch(requireActivity(), a.packageName, a.label, a.launchMode));
                 row.addView(card, clp);
             }
-            mContent.addView(row);
+            hsv.addView(row);
+            mContent.addView(hsv);
         } else {
             mContent.addView(AerixUi.body(c, "Toggle any app below to pin it to your in-game floating dock.", 11.5f, AerixUi.SUBTLE));
         }

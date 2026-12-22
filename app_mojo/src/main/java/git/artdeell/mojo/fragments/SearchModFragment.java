@@ -51,15 +51,10 @@ import java.io.OutputStream;
 public class SearchModFragment extends Fragment implements ModItemAdapter.SearchResultCallback {
 
     public static final String TAG = "SearchModFragment";
-    private View mOverlay;
-    private float mOverlayTopCache; // Padding cache reduce resource lookup
+    public static final String ARG_CONTENT_TYPE = "aerix_content_type";
 
-    private final RecyclerView.OnScrollListener mOverlayPositionListener = new RecyclerView.OnScrollListener() {
-        @Override
-        public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-            mOverlay.setY(MathUtils.clamp(mOverlay.getY() - dy, -mOverlay.getHeight(), mOverlayTopCache));
-        }
-    };
+    private View mOverlay;
+    private TextView mTabMods, mTabShaders, mTabWorld, mTabResourcePack, mTabModpack;
 
     private EditText mSearchEditText;
     private ImageButton mFilterButton;
@@ -113,7 +108,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     public SearchModFragment(){
         super(R.layout.fragment_mod_search);
         mSearchFilters = new SearchFilters();
-        mSearchFilters.isModpack = true;
+        mSearchFilters.contentType = SearchFilters.TYPE_MOD;
+        mSearchFilters.isModpack = false;
     }
 
     @Override
@@ -127,7 +123,6 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         // You can only access resources after attaching to current context
         mModItemAdapter = new ModItemAdapter(getResources(), modpackApi, this);
         ProgressKeeper.addTaskCountListener(mModItemAdapter);
-        mOverlayTopCache = getResources().getDimension(R.dimen.fragment_padding_medium);
 
         mOverlay = view.findViewById(R.id.search_mod_overlay);
         mSearchEditText = view.findViewById(R.id.search_mod_edittext);
@@ -136,12 +131,16 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         mStatusTextView = view.findViewById(R.id.search_mod_status_text);
         mFilterButton = view.findViewById(R.id.search_mod_filter);
 
+        mTabMods = view.findViewById(R.id.dl_tab_mods);
+        mTabShaders = view.findViewById(R.id.dl_tab_shaders);
+        mTabWorld = view.findViewById(R.id.dl_tab_world);
+        mTabResourcePack = view.findViewById(R.id.dl_tab_resourcepack);
+        mTabModpack = view.findViewById(R.id.dl_tab_modpack);
+
         mDefaultTextColor = mStatusTextView.getTextColors();
 
         mRecyclerview.setLayoutManager(new LinearLayoutManager(getContext()));
         mRecyclerview.setAdapter(mModItemAdapter);
-
-        mRecyclerview.addOnScrollListener(mOverlayPositionListener);
 
         mSearchEditText.setOnEditorActionListener((v, actionId, event) -> {
             searchMods(mSearchEditText.getText().toString());
@@ -149,32 +148,53 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             return false;
         });
 
-        mOverlay.post(()->{
-           int overlayHeight = mOverlay.getHeight();
-           mRecyclerview.setPadding(mRecyclerview.getPaddingLeft(),
-                   mRecyclerview.getPaddingTop() + overlayHeight,
-                   mRecyclerview.getPaddingRight(),
-                   mRecyclerview.getPaddingBottom());
-        });
         mFilterButton.setOnClickListener(v -> displayFilterDialog());
         mImportButton = view.findViewById(R.id.mineButton_import_local_modpack);
-        mImportButton.setOnClickListener(v -> {
-            mImportLauncher.launch("*/*");
-        });
+        mImportButton.setOnClickListener(v -> mImportLauncher.launch("*/*"));
         mTaskCountListener = taskCount -> {
             runOnUiThread(() -> mImportButton.setEnabled(taskCount == 0));
             return false;
         };
         ProgressKeeper.addTaskCountListener(mTaskCountListener);
 
-        searchMods(null);
+        mTabMods.setOnClickListener(v -> selectCategory(SearchFilters.TYPE_MOD));
+        mTabShaders.setOnClickListener(v -> selectCategory(SearchFilters.TYPE_SHADER));
+        mTabWorld.setOnClickListener(v -> selectCategory(SearchFilters.TYPE_WORLD));
+        mTabResourcePack.setOnClickListener(v -> selectCategory(SearchFilters.TYPE_RESOURCE_PACK));
+        mTabModpack.setOnClickListener(v -> selectCategory(SearchFilters.TYPE_MODPACK));
+
+        String initialType = getArguments() != null ? getArguments().getString(ARG_CONTENT_TYPE) : null;
+        selectCategory(initialType != null && !initialType.isEmpty() ? initialType : SearchFilters.TYPE_MOD);
+    }
+
+    private void selectCategory(@NonNull String type) {
+        mSearchFilters.contentType = type;
+        mSearchFilters.isModpack = SearchFilters.TYPE_MODPACK.equals(type);
+        styleCatTab(mTabMods, SearchFilters.TYPE_MOD.equals(type));
+        styleCatTab(mTabShaders, SearchFilters.TYPE_SHADER.equals(type));
+        styleCatTab(mTabWorld, SearchFilters.TYPE_WORLD.equals(type));
+        styleCatTab(mTabResourcePack, SearchFilters.TYPE_RESOURCE_PACK.equals(type));
+        styleCatTab(mTabModpack, SearchFilters.TYPE_MODPACK.equals(type));
+        if (mSearchEditText != null) {
+            if (SearchFilters.TYPE_SHADER.equals(type)) mSearchEditText.setHint("Search shaders...");
+            else if (SearchFilters.TYPE_WORLD.equals(type)) mSearchEditText.setHint("Search worlds & maps...");
+            else if (SearchFilters.TYPE_RESOURCE_PACK.equals(type)) mSearchEditText.setHint("Search resource packs...");
+            else if (SearchFilters.TYPE_MODPACK.equals(type)) mSearchEditText.setHint("Search modpacks...");
+            else mSearchEditText.setHint("Search mods...");
+        }
+        searchMods(mSearchEditText != null ? mSearchEditText.getText().toString() : "");
+    }
+
+    private void styleCatTab(@Nullable TextView tv, boolean active) {
+        if (tv == null) return;
+        tv.setBackgroundResource(active ? R.drawable.aerix_btn_cream : R.drawable.aerix_btn_outline);
+        tv.setTextColor(active ? Color.parseColor("#101012") : Color.parseColor("#9C978E"));
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
         ProgressKeeper.removeTaskCountListener(mModItemAdapter);
-        mRecyclerview.removeOnScrollListener(mOverlayPositionListener);
         if (mTaskCountListener != null) { ProgressKeeper.removeTaskCountListener(mTaskCountListener); }
     }
 

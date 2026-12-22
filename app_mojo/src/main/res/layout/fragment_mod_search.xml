@@ -1,121 +1,217 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background_app"
-    android:paddingHorizontal="20dp">
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="10dp">
 
-    <!-- Top search + filter bar -->
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <!-- Top search + filter row -->
+    <LinearLayout
         android:id="@+id/search_mod_overlay"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/background_overlay"
-        android:padding="10dp"
-        android:translationZ="10dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:orientation="vertical">
 
-        <ImageView
-            android:id="@+id/search_mod_icon"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_marginStart="12dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_aerix_search"
-            android:translationZ="4dp"
-            app:layout_constraintBottom_toBottomOf="@id/search_mod_edittext"
-            app:layout_constraintStart_toStartOf="@id/search_mod_edittext"
-            app:layout_constraintTop_toTopOf="@id/search_mod_edittext" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/search_mod_edittext"
-            android:layout_width="0dp"
-            android:layout_height="42dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/aerix_input_bg"
-            android:ems="10"
-            android:hint="@string/hint_search_modpack"
-            android:inputType="text"
-            android:paddingStart="38dp"
-            android:paddingEnd="14dp"
-            android:textColor="@color/primary_text"
-            android:textColorHint="#6B6862"
-            android:textSize="13.5sp"
-            android:translationZ="2dp"
-            app:layout_constraintEnd_toStartOf="@id/search_mod_filter"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:background="@drawable/aerix_input_bg">
 
-        <ImageButton
-            android:id="@+id/search_mod_filter"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/aerix_btn_outline"
-            android:contentDescription="Filters"
-            android:padding="11dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_filter"
-            android:tint="@color/primary_text"
-            app:layout_constraintBottom_toBottomOf="@id/search_mod_edittext"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/search_mod_edittext" />
+                <ImageView
+                    android:id="@+id/search_mod_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:layout_marginStart="12dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_aerix_search" />
+
+                <EditText
+                    android:id="@+id/search_mod_edittext"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@android:color/transparent"
+                    android:ems="10"
+                    android:hint="Search downloads..."
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingStart="38dp"
+                    android:paddingEnd="14dp"
+                    android:textColor="@color/primary_text"
+                    android:textColorHint="#6B6862"
+                    android:textSize="13.5sp" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/search_mod_filter"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/aerix_btn_outline"
+                android:contentDescription="Filters"
+                android:padding="11dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_filter"
+                android:tint="@color/primary_text" />
+        </LinearLayout>
+
+        <!-- 5 Category Tabs: MODS | SHADERS | WORLD | RESOURCE PACK | MODPACK -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/dl_tab_mods"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/aerix_btn_cream"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:letterSpacing="0.10"
+                    android:paddingHorizontal="16dp"
+                    android:text="MODS"
+                    android:textColor="@color/aerix_play_text"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/dl_tab_shaders"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/aerix_btn_outline"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:letterSpacing="0.10"
+                    android:paddingHorizontal="16dp"
+                    android:text="SHADERS"
+                    android:textColor="#9C978E"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/dl_tab_world"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/aerix_btn_outline"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:letterSpacing="0.10"
+                    android:paddingHorizontal="16dp"
+                    android:text="WORLD"
+                    android:textColor="#9C978E"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/dl_tab_resourcepack"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/aerix_btn_outline"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:letterSpacing="0.10"
+                    android:paddingHorizontal="16dp"
+                    android:text="RESOURCE PACK"
+                    android:textColor="#9C978E"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/dl_tab_modpack"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/aerix_btn_outline"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:letterSpacing="0.10"
+                    android:paddingHorizontal="16dp"
+                    android:text="MODPACK"
+                    android:textColor="#9C978E"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </HorizontalScrollView>
 
         <ProgressBar
             android:id="@+id/search_mod_progressbar"
             style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="3dp"
             android:layout_marginTop="6dp"
             android:indeterminate="true"
             android:indeterminateTint="#EDEAE1"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_mod_edittext" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            android:visibility="gone" />
+    </LinearLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/search_mod_list"
-        android:layout_width="0dp"
+    <!-- Results list -->
+    <FrameLayout
+        android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        android:clipToPadding="false"
-        android:paddingTop="68dp"
-        android:paddingBottom="8dp"
-        app:layout_constraintBottom_toTopOf="@id/mineButton_import_local_modpack"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_weight="1">
 
-    <TextView
-        android:id="@+id/search_mod_status_text"
-        android:layout_width="wrap_content"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/search_mod_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:id="@+id/search_mod_status_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:textColor="#9C978E"
+            android:textSize="13sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Bottom bar with compact right-aligned Import Local -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="#9C978E"
-        android:textSize="13sp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/search_mod_list"
-        app:layout_constraintEnd_toEndOf="@id/search_mod_list"
-        app:layout_constraintStart_toStartOf="@id/search_mod_list"
-        app:layout_constraintTop_toTopOf="@id/search_mod_list" />
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <com.kdt.mcgui.MineButton
-        android:id="@+id/mineButton_import_local_modpack"
-        style="@style/AerixButtonOutline"
-        android:layout_width="0dp"
-        android:layout_height="42dp"
-        android:layout_marginBottom="10dp"
-        android:enabled="false"
-        android:text="@string/import_local_modpack"
-        android:textSize="12.5sp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        <TextView
+            android:id="@+id/dl_footer_hint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Powered by Modrinth &amp; CurseForge"
+            android:textColor="#6B6862"
+            android:textSize="11sp" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <com.kdt.mcgui.MineButton
+            android:id="@+id/mineButton_import_local_modpack"
+            style="@style/AerixButtonOutline"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:enabled="false"
+            android:paddingHorizontal="16dp"
+            android:text="Import Local"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</LinearLayout>

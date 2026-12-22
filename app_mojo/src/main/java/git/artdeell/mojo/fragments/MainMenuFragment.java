@@ -35,6 +35,9 @@ import git.artdeell.mojo.CustomControlsActivity;
 import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.aerix.MinecraftSkin3DView;
+import git.artdeell.mojo.authenticator.accounts.Account;
+import git.artdeell.mojo.authenticator.accounts.Accounts;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
@@ -57,14 +60,9 @@ public class MainMenuFragment extends Fragment {
 
     private static final Pattern MC_VERSION_PATTERN = Pattern.compile("(\\d+\\.\\d+(?:\\.\\d+)?)");
 
-    private ImageView mLastPlayedThumb;
-    private TextView mLastPlayedTitle;
-    private TextView mLastPlayedSubtitle;
-    private TextView mInstancesCountText;
+    private MinecraftSkin3DView mSkin3dView;
     private TextView mVersionSelectorText;
     private View mVersionSelectorPill;
-    private View mInstancesCard;
-    private View mLastPlayedCard;
 
     private Instances mCachedInstances;
     private PopupWindow mActivePopup;
@@ -93,33 +91,25 @@ public class MainMenuFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        mLastPlayedThumb = view.findViewById(R.id.last_played_thumb);
-        mLastPlayedTitle = view.findViewById(R.id.last_played_title);
-        mLastPlayedSubtitle = view.findViewById(R.id.last_played_subtitle);
-        mInstancesCountText = view.findViewById(R.id.instances_count_text);
+        mSkin3dView = view.findViewById(R.id.hero_skin_3d);
         mVersionSelectorText = view.findViewById(R.id.version_selector_text);
         mVersionSelectorPill = view.findViewById(R.id.version_selector_pill);
-        mInstancesCard = view.findViewById(R.id.instances_card);
-        mLastPlayedCard = view.findViewById(R.id.last_played_card);
         View playButton = view.findViewById(R.id.play_button);
-
-        // Clip last-played thumbnail to crisp 8dp rounded corners
-        final int thumbRadius = dp(8);
-        mLastPlayedThumb.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View v, Outline outline) {
-                outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), thumbRadius);
-            }
-        });
-        mLastPlayedThumb.setClipToOutline(true);
 
         playButton.setOnClickListener(v -> ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true));
         mVersionSelectorPill.setOnClickListener(v -> showInstancePicker(v, true));
-        mInstancesCard.setOnClickListener(v -> showInstancePicker(v, false));
-        mLastPlayedCard.setOnClickListener(this::showQuickActionsPopup);
 
         ExtraCore.addExtraListener(ExtraConstants.REFRESH_VERSION_SPINNER, mRefreshListener);
+        refreshAccountSkin();
         loadInstances();
+    }
+
+    private void refreshAccountSkin() {
+        if (mSkin3dView == null) return;
+        Account current = Accounts.getCurrent();
+        if (current != null && Tools.isValidString(current.username)) {
+            mSkin3dView.loadSkinForUsername(current.username);
+        }
     }
 
     /** Public hook so the sidebar rail's Instances icon can open the same picker. */
@@ -135,11 +125,8 @@ public class MainMenuFragment extends Fragment {
                 Tools.runOnUiThread(() -> applyInstances(instances));
             } catch (IOException e) {
                 Tools.runOnUiThread(() -> {
-                    if (!isAdded() || mLastPlayedTitle == null) return;
+                    if (!isAdded() || mVersionSelectorText == null) return;
                     mCachedInstances = null;
-                    mLastPlayedTitle.setText(R.string.aerix_no_instances);
-                    mLastPlayedSubtitle.setText(R.string.aerix_new_instance_subtitle);
-                    mInstancesCountText.setText(getString(R.string.aerix_instances_installed, 0));
                     mVersionSelectorText.setText(R.string.aerix_version_not_set);
                 });
             }
@@ -147,38 +134,17 @@ public class MainMenuFragment extends Fragment {
     }
 
     private void applyInstances(@NonNull Instances instances) {
-        if (!isAdded() || mLastPlayedTitle == null) return;
+        if (!isAdded() || mVersionSelectorText == null) return;
         mCachedInstances = instances;
 
         int count = instances.list.size();
-        if (count == 1) {
-            mInstancesCountText.setText(R.string.aerix_instances_installed_one);
-        } else {
-            mInstancesCountText.setText(getString(R.string.aerix_instances_installed, count));
-        }
-
         if (count == 0 || instances.selectedIndex < 0 || instances.selectedIndex >= count) {
-            mLastPlayedThumb.setColorFilter(null);
-            mLastPlayedThumb.setImageResource(R.drawable.aerix_last_played_thumb);
-            mLastPlayedTitle.setText(R.string.aerix_no_instances);
-            mLastPlayedSubtitle.setText(R.string.aerix_new_instance_subtitle);
             mVersionSelectorText.setText(R.string.aerix_version_not_set);
             return;
         }
 
         DisplayInstance selected = instances.list.get(instances.selectedIndex);
-        mLastPlayedTitle.setText(displayName(selected));
-        mLastPlayedSubtitle.setText(formatLastPlayed(selected.getLastActivityTimestamp()));
         mVersionSelectorText.setText(formatVersionBadge(selected.versionId));
-
-        if (selected.hasCustomIcon()) {
-            Drawable icon = InstanceIconProvider.fetchIcon(getResources(), selected);
-            mLastPlayedThumb.setColorFilter(mGrayscaleFilter);
-            mLastPlayedThumb.setImageDrawable(icon);
-        } else {
-            mLastPlayedThumb.setColorFilter(null);
-            mLastPlayedThumb.setImageResource(R.drawable.aerix_last_played_thumb);
-        }
     }
 
     private void dismissActivePopup() {
@@ -284,8 +250,7 @@ public class MainMenuFragment extends Fragment {
             int y = Math.max(dp(12), loc[1] - popupHeight - dp(10));
             popup.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y);
         } else {
-            int xOff = anchor.getId() == R.id.instances_card ? anchor.getWidth() - popupWidth : 0;
-            popup.showAsDropDown(anchor, xOff, dp(8));
+            popup.showAsDropDown(anchor, 0, dp(8));
         }
     }
 
@@ -486,22 +451,25 @@ public class MainMenuFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (mSkin3dView != null) mSkin3dView.onResume();
         ExtraCore.setValue(ExtraConstants.REFRESH_ACCOUNT_SPINNER, true);
+        refreshAccountSkin();
         loadInstances();
+    }
+
+    @Override
+    public void onPause() {
+        if (mSkin3dView != null) mSkin3dView.onPause();
+        super.onPause();
     }
 
     @Override
     public void onDestroyView() {
         dismissActivePopup();
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.REFRESH_VERSION_SPINNER, mRefreshListener);
-        mLastPlayedThumb = null;
-        mLastPlayedTitle = null;
-        mLastPlayedSubtitle = null;
-        mInstancesCountText = null;
+        mSkin3dView = null;
         mVersionSelectorText = null;
         mVersionSelectorPill = null;
-        mInstancesCard = null;
-        mLastPlayedCard = null;
         super.onDestroyView();
     }
 

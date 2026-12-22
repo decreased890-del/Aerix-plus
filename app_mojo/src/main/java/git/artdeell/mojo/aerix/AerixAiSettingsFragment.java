@@ -65,8 +65,14 @@ public class AerixAiSettingsFragment extends Fragment {
 
         LinearLayout apiCard = AerixUi.card(c, 12);
         apiCard.addView(AerixUi.label(c, "AI PROVIDER (OPENAI-COMPATIBLE)"));
+        boolean customOn = AerixAiClient.isConfigured(mSettings);
+        apiCard.addView(AerixUi.badge(c,
+                customOn ? "CUSTOM API / PROXY ACTIVE" : "BUILT-IN FREE AI ACTIVE (NO KEY NEEDED)",
+                customOn ? AerixUi.CREAM : AerixUi.OK, AerixUi.CARD_ALT));
         LinearLayout modeRow = new LinearLayout(c);
         modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams mrlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mrlp.topMargin = AerixUi.dp(c, 6);
         Button byokBtn = AerixUi.outlineButton(c, "Own API Key");
         Button proxyBtn = AerixUi.outlineButton(c, "Proxy URL");
         AerixUi.stylePill(c, byokBtn, "byok".equals(mSettings.providerMode));
@@ -76,7 +82,7 @@ public class AerixAiSettingsFragment extends Fragment {
         modeRow.addView(byokBtn, new LinearLayout.LayoutParams(0, AerixUi.dp(c, 34), 1f));
         modeRow.addView(AerixUi.spaceH(c, 6));
         modeRow.addView(proxyBtn, new LinearLayout.LayoutParams(0, AerixUi.dp(c, 34), 1f));
-        apiCard.addView(modeRow);
+        apiCard.addView(modeRow, mrlp);
 
         apiCard.addView(AerixUi.label(c, "BASE URL"));
         EditText urlEt = AerixUi.input(c, "https://api.openai.com/v1");
@@ -192,9 +198,33 @@ public class AerixAiSettingsFragment extends Fragment {
         cols.addView(rs, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         root.addView(cols, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        Button save = AerixUi.primaryButton(c, "SAVE SETTINGS");
+        LinearLayout btnRow = new LinearLayout(c);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams svlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AerixUi.dp(c, 42));
         svlp.topMargin = AerixUi.dp(c, 10);
+
+        Button testBtn = AerixUi.outlineButton(c, "TEST AI");
+        testBtn.setOnClickListener(v -> {
+            mSettings.baseUrl = urlEt.getText().toString().trim();
+            mSettings.apiKey = keyEt.getText().toString().trim();
+            mSettings.chatModel = chatModelEt.getText().toString().trim();
+            mSettings.imageModel = imgModelEt.getText().toString().trim();
+            Toast.makeText(c, "Testing...", Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                try {
+                    String res = AerixAiClient.testConnection(mSettings);
+                    if (isAdded()) requireActivity().runOnUiThread(() ->
+                            new AlertDialog.Builder(c).setTitle("Aerix AI Status").setMessage(res).setPositiveButton("OK", null).show());
+                } catch (Exception e) {
+                    if (isAdded()) requireActivity().runOnUiThread(() ->
+                            new AlertDialog.Builder(c).setTitle("Connection Error").setMessage(e.getMessage() + "\n\nBuilt-in Local AI still works offline!").setPositiveButton("OK", null).show());
+                }
+            }).start();
+        });
+        btnRow.addView(testBtn, new LinearLayout.LayoutParams(AerixUi.dp(c, 140), ViewGroup.LayoutParams.MATCH_PARENT));
+        btnRow.addView(AerixUi.spaceH(c, 10));
+
+        Button save = AerixUi.primaryButton(c, "SAVE SETTINGS");
         save.setOnClickListener(v -> {
             mSettings.baseUrl = urlEt.getText().toString().trim();
             mSettings.apiKey = keyEt.getText().toString().trim();
@@ -204,7 +234,8 @@ public class AerixAiSettingsFragment extends Fragment {
             Toast.makeText(c, "Aerix AI settings saved", Toast.LENGTH_SHORT).show();
             requireActivity().onBackPressed();
         });
-        root.addView(save, svlp);
+        btnRow.addView(save, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        root.addView(btnRow, svlp);
         return root;
     }
 }

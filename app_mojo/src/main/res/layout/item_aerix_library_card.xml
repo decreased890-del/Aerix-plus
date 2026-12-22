@@ -87,14 +87,15 @@
 
     <ImageButton
         android:id="@+id/library_item_more_btn"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
         android:layout_marginStart="6dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="More options"
-        android:padding="7dp"
+        android:background="@drawable/aerix_btn_outline"
+        android:contentDescription="Instance Settings"
+        android:padding="9dp"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_aerix_dots_vertical"
+        android:src="@drawable/ic_aerix_nav_settings"
+        android:tint="@color/primary_text"
         android:visibility="gone"
         tools:visibility="visible" />
 

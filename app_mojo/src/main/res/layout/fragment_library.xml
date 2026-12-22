@@ -73,80 +73,17 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- 4-tab strip matching mockup -->
-    <LinearLayout
-        android:id="@+id/library_tabs"
-        android:layout_width="0dp"
-        android:layout_height="36dp"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/aerix_input_bg"
-        android:orientation="horizontal"
-        android:padding="3dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/library_new_button">
-
-        <TextView
-            android:id="@+id/library_tab_versions"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/aerix_btn_cream"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:letterSpacing="0.11"
-            android:text="VERSIONS"
-            android:textColor="@color/aerix_play_text"
-            android:textSize="10.5sp" />
-
-        <TextView
-            android:id="@+id/library_tab_modpacks"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:letterSpacing="0.11"
-            android:text="MODPACKS"
-            android:textColor="#9C978E"
-            android:textSize="10.5sp" />
-
-        <TextView
-            android:id="@+id/library_tab_packs"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:letterSpacing="0.11"
-            android:text="RESOURCE PACKS"
-            android:textColor="#9C978E"
-            android:textSize="10.5sp" />
-
-        <TextView
-            android:id="@+id/library_tab_worlds"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:letterSpacing="0.11"
-            android:text="WORLDS"
-            android:textColor="#9C978E"
-            android:textSize="10.5sp" />
-    </LinearLayout>
-
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/library_recycler"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="12dp"
         android:clipToPadding="false"
         android:paddingBottom="12dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/library_tabs" />
+        app:layout_constraintTop_toBottomOf="@id/library_new_button" />
 
     <!-- Empty state -->
     <LinearLayout
