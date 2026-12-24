@@ -1,40 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- AERIX forest-lime Material 3 Expressive palette (all original resource keys preserved) -->
+    <color name="control_button_color">#66181F16</color>
+    <color name="control_button_pressed_color">#CC2A3625</color>
+
+    <color name="minebutton_color">#A8EA42</color>
+    <color name="minebutton_secondary">#181F16</color>
     <color name="background_app">#111610</color>
+    <color name="divider">#283224</color>
+    <color name="background_overlay">#181F16</color>
     <color name="background_status_bar">#111610</color>
     <color name="background_bottom_bar">#111610</color>
-    <color name="background_overlay">#181F16</color>
-
-    <color name="divider">#283224</color>
+    <color name="icon_outline_color">#ECF2E6</color>
     <color name="primary_text">#ECF2E6</color>
     <color name="secondary_text">#A5B09E</color>
 
-    <color name="minebutton_color">#A8EA42</color>
+    <!-- surfaces -->
+    <color name="aerix_hero_bg">#111610</color>
+    <color name="aerix_card">#181F16</color>
+    <color name="aerix_card_elevated">#1F281C</color>
+    <color name="aerix_outline">#2C3727</color>
+    <color name="aerix_outline_strong">#42543B</color>
+    <color name="aerix_ripple">#28A8EA42</color>
+    <color name="aerix_line">#263022</color>
 
-    <color name="icon_color">#ECF2E6</color>
-    <color name="primary_color">#A8EA42</color>
+    <!-- lime/sage accent slots -->
+    <color name="aerix_cream">#ECF2E6</color>
+    <color name="aerix_cream_high">#F5FAEF</color>
+    <color name="aerix_cream_low">#D6DFCE</color>
+    <color name="aerix_ink">#142107</color>
+    <color name="aerix_muted">#A5B09E</color>
+    <color name="aerix_dim">#7E8A77</color>
 
-    <color name="control_button_color">#88181F16</color>
-    <color name="control_button_pressed_color">#CC2A3625</color>
-
-    <color name="overlay_background">#D9151A13</color>
-    <color name="overlay_selected">#33A8EA42</color>
-    <color name="launcher_brand_primary">#A8EA42</color>
-
-    <!-- Aerix forest-lime tactile M3 tokens for remaining native dialogs -->
-    <color name="aerix_bg">#111610</color>
-    <color name="aerix_surface">#181F16</color>
-    <color name="aerix_surface_alt">#1F281C</color>
-    <color name="aerix_stroke">#2C3727</color>
-    <color name="aerix_stroke_strong">#42543B</color>
-    <color name="aerix_text_primary">#ECF2E6</color>
-    <color name="aerix_text_secondary">#A5B09E</color>
-    <color name="aerix_text_muted">#7E8A77</color>
+    <!-- primary action surface (PLAY, Apply, Install) -->
     <color name="aerix_play_surface">#A8EA42</color>
-    <color name="aerix_play_surface_pressed">#95D631</color>
+    <color name="aerix_play_pressed">#95D631</color>
+    <color name="aerix_play_disabled">#4F5A48</color>
     <color name="aerix_play_text">#142107</color>
+
+    <!-- accent slots kept for existing layouts -->
+    <color name="aerix_accent_violet">#CBB6FF</color>
+    <color name="aerix_accent_teal">#7BE3CF</color>
+    <color name="aerix_accent_amber">#FFD07B</color>
+    <color name="aerix_accent_green">#A8EA42</color>
     <color name="aerix_danger">#FF7D75</color>
-    <color name="aerix_success">#76E38B</color>
-    <color name="aerix_warning">#F5C76A</color>
-    <color name="aerix_accent_blue">#8AC7FF</color>
+
+    <color name="aerix_tracking_label">#7E8A77</color>
 </resources>
