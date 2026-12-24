@@ -1,31 +1,25 @@
 package git.artdeell.mojo.aerix;
 
 import android.Manifest;
-import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.media.AudioManager;
-import android.net.Uri;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.ImageButton;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.compose.ui.platform.ViewCompositionStrategy;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
@@ -35,23 +29,18 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.aerix.compose.AuroraAiVoiceBridge;
 
 /**
- * Aerix AI Live Voice Chat screen with animated waveform orb, SpeechRecognizer,
- * TextToSpeech, language switcher, and spoken Voice Macro execution.
+ * Aurora Console Liquid Glass Voice Orb AI screen powered by Jetpack Compose + Material 3.
  */
 public class AerixAiVoiceFragment extends Fragment {
     public static final String TAG = "AerixAiVoiceFragment";
 
-    private VoiceOrbView mOrb;
-    private TextView mStatusTv, mUserCaption, mAiCaption;
-    private Button mLangBtn;
     private SpeechRecognizer mRecognizer;
     private TextToSpeech mTts;
     private boolean mMuted = false;
-    private boolean mSpeakerOn = true;
     private boolean mListening = false;
     private AerixStore.AiSettings mSettings;
     private final ExecutorService mExec = Executors.newSingleThreadExecutor();
@@ -68,96 +57,24 @@ public class AerixAiVoiceFragment extends Fragment {
         Context c = requireContext();
         mSettings = AerixStore.loadAiSettings(c);
 
-        LinearLayout root = new LinearLayout(c);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(AerixUi.bgForTheme(c));
-        int p = AerixUi.dp(c, 16);
-        root.setPadding(p, AerixUi.dp(c, 8), p, p);
+        ComposeView cv = new ComposeView(c);
+        cv.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraAiVoiceBridge.update("Tap orb to speak", "Try: \"Find optimization mods for Fabric 1.21.4\"", "", false);
 
-        LinearLayout hdr = AerixUi.header(c, "AERIX AI • VOICE", v -> requireActivity().onBackPressed());
-        mLangBtn = AerixUi.outlineButton(c, mSettings.languageLabel + " ▾");
-        mLangBtn.setMinHeight(AerixUi.dp(c, 32));
-        mLangBtn.setMinimumHeight(AerixUi.dp(c, 32));
-        mLangBtn.setOnClickListener(v -> Tools.swapFragment(requireActivity(), AerixAiSettingsFragment.class, AerixAiSettingsFragment.TAG, null));
-        hdr.addView(mLangBtn);
-        hdr.addView(AerixUi.spaceH(c, 8));
-        hdr.addView(AerixUi.badge(c, "LIVE", AerixUi.OK, AerixUi.CARD_ALT));
-        root.addView(hdr);
-
-        LinearLayout center = new LinearLayout(c);
-        center.setOrientation(LinearLayout.VERTICAL);
-        center.setGravity(Gravity.CENTER);
-
-        mOrb = new VoiceOrbView(c);
-        center.addView(mOrb, new LinearLayout.LayoutParams(AerixUi.dp(c, 150), AerixUi.dp(c, 150)));
-
-        mStatusTv = AerixUi.body(c, "Tap mic to speak", 13f, AerixUi.CREAM);
-        mStatusTv.setGravity(Gravity.CENTER);
-        center.addView(mStatusTv);
-
-        LinearLayout capCard = AerixUi.card(c, 12);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(AerixUi.dp(c, 460), ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = AerixUi.dp(c, 10);
-        mUserCaption = AerixUi.body(c, "Try: \"Aerix, check my RAM\" or \"Why did my game crash?\"", 12.5f, AerixUi.TEXT);
-        mUserCaption.setGravity(Gravity.CENTER);
-        mAiCaption = AerixUi.body(c, "", 11.5f, AerixUi.MUTED);
-        mAiCaption.setGravity(Gravity.CENTER);
-        capCard.addView(mUserCaption);
-        capCard.addView(mAiCaption);
-        center.addView(capCard, clp);
-
-        root.addView(center, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        // Quick Ask fallback bar (for devices without Google Speech Services)
-        LinearLayout quickBar = new LinearLayout(c);
-        quickBar.setOrientation(LinearLayout.HORIZONTAL);
-        quickBar.setGravity(Gravity.CENTER_VERTICAL);
-        quickBar.setPadding(0, 0, 0, AerixUi.dp(c, 8));
-        android.widget.EditText quickInput = AerixUi.input(c, "Type anything to ask by voice...");
-        quickBar.addView(quickInput, new LinearLayout.LayoutParams(0, AerixUi.dp(c, 38), 1f));
-        quickBar.addView(AerixUi.spaceH(c, 8));
-        Button quickSend = AerixUi.primaryButton(c, "ASK");
-        quickSend.setOnClickListener(v -> {
-            String q = quickInput.getText().toString().trim();
-            if (!q.isEmpty()) {
-                quickInput.setText("");
-                handleSpoken(q);
-            }
-        });
-        quickBar.addView(quickSend, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, AerixUi.dp(c, 38)));
-        root.addView(quickBar);
-
-        // Bottom dock
-        LinearLayout dock = new LinearLayout(c);
-        dock.setOrientation(LinearLayout.HORIZONTAL);
-        dock.setGravity(Gravity.CENTER);
-
-        ImageButton muteBtn = AerixUi.iconButton(c, R.drawable.ic_aerix_mic);
-        muteBtn.setOnClickListener(v -> {
-            mMuted = !mMuted;
-            muteBtn.setAlpha(mMuted ? 0.35f : 1f);
-            if (mMuted) stopListening();
-        });
-        ImageButton micBtn = new ImageButton(c);
-        micBtn.setImageResource(R.drawable.ic_aerix_mic);
-        micBtn.setBackground(AerixUi.roundRect(AerixUi.CREAM, AerixUi.CREAM, AerixUi.dp(c, 28), 0));
-        int mp = AerixUi.dp(c, 14);
-        micBtn.setPadding(mp, mp, mp, mp);
-        micBtn.setColorFilter(AerixUi.INK);
-        micBtn.setOnClickListener(v -> toggleMic());
-
-        ImageButton endBtn = AerixUi.iconButton(c, R.drawable.ic_aerix_close);
-        endBtn.setOnClickListener(v -> requireActivity().onBackPressed());
-
-        dock.addView(muteBtn, new LinearLayout.LayoutParams(AerixUi.dp(c, 44), AerixUi.dp(c, 44)));
-        dock.addView(AerixUi.spaceH(c, 14));
-        dock.addView(micBtn, new LinearLayout.LayoutParams(AerixUi.dp(c, 56), AerixUi.dp(c, 56)));
-        dock.addView(AerixUi.spaceH(c, 14));
-        dock.addView(endBtn, new LinearLayout.LayoutParams(AerixUi.dp(c, 44), AerixUi.dp(c, 44)));
-        root.addView(dock);
+        AuroraAiVoiceBridge.bind(
+                cv,
+                () -> requireActivity().onBackPressed(),
+                this::toggleMic,
+                () -> {
+                    mMuted = !mMuted;
+                    if (mMuted) stopListening();
+                },
+                () -> Tools.swapFragment(requireActivity(), AerixAiSettingsFragment.class, AerixAiSettingsFragment.TAG, null),
+                this::handleSpoken
+        );
 
         initTts(c);
-        return root;
+        return cv;
     }
 
     private void initTts(Context c) {
@@ -172,7 +89,10 @@ public class AerixAiVoiceFragment extends Fragment {
     }
 
     private void toggleMic() {
-        if (mListening) { stopListening(); return; }
+        if (mListening) {
+            stopListening();
+            return;
+        }
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             mMicPerm.launch(Manifest.permission.RECORD_AUDIO);
@@ -183,36 +103,33 @@ public class AerixAiVoiceFragment extends Fragment {
 
     private void startListening() {
         if (!SpeechRecognizer.isRecognitionAvailable(requireContext())) {
-            Toast.makeText(requireContext(), "Speech recognition unavailable on this device", Toast.LENGTH_SHORT).show();
+            AuroraAiVoiceBridge.update("Use text bar below", "Speech recognition unavailable on this device", "", false);
             return;
         }
         if (mRecognizer == null) {
             mRecognizer = SpeechRecognizer.createSpeechRecognizer(requireContext());
             mRecognizer.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle params) { mStatusTv.setText("Listening..."); mOrb.setActive(true); }
+                @Override public void onReadyForSpeech(Bundle params) { AuroraAiVoiceBridge.update("Listening", "", "", true); }
                 @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float rmsdB) { mOrb.setAmplitude(rmsdB); }
+                @Override public void onRmsChanged(float rmsdB) { AuroraAiVoiceBridge.updateAmplitude((rmsdB + 2f) / 12f); }
                 @Override public void onBufferReceived(byte[] buffer) {}
-                @Override public void onEndOfSpeech() { mStatusTv.setText("Thinking..."); mListening = false; }
+                @Override public void onEndOfSpeech() { mListening = false; AuroraAiVoiceBridge.update("Thinking", "", "", true); }
                 @Override public void onError(int error) {
-                    mOrb.setActive(false);
                     mListening = false;
-                    String msg = "Tap mic to speak";
-                    if (error == SpeechRecognizer.ERROR_NO_MATCH) msg = "Didn't catch that — tap mic to try again";
-                    else if (error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) msg = "No speech detected — tap mic";
-                    else if (error == SpeechRecognizer.ERROR_AUDIO) msg = "Audio error — check microphone";
-                    else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) msg = "Speech needs internet — use Quick Ask below";
-                    mStatusTv.setText(msg);
+                    AuroraAiVoiceBridge.updateAmplitude(0f);
+                    AuroraAiVoiceBridge.update("Tap orb to speak", "Didn't catch that — tap orb or type below", "", false);
                 }
                 @Override public void onResults(Bundle results) {
-                    mOrb.setActive(false);
                     mListening = false;
+                    AuroraAiVoiceBridge.updateAmplitude(0f);
                     ArrayList<String> list = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (list != null && !list.isEmpty()) handleSpoken(list.get(0));
                 }
                 @Override public void onPartialResults(Bundle partialResults) {
                     ArrayList<String> list = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (list != null && !list.isEmpty() && mSettings.showCaptions) mUserCaption.setText(list.get(0));
+                    if (list != null && !list.isEmpty()) {
+                        AuroraAiVoiceBridge.update("Listening", list.get(0), "", true);
+                    }
                 }
                 @Override public void onEvent(int eventType, Bundle params) {}
             });
@@ -227,75 +144,51 @@ public class AerixAiVoiceFragment extends Fragment {
 
     private void stopListening() {
         mListening = false;
-        mOrb.setActive(false);
+        AuroraAiVoiceBridge.updateAmplitude(0f);
         if (mRecognizer != null) mRecognizer.stopListening();
-        mStatusTv.setText("Paused");
+        AuroraAiVoiceBridge.update("Paused", "", "", false);
     }
 
     private void handleSpoken(String text) {
-        mUserCaption.setText(text);
+        AuroraAiVoiceBridge.update("Thinking", text, "", true);
         String lower = text.toLowerCase(Locale.US);
 
-        // 1. Check Voice Macros first
         List<AerixStore.VoiceMacro> macros = AerixStore.loadVoiceMacros(requireContext());
         for (AerixStore.VoiceMacro m : macros) {
-            if (!m.enabled) continue;
-            if (lower.contains(m.phrase.toLowerCase(Locale.US))) {
-                executeMacro(m);
+            if (m.enabled && lower.contains(m.phrase.toLowerCase(Locale.US))) {
+                String msg = "Macro triggered: " + m.phrase;
+                AuroraAiVoiceBridge.update("Ready", text, msg, false);
+                speak(msg);
                 return;
             }
         }
 
-        // 2. Real AI answer to ANY question (configured API -> free real LLM -> offline fallback)
-        mStatusTv.setText("Thinking...");
-        mOrb.setActive(true);
         mExec.execute(() -> {
             String reply = AerixAiClient.smartChat(requireContext(), mSettings, null, text);
-            if (isAdded()) {
-                requireActivity().runOnUiThread(() -> {
-                    mOrb.setActive(false);
-                    speak(reply);
-                });
-            }
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                AuroraAiVoiceBridge.update("Speaking", text, reply, false);
+                speak(reply);
+            });
         });
     }
 
-    private void executeMacro(AerixStore.VoiceMacro m) {
-        Context c = requireContext();
-        if ("ram".equals(m.actionType)) {
-            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
-            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-            if (am != null) am.getMemoryInfo(mi);
-            long freeMb = mi.availMem / (1024L * 1024L);
-            long totalMb = mi.totalMem / (1024L * 1024L);
-            speak("You have " + freeMb + " megabytes free out of " + totalMb + " megabytes.");
-        } else if ("open_url".equals(m.actionType) && m.target != null && !m.target.isEmpty()) {
-            speak("Opening " + m.phrase);
-            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(m.target))); } catch (Exception ignored) {}
-        } else if ("mute".equals(m.actionType)) {
-            AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-            if (am != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0);
-            }
-            speak("Toggled audio mute.");
-        } else {
-            speak("Triggered macro: " + m.phrase);
-        }
-    }
-
     private void speak(String reply) {
-        mAiCaption.setText("Aerix AI: " + reply);
-        mStatusTv.setText("Ready");
-        if (mSpeakerOn && mTts != null) {
-            mTts.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "aerix_voice");
+        if (mTts != null && !mMuted && reply != null && !reply.isEmpty()) {
+            mTts.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "aerix_voice_" + System.currentTimeMillis());
         }
     }
 
     @Override
-    public void onDestroy() {
-        super.onDestroy();
+    public void onDestroyView() {
         if (mRecognizer != null) { mRecognizer.destroy(); mRecognizer = null; }
-        if (mTts != null) { mTts.shutdown(); mTts = null; }
+        if (mTts != null) { mTts.stop(); mTts.shutdown(); mTts = null; }
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
         mExec.shutdownNow();
+        super.onDestroy();
     }
 }
