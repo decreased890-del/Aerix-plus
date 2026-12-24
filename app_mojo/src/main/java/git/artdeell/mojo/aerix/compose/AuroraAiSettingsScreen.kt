@@ -69,7 +69,7 @@ object AuroraAiSettingsBridge {
     private var redactTokens by mutableStateOf(true)
     private var storageUsed by mutableStateOf("")
     private var storageDetail by mutableStateOf("")
-    private var languageLabel by mutableStateOf("English (US)")
+    private var currentLanguageLabel by mutableStateOf("English (US)")
     private var autoDetectLang by mutableStateOf(true)
     private var translateFixes by mutableStateOf(true)
     private var voiceProfile by mutableStateOf("Atlas")
@@ -115,7 +115,7 @@ object AuroraAiSettingsBridge {
         redactTokens = redact
         storageUsed = usedText
         storageDetail = detailText
-        languageLabel = langLabel
+        currentLanguageLabel = langLabel
         autoDetectLang = autoLang
         translateFixes = transFix
         voiceProfile = vProfile
@@ -128,7 +128,7 @@ object AuroraAiSettingsBridge {
 
     @JvmStatic
     fun setLanguageLabel(label: String) {
-        languageLabel = label
+        currentLanguageLabel = label
     }
 
     @JvmStatic
@@ -234,7 +234,7 @@ object AuroraAiSettingsBridge {
                                 modifier = Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(14.dp), opacity = 0.22f).clickable(onClick = onPickLanguage).padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                GlassText(languageLabel, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                GlassText(currentLanguageLabel, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                 GlassText("Change", fontSize = 11.5.sp, color = AuroraState.preset.accentPrimary)
                             }
                             ToggleRow("Auto-Detect Spoken Language", autoDetectLang) { autoDetectLang = it }

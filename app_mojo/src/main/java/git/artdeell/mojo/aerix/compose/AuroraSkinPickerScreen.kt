@@ -50,7 +50,7 @@ import java.net.URLEncoder
 object AuroraSkinPickerBridge {
     interface NameListener { fun onName(username: String) }
 
-    private var activeUsername by mutableStateOf("Steve")
+    private var currentUsername by mutableStateOf("Steve")
     private val presetSkins = listOf(
         "Steve", "Alex", "Dream", "Technoblade",
         "Grian", "MumboJumbo", "Ph1LzA", "Illumina",
@@ -59,7 +59,7 @@ object AuroraSkinPickerBridge {
 
     @JvmStatic
     fun setActiveUsername(name: String) {
-        activeUsername = name
+        currentUsername = name
     }
 
     @JvmStatic
@@ -75,14 +75,14 @@ object AuroraSkinPickerBridge {
             AuroraMaterialTheme {
                 AuroraSkinPickerScreen(
                     skin3dView = skin3dView,
-                    activeName = activeUsername,
+                    activeName = currentUsername,
                     presets = presetSkins,
                     onBack = { onBack.run() },
                     onPreview = {
-                        activeUsername = it
+                        currentUsername = it
                         onPreview.onName(it)
                     },
-                    onApply = { onApply.onName(activeUsername) },
+                    onApply = { onApply.onName(currentUsername) },
                     onHide = { onHide.run() }
                 )
             }
