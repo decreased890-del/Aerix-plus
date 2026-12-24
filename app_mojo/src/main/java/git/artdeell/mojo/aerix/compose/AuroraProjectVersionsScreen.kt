@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,7 +123,7 @@ private fun AuroraProjectVersionsScreen(
             }
             items.isEmpty() -> {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    GlassText("No versions match this filter.", fontSize = 13.sp, color = Color.White.copy(alpha = 0.78f))
+                    GlassText("No versions match this filter.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             else -> {
@@ -145,7 +147,7 @@ private fun AuroraProjectVersionsScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     GlassText(v.versionNumber, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    GlassText(v.meta, fontSize = 11.sp, color = Color.White.copy(alpha = 0.76f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    GlassText(v.meta, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 LiquidGlassPill(text = v.versionType.uppercase(), accentTint = tint)

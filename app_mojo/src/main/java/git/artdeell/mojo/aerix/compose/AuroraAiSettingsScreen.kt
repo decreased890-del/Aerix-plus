@@ -198,7 +198,7 @@ object AuroraAiSettingsBridge {
                 ) {
                     LiquidGlassCard(cornerRadius = 22.dp, opacity = (AuroraState.glassOpacity * 0.86f).coerceIn(0.14f, 0.38f), contentPadding = PaddingValues(14.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassText("AI PROVIDER", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.78f), letterSpacing = 0.8.sp)
+                            GlassText("AI PROVIDER", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.8.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 LiquidGlassPill(text = "Own API Key", active = providerMode == "byok", modifier = Modifier.weight(1f), onClick = { providerMode = "byok" })
                                 LiquidGlassPill(text = "Proxy URL", active = providerMode == "proxy", modifier = Modifier.weight(1f), onClick = { providerMode = "proxy" })
@@ -215,9 +215,9 @@ object AuroraAiSettingsBridge {
                     }
                     LiquidGlassCard(cornerRadius = 22.dp, opacity = (AuroraState.glassOpacity * 0.84f).coerceIn(0.14f, 0.36f), contentPadding = PaddingValues(14.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            GlassText("LOCAL STORAGE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.78f), letterSpacing = 0.8.sp)
+                            GlassText("LOCAL STORAGE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.8.sp)
                             GlassText(storageUsed, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            GlassText(storageDetail, fontSize = 11.sp, color = Color.White.copy(alpha = 0.74f))
+                            GlassText(storageDetail, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(2.dp))
                             LiquidGlassPill(text = "Clear Chat History", accentTint = Color(0xFFFF6B6B), onClick = onClearHistory)
                         }
@@ -231,7 +231,7 @@ object AuroraAiSettingsBridge {
                 ) {
                     LiquidGlassCard(cornerRadius = 22.dp, opacity = (AuroraState.glassOpacity * 0.86f).coerceIn(0.14f, 0.38f), contentPadding = PaddingValues(14.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassText("LANGUAGE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.78f), letterSpacing = 0.8.sp)
+                            GlassText("LANGUAGE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.8.sp)
                             Row(
                                 modifier = Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(14.dp), opacity = 0.22f).clickable(onClick = onPickLanguage).padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -246,7 +246,7 @@ object AuroraAiSettingsBridge {
 
                     LiquidGlassCard(cornerRadius = 22.dp, opacity = (AuroraState.glassOpacity * 0.86f).coerceIn(0.14f, 0.38f), contentPadding = PaddingValues(14.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassText("LIVE VOICE PROFILE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.78f), letterSpacing = 0.8.sp)
+                            GlassText("LIVE VOICE PROFILE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.8.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("Atlas", "Nova", "Echo", "Sage").forEach { p ->
                                     LiquidGlassPill(text = p, active = voiceProfile == p, modifier = Modifier.weight(1f), onClick = { voiceProfile = p })
@@ -282,7 +282,7 @@ object AuroraAiSettingsBridge {
 @Composable
 private fun SettingsInput(label: String, value: String, secret: Boolean = false, onValueChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        GlassText(label, fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.72f))
+        GlassText(label, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(
             modifier = Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(12.dp), opacity = 0.20f).padding(horizontal = 12.dp, vertical = 9.dp)
         ) {

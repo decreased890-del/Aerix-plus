@@ -84,7 +84,7 @@ private fun AuroraVoiceMacrosScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -100,7 +100,7 @@ private fun AuroraVoiceMacrosScreen(
                 GlassText(
                     "Say \"Aerix, <phrase>\" to run shortcuts hands-free",
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.78f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             CoralGlassButton(
@@ -141,7 +141,7 @@ private fun AuroraVoiceMacrosScreen(
                             GlassText(
                                 m.subtitle,
                                 fontSize = 11.5.sp,
-                                color = Color.White.copy(alpha = 0.76f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -204,7 +204,7 @@ private fun GlassField(placeholder: String, value: String, onValueChange: (Strin
             .padding(horizontal = 14.dp, vertical = 11.dp)
     ) {
         if (value.isEmpty()) {
-            GlassText(placeholder, fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.65f))
+            GlassText(placeholder, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         BasicTextField(
             value = value,

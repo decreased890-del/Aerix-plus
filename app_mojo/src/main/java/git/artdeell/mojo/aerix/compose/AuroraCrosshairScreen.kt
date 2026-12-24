@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -99,7 +101,7 @@ fun AuroraCrosshairScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 14.dp, start = 20.dp, end = 20.dp, bottom = 14.dp),
+            .padding(top = 14.dp, start = 14.dp, end = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
@@ -174,7 +176,7 @@ fun AuroraCrosshairScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    GlassText(text = "Style", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.85f))
+                    GlassText(text = "Style", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         CROSSHAIR_SHAPES.forEach { (id, label) ->
                             LiquidGlassPill(

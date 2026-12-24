@@ -60,7 +60,7 @@ private fun AuroraAuthSelectScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 20.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -80,7 +80,7 @@ private fun AuroraAuthSelectScreen(
                 GlassText(
                     "Connect a Minecraft account to launch & sync skins",
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.78f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -155,7 +155,7 @@ private fun AuthPortalCard(
                         .size(46.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.65f), tint.copy(alpha = 0.25f))))
-                        .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(14.dp)),
+                        ,
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -172,7 +172,7 @@ private fun AuthPortalCard(
             GlassText(
                 description,
                 fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.80f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 4
             )
             Spacer(Modifier.height(6.dp))

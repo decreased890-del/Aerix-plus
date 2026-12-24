@@ -121,7 +121,7 @@ fun AuroraServersScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 14.dp, start = 20.dp, end = 20.dp, bottom = 14.dp)
+                .padding(top = 14.dp, start = 14.dp, end = 14.dp, bottom = 14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -175,15 +175,19 @@ fun AuroraServersScreen(
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(filtered, key = { it.id }) { srv ->
                                 val isSel = selected?.id == srv.id
-                                val rowShape = RoundedCornerShape(18.dp)
+                                val rowShape = RoundedCornerShape(16.dp)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(rowShape)
-                                        .background(if (isSel) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f), rowShape)
+                                        .background(
+                                            if (isSel) MaterialTheme.colorScheme.secondaryContainer
+                                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            rowShape
+                                        )
                                         .border(
-                                            width = if (isSel) 1.3.dp else 0.7.dp,
-                                            color = if (isSel) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.35f),
+                                            width = if (isSel) 1.5.dp else 0.dp,
+                                            color = if (isSel) MaterialTheme.colorScheme.primary else Color.Transparent,
                                             shape = rowShape
                                         )
                                         .clickable { selectedId = srv.id }
@@ -194,7 +198,7 @@ fun AuroraServersScreen(
                                         modifier = Modifier
                                             .size(44.dp)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(Color.White.copy(alpha = 0.16f)),
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (srv.favicon != null) {
@@ -214,14 +218,14 @@ fun AuroraServersScreen(
                                         GlassText(
                                             text = if (!srv.pinged) "Pinging..." else if (srv.online) srv.motd.ifBlank { srv.address } else "Offline • ${srv.address}",
                                             fontSize = 11.sp,
-                                            color = Color.White.copy(alpha = 0.78f),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     val pingColor = when {
-                                        !srv.pinged -> Color.White.copy(alpha = 0.25f)
+                                        !srv.pinged -> MaterialTheme.colorScheme.outlineVariant
                                         !srv.online -> Color(0xFFFF6E6E)
                                         srv.latencyMs < 150 -> Color(0xFF47DF94)
                                         else -> Color(0xFFF5B851)
@@ -230,7 +234,7 @@ fun AuroraServersScreen(
                                         modifier = Modifier
                                             .clip(CircleShape)
                                             .background(pingColor.copy(alpha = 0.42f))
-                                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), CircleShape)
+                                            
                                             .padding(horizontal = 9.dp, vertical = 4.dp)
                                     ) {
                                         GlassText(
@@ -263,8 +267,8 @@ fun AuroraServersScreen(
                                             modifier = Modifier
                                                 .size(64.dp)
                                                 .clip(RoundedCornerShape(18.dp))
-                                                .background(Color.White.copy(alpha = 0.16f))
-                                                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp)),
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                ,
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (selected.favicon != null) {
@@ -284,7 +288,7 @@ fun AuroraServersScreen(
                                             GlassText(
                                                 text = if (selected.port > 0 && selected.port != 25565) "${selected.address}:${selected.port}" else selected.address,
                                                 fontSize = 12.sp,
-                                                color = Color.White.copy(alpha = 0.80f)
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                         LiquidGlassCircleButton(
@@ -313,7 +317,7 @@ fun AuroraServersScreen(
                                         GlassText(
                                             text = if (selected.online) selected.motd.ifBlank { "Ready to connect." } else "Server unreachable. Tap Ping All to retry.",
                                             fontSize = 12.5.sp,
-                                            color = Color.White.copy(alpha = 0.90f),
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 3
                                         )
                                     }
@@ -323,7 +327,7 @@ fun AuroraServersScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Column {
-                                            GlassText(text = "Players Online", fontSize = 11.sp, color = Color.White.copy(alpha = 0.72f))
+                                            GlassText(text = "Players Online", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             GlassText(
                                                 text = if (selected.online) "${selected.playersOnline} / ${selected.playersMax}" else "—",
                                                 fontSize = 19.sp,
@@ -331,7 +335,7 @@ fun AuroraServersScreen(
                                             )
                                         }
                                         Column(horizontalAlignment = Alignment.End) {
-                                            GlassText(text = "Ping", fontSize = 11.sp, color = Color.White.copy(alpha = 0.72f))
+                                            GlassText(text = "Ping", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             GlassText(
                                                 text = if (selected.online) "${selected.latencyMs} ms" else "—",
                                                 fontSize = 19.sp,
@@ -441,7 +445,7 @@ private fun GlassInputBox(value: String, placeholder: String, onValueChange: (St
         contentAlignment = Alignment.CenterStart
     ) {
         if (value.isEmpty()) {
-            GlassText(text = placeholder, color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp)
+            GlassText(text = placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
         BasicTextField(
             value = value,

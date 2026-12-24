@@ -176,8 +176,8 @@ private fun AuroraInstanceEditorScreen(
                         modifier = Modifier
                             .size(72.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = 0.16f))
-                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            
                             .clickable(onClick = onPickIcon),
                         contentAlignment = Alignment.Center
                     ) {
@@ -188,7 +188,7 @@ private fun AuroraInstanceEditorScreen(
                         }
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        GlassText("INSTANCE NAME", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.72f))
+                        GlassText("INSTANCE NAME", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Box(
                             modifier = Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(14.dp), opacity = 0.22f).padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
@@ -201,7 +201,7 @@ private fun AuroraInstanceEditorScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        GlassText("Tap icon to crop & customize cover artwork", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.68f))
+                        GlassText("Tap icon to crop & customize cover artwork", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -219,12 +219,12 @@ private fun AuroraInstanceEditorScreen(
             // JVM Args & Shared Data
             LiquidGlassCard(cornerRadius = 22.dp, opacity = (AuroraState.glassOpacity * 0.84f).coerceIn(0.14f, 0.36f), contentPadding = PaddingValues(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlassText("JVM ARGUMENTS", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.72f))
+                    GlassText("JVM ARGUMENTS", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Box(
                         modifier = Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(14.dp), opacity = 0.20f).padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         if (jvmArgs.isEmpty()) {
-                            GlassText("Optional custom Java flags...", fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.60f))
+                            GlassText("Optional custom Java flags...", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         BasicTextField(
                             value = jvmArgs,
@@ -241,7 +241,7 @@ private fun AuroraInstanceEditorScreen(
                             GlassText(
                                 if (sharedData) "Shares worlds, options & mods across instances" else "Isolated instance folder (recommended)",
                                 fontSize = 11.sp,
-                                color = Color.White.copy(alpha = 0.72f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         LiquidGlassSwitch(checked = sharedData, onCheckedChange = { sharedData = it })
@@ -290,7 +290,7 @@ private fun EditorPickerCard(label: String, value: String, action: String, modif
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
-                GlassText(label, fontSize = 10.sp, color = Color.White.copy(alpha = 0.70f), letterSpacing = 0.7.sp)
+                GlassText(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.7.sp)
                 Spacer(Modifier.height(2.dp))
                 GlassText(value, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -311,7 +311,7 @@ private fun ContentTile(title: String, subtitle: String, modifier: Modifier, onC
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             GlassText(title, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-            GlassText(subtitle, fontSize = 11.sp, color = Color.White.copy(alpha = 0.74f))
+            GlassText(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

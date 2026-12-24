@@ -1,9 +1,8 @@
 package git.artdeell.mojo.aerix.compose
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,9 +38,8 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /**
- * Aerix Deck Material 3 Expressive Settings screen matching aerix-deck-settings-dark.png.
- * Horizontal category pill tabs + 2-column Bento cards (Color Theme, Appearance Mode,
- * Wallpaper & Opacity, Quick Jumps).
+ * Clean borderless Material 3 Expressive Settings screen with tactile Surface ink ripples,
+ * responsive 2-column Bento layout, Dynamic Color + 6 tonal palettes, and System/Light/Dark mode.
  */
 object AuroraSettingsBridge {
     interface CategoryListener { fun onOpen(categoryId: String) }
@@ -103,170 +101,169 @@ fun AuroraSettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
             text = "Settings",
             color = cs.onSurface,
-            fontSize = 22.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold
         )
 
-        // Horizontal category pill tabs
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             tabs.forEach { tab ->
                 val active = tab.id == "appearance_tab"
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (active) cs.primary else cs.surfaceContainerHigh)
-                        .clickable { if (tab.id != "appearance_tab") onOpenCategory(tab.id) }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                Surface(
+                    onClick = { if (tab.id != "appearance_tab") onOpenCategory(tab.id) },
+                    shape = CircleShape,
+                    color = if (active) cs.primary else cs.surfaceContainerHigh
                 ) {
                     Text(
                         text = tab.label,
                         color = if (active) cs.onPrimary else cs.onSurfaceVariant,
-                        fontSize = 13.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                     )
                 }
             }
         }
 
-        // 2-column Bento layout
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top
         ) {
             // LEFT COLUMN: Color Theme + Appearance Mode
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(cs.surfaceContainer)
-                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = cs.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column {
-                        Text(
-                            text = "Color Theme",
-                            color = cs.onSurface,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Material 3 palette across all screens",
-                            color = cs.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        AuroraPreset.entries.forEach { preset ->
-                            val selected = AuroraState.preset == preset
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(if (selected) cs.secondaryContainer else cs.surfaceContainerHigh)
-                                    .border(
-                                        width = if (selected) 1.5.dp else 0.75.dp,
-                                        color = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.45f),
-                                        shape = CircleShape
-                                    )
-                                    .clickable {
+                        Column {
+                            Text(
+                                text = "Color Theme",
+                                color = cs.onSurface,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Material 3 palette across the app",
+                                color = cs.onSurfaceVariant,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            AuroraPreset.entries.forEach { preset ->
+                                val selected = AuroraState.preset == preset
+                                Surface(
+                                    onClick = {
                                         AuroraState.preset = preset
                                         AuroraState.persist(context)
                                         onThemeChanged()
+                                    },
+                                    shape = CircleShape,
+                                    color = if (selected) cs.secondaryContainer else cs.surfaceContainerHigh,
+                                    border = if (selected) BorderStroke(1.5.dp, cs.primary) else null
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(12.dp)
+                                                .clip(CircleShape)
+                                                .background(preset.swatch)
+                                        )
+                                        Text(
+                                            text = if (preset == AuroraPreset.DYNAMIC) "Dynamic" else preset.displayName,
+                                            color = if (selected) cs.onSecondaryContainer else cs.onSurface,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            maxLines = 1
+                                        )
                                     }
-                                    .padding(horizontal = 11.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(13.dp)
-                                        .clip(CircleShape)
-                                        .background(preset.swatch)
-                                )
-                                Text(
-                                    text = preset.displayName,
-                                    color = if (selected) cs.onSecondaryContainer else cs.onSurface,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    maxLines = 1
-                                )
+                                }
                             }
                         }
                     }
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(cs.surfaceContainer)
-                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = cs.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column {
-                        Text(
-                            text = "Appearance Mode",
-                            color = cs.onSurface,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Selected: ${AuroraState.themeMode.displayName}",
-                            color = cs.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(cs.surfaceContainerHigh)
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        ThemeMode.entries.forEach { mode ->
-                            val active = AuroraState.themeMode == mode
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(if (active) cs.primary else Color.Transparent)
-                                    .clickable {
+                        Column {
+                            Text(
+                                text = "Appearance Mode",
+                                color = cs.onSurface,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Selected: ${AuroraState.themeMode.displayName}",
+                                color = cs.onSurfaceVariant,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(cs.surfaceContainerHigh)
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            ThemeMode.entries.forEach { mode ->
+                                val active = AuroraState.themeMode == mode
+                                Surface(
+                                    onClick = {
                                         AuroraState.themeMode = mode
                                         AuroraState.persist(context)
                                         onThemeChanged()
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (active) cs.primary else Color.Transparent,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(vertical = 7.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = if (mode == ThemeMode.SYSTEM) "System" else mode.displayName,
+                                            color = if (active) cs.onPrimary else cs.onSurfaceVariant,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                            maxLines = 1
+                                        )
                                     }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (mode == ThemeMode.SYSTEM) "System" else mode.displayName,
-                                    color = if (active) cs.onPrimary else cs.onSurfaceVariant,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                                    maxLines = 1
-                                )
+                                }
                             }
                         }
                     }
@@ -276,139 +273,133 @@ fun AuroraSettingsScreen(
             // RIGHT COLUMN: Wallpaper & Opacity + Quick Jumps
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(cs.surfaceContainer)
-                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = cs.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = "Wallpaper & Opacity",
-                            color = cs.onSurface,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.SemiBold
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Wallpaper & Opacity",
+                                color = cs.onSurface,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "${(AuroraState.glassOpacity * 100f).roundToInt()}%",
+                                color = cs.primary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        LiquidGlassSlider(
+                            value = AuroraState.glassOpacity,
+                            valueRange = 0.08f..0.65f,
+                            onValueChange = { AuroraState.glassOpacity = it },
+                            onValueChangeFinished = {
+                                AuroraState.persist(context)
+                                onThemeChanged()
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        Text(
-                            text = "${(AuroraState.glassOpacity * 100f).roundToInt()}%",
-                            color = cs.primary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Text(
-                        text = "Card readability over custom image or live video backgrounds",
-                        color = cs.onSurfaceVariant,
-                        fontSize = 12.sp
-                    )
-                    LiquidGlassSlider(
-                        value = AuroraState.glassOpacity,
-                        valueRange = 0.08f..0.65f,
-                        onValueChange = { AuroraState.glassOpacity = it },
-                        onValueChangeFinished = {
-                            AuroraState.persist(context)
-                            onThemeChanged()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(cs.surfaceContainerHigh)
-                            .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                            .clickable { onOpenCategory("appearance") }
-                            .padding(vertical = 9.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = AuroraIcons.Image,
-                            contentDescription = null,
-                            tint = cs.onSurface,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Browse Wallpapers & Skins",
-                            color = cs.onSurface,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                        Surface(
+                            onClick = { onOpenCategory("appearance") },
+                            shape = RoundedCornerShape(11.dp),
+                            color = cs.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = AuroraIcons.Image,
+                                    contentDescription = null,
+                                    tint = cs.onSurface,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(7.dp))
+                                Text(
+                                    text = "Browse Wallpapers & Skins",
+                                    color = cs.onSurface,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
                     }
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(cs.surfaceContainer)
-                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = cs.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "Quick Jumps",
-                        color = cs.onSurface,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                    )
-                    quickJumps.forEach { row ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { onOpenCategory(row.id) }
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(cs.secondaryContainer),
-                                contentAlignment = Alignment.Center
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        quickJumps.forEach { row ->
+                            Surface(
+                                onClick = { onOpenCategory(row.id) },
+                                shape = RoundedCornerShape(11.dp),
+                                color = Color.Transparent,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(
-                                    imageVector = row.icon,
-                                    contentDescription = null,
-                                    tint = cs.onSecondaryContainer,
-                                    modifier = Modifier.size(17.dp)
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(cs.secondaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = row.icon,
+                                            contentDescription = null,
+                                            tint = cs.onSecondaryContainer,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = row.title,
+                                            color = cs.onSurface,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = row.badge,
+                                            color = cs.onSurfaceVariant,
+                                            fontSize = 11.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = AuroraIcons.ChevronRight,
+                                        contentDescription = null,
+                                        tint = cs.onSurfaceVariant,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = row.title,
-                                    color = cs.onSurface,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = row.badge,
-                                    color = cs.onSurfaceVariant,
-                                    fontSize = 11.5.sp,
-                                    maxLines = 1
-                                )
-                            }
-                            Icon(
-                                imageVector = AuroraIcons.ChevronRight,
-                                contentDescription = null,
-                                tint = cs.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
                         }
                     }
                 }

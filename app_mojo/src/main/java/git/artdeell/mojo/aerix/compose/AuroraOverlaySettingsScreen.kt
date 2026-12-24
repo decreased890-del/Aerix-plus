@@ -115,7 +115,7 @@ object AuroraOverlaySettingsBridge {
                 ) {
                     LiquidGlassCard(cornerRadius = 22.dp, opacity = (AuroraState.glassOpacity * 0.86f).coerceIn(0.14f, 0.38f), contentPadding = PaddingValues(14.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassText("BAR POSITION", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.78f))
+                            GlassText("BAR POSITION", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("left" to "Left", "right" to "Right", "top" to "Top", "bottom" to "Bottom").forEach { (k, lbl) ->
                                     LiquidGlassPill(text = lbl, active = barPosition == k, modifier = Modifier.weight(1f), onClick = { barPosition = k })
@@ -148,7 +148,7 @@ object AuroraOverlaySettingsBridge {
                     contentPadding = PaddingValues(14.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        GlassText("LIVE PREVIEW", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.78f))
+                        GlassText("LIVE PREVIEW", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
                         Box(
                             modifier = Modifier
@@ -163,7 +163,7 @@ object AuroraOverlaySettingsBridge {
                                         )
                                     )
                                 )
-                                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                                
                                 .padding(10.dp)
                         ) {
                             // Floating mini-window preview
@@ -174,12 +174,12 @@ object AuroraOverlaySettingsBridge {
                                     .height((68 + sizePct * 0.6f).dp)
                                     .clip(RoundedCornerShape(cornerDp.dp))
                                     .background(Color.Black.copy(alpha = (opacityPct / 100f).coerceIn(0.4f, 0.96f) * 0.72f))
-                                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(cornerDp.dp))
+                                    
                                     .padding(10.dp)
                             ) {
                                 Column {
                                     GlassText("Minecraft Wiki", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                                    GlassText("Mini-window preview", fontSize = 9.5.sp, color = Color.White.copy(alpha = 0.74f))
+                                    GlassText("Mini-window preview", fontSize = 9.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
 
@@ -222,8 +222,8 @@ private fun DockDot(letter: String) {
         modifier = Modifier
             .size(22.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(Color.White.copy(alpha = 0.22f))
-            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(6.dp)),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            ,
         contentAlignment = Alignment.Center
     ) {
         GlassText(letter, fontSize = 10.sp, fontWeight = FontWeight.Bold)

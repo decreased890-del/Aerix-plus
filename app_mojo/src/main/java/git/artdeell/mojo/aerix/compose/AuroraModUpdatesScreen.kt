@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,7 +84,7 @@ private fun AuroraModUpdatesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -95,7 +97,7 @@ private fun AuroraModUpdatesScreen(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 GlassText("Mod Updates", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                GlassText(status, fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.78f), maxLines = 1)
+                GlassText(status, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             LiquidGlassPill(text = "Rollback Backup", onClick = onRollback)
             Spacer(Modifier.width(8.dp))
@@ -111,7 +113,7 @@ private fun AuroraModUpdatesScreen(
 
         if (mods.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                GlassText("Scanning installed mods...", fontSize = 13.sp, color = Color.White.copy(alpha = 0.76f))
+                GlassText("Scanning installed mods...", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyColumn(
@@ -139,7 +141,7 @@ private fun AuroraModUpdatesScreen(
                                 GlassText(
                                     m.statusText,
                                     fontSize = 11.sp,
-                                    color = if (m.matched) Color(0xFF9CF0C0) else Color.White.copy(alpha = 0.70f)
+                                    color = if (m.matched) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Spacer(Modifier.width(10.dp))

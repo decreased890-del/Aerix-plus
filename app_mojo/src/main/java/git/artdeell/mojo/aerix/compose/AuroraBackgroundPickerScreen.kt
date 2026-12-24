@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import android.view.View
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +80,7 @@ object AuroraBackgroundPickerBridge {
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             GlassText("Live Backgrounds", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                            GlassText(statusText, fontSize = 11.sp, color = Color.White.copy(alpha = 0.78f), maxLines = 1)
+                            GlassText(statusText, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
                         LiquidGlassPill(text = "Reset Black", onClick = { onResetBlack.run() })
                     }
@@ -104,13 +106,13 @@ object AuroraBackgroundPickerBridge {
                             LinearProgressIndicator(
                                 progress = { progressPct / 100f },
                                 color = AuroraState.preset.accentPrimary,
-                                trackColor = Color.White.copy(alpha = 0.22f),
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 modifier = Modifier.fillMaxWidth().height(3.dp)
                             )
                         } else {
                             LinearProgressIndicator(
                                 color = AuroraState.preset.accentPrimary,
-                                trackColor = Color.White.copy(alpha = 0.22f),
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 modifier = Modifier.fillMaxWidth().height(3.dp)
                             )
                         }

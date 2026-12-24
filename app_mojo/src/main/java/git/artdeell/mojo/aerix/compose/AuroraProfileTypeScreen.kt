@@ -76,7 +76,7 @@ private fun AuroraProfileTypeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -92,7 +92,7 @@ private fun AuroraProfileTypeScreen(
                 GlassText(
                     "Choose a Minecraft loader or curated modpack source",
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.78f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -126,7 +126,7 @@ private fun AuroraProfileTypeScreen(
                                             listOf(item.tint.copy(alpha = 0.56f), item.tint.copy(alpha = 0.24f))
                                         )
                                     )
-                                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
+                                    ,
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -142,7 +142,7 @@ private fun AuroraProfileTypeScreen(
                         GlassText(
                             item.subtitle,
                             fontSize = 11.5.sp,
-                            color = Color.White.copy(alpha = 0.78f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2
                         )
                     }

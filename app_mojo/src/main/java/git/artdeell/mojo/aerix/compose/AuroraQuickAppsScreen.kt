@@ -176,8 +176,8 @@ private fun AuroraQuickAppsScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.14f))
-                                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                ,
                             contentAlignment = Alignment.Center
                         ) {
                             if (e.icon != null) {
@@ -194,7 +194,7 @@ private fun AuroraQuickAppsScreen(
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             GlassText(e.title, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            GlassText(e.subtitle, fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            GlassText(e.subtitle, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (!e.isApp) {
                             LiquidGlassCircleButton(icon = AuroraIcons.Edit, contentDescription = "Edit", size = 28.dp, onClick = { onEdit(e.id) })

@@ -51,10 +51,10 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Slim 64dp vertical left icon rail (Aerix Deck Material 3 Expressive) -->
+    <!-- Slim 56dp vertical left icon rail (Aerix Deck Material 3 Expressive) -->
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/aurora_top_nav_compose"
-        android:layout_width="64dp"
+        android:layout_width="56dp"
         android:layout_height="0dp"
         android:elevation="10dp"
         app:layout_constraintBottom_toBottomOf="parent"

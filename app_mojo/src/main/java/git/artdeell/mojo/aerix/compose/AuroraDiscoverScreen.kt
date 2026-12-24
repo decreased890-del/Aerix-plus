@@ -247,10 +247,10 @@ fun AuroraDiscoverScreen(
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 14.dp),
+                    columns = GridCells.Adaptive(minSize = 230.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(items, key = { "${it.apiSource}_${it.id}" }) { item ->
@@ -316,8 +316,8 @@ private fun AuroraDiscoverCard(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp)),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    ,
                 contentAlignment = Alignment.Center
             ) {
                 if (iconBmp != null) {
@@ -348,7 +348,7 @@ private fun AuroraDiscoverCard(
                 GlassText(
                     text = item.description.ifBlank { "Minecraft project" },
                     fontSize = 11.5.sp,
-                    color = Color.White.copy(alpha = 0.82f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -360,7 +360,7 @@ private fun AuroraDiscoverCard(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(srcColor.copy(alpha = 0.34f))
-                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), CircleShape)
+                            
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         GlassText(text = srcLabel, fontSize = 9.5.sp, fontWeight = FontWeight.Medium)
@@ -368,8 +368,8 @@ private fun AuroraDiscoverCard(
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.20f))
-                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         GlassText(
@@ -463,7 +463,7 @@ private fun FilterSection(
     onSelect: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        GlassText(text = title, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.85f))
+        GlassText(text = title, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)

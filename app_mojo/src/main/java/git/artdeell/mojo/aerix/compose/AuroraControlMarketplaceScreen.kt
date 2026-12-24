@@ -75,7 +75,7 @@ private fun AuroraControlMarketplaceScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -91,7 +91,7 @@ private fun AuroraControlMarketplaceScreen(
                 GlassText(
                     "Install curated touch presets straight into your Controls folder",
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.78f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             LiquidGlassPill(text = "Import .JSON", onClick = onImportJson)
@@ -111,7 +111,7 @@ private fun AuroraControlMarketplaceScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         GlassText(preset.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        GlassText(preset.meta, fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.76f))
+                        GlassText(preset.meta, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                         // Translucent visual schematic of touch buttons
                         Box(
@@ -120,12 +120,12 @@ private fun AuroraControlMarketplaceScreen(
                                 .height(98.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(Color.Black.copy(alpha = 0.28f))
-                                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                                
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val w = size.width
                                 val h = size.height
-                                val c = Color.White.copy(alpha = 0.65f)
+                                val c = MaterialTheme.colorScheme.onSurfaceVariant
                                 // D-pad / joystick preview
                                 drawCircle(c, radius = h * 0.20f, center = Offset(w * 0.18f, h * 0.66f), style = Stroke(2f))
                                 // Action buttons on right
@@ -143,7 +143,7 @@ private fun AuroraControlMarketplaceScreen(
                             }
                         }
 
-                        GlassText(preset.stats, fontSize = 11.sp, color = Color.White.copy(alpha = 0.78f))
+                        GlassText(preset.stats, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         CoralGlassButton(
                             text = "INSTALL",
                             height = 40.dp,

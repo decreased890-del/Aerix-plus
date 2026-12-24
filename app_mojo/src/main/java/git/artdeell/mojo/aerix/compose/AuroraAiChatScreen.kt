@@ -240,7 +240,7 @@ private fun AuroraAiChatScreen(
                                     GlassText(
                                         text = "${t.count} msgs",
                                         fontSize = 10.sp,
-                                        color = Color.White.copy(alpha = 0.65f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 LiquidGlassCircleButton(
@@ -257,7 +257,7 @@ private fun AuroraAiChatScreen(
                         GlassText(
                             text = storageLabel,
                             fontSize = 10.sp,
-                            color = Color.White.copy(alpha = 0.68f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
                     }
@@ -322,7 +322,7 @@ private fun AuroraAiChatScreen(
                                     GlassText(
                                         "Ask anything, analyze a crash log, or generate Minecraft artwork.",
                                         fontSize = 12.sp,
-                                        color = Color.White.copy(alpha = 0.78f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -363,7 +363,7 @@ private fun AuroraAiChatScreen(
                             GlassText(
                                 text = if (imageMode) "Describe an image to generate..." else "Ask Aerix AI or paste a crash log...",
                                 fontSize = 13.sp,
-                                color = Color.White.copy(alpha = 0.68f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         BasicTextField(
@@ -406,24 +406,16 @@ private fun AiBubble(msg: AuroraAiMsgItem, onCopy: () -> Unit, onOpenDiscord: ()
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (msg.isUser) Arrangement.End else Arrangement.Start
     ) {
-        val bubbleBg = if (msg.isUser) {
-            Brush.linearGradient(
-                listOf(
-                    AuroraState.preset.accentPrimary.copy(alpha = 0.56f),
-                    Color(0xFFFFC178).copy(alpha = 0.42f)
-                )
-            )
+        val bubbleColor = if (msg.isUser) {
+            MaterialTheme.colorScheme.primaryContainer
         } else {
-            Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.12f))
-            )
+            MaterialTheme.colorScheme.surfaceContainerHigh
         }
         Column(
             modifier = Modifier
                 .widthIn(max = 460.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(bubbleBg)
-                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                .background(bubbleColor)
                 .clickable { onCopy() }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -438,10 +430,10 @@ private fun AiBubble(msg: AuroraAiMsgItem, onCopy: () -> Unit, onOpenDiscord: ()
                 GlassText(msg.diagnosisCause, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
             }
             if (!msg.attachmentName.isNullOrBlank()) {
-                GlassText("Attached: ${msg.attachmentName}", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.74f))
+                GlassText("Attached: ${msg.attachmentName}", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (msg.text.isNotBlank()) {
-                GlassText(msg.text, fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.96f))
+                GlassText(msg.text, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurface)
             }
             if (bmp != null) {
                 Image(

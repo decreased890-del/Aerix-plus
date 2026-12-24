@@ -115,7 +115,7 @@ private fun AuroraSkinPickerScreen(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 GlassText("Skin Studio 3D", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                GlassText("Search any Minecraft username & spin the live 3D model", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.78f))
+                GlassText("Search any Minecraft username & spin the live 3D model", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -228,8 +228,8 @@ private fun SkinPresetCard(name: String, selected: Boolean, onClick: () -> Unit)
                 modifier = Modifier
                     .size(50.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    ,
                 contentAlignment = Alignment.Center
             ) {
                 if (headBmp != null) {

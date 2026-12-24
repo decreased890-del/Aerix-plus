@@ -124,7 +124,7 @@ fun AuroraPlaytimeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 14.dp, start = 20.dp, end = 20.dp, bottom = 14.dp),
+            .padding(top = 14.dp, start = 14.dp, end = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -172,7 +172,7 @@ fun AuroraPlaytimeScreen(
                                 GlassText(
                                     text = if (hrs > 0.05f) String.format(Locale.US, "%.1fh", hrs) else "0h",
                                     fontSize = 10.sp,
-                                    color = Color.White.copy(alpha = 0.85f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Box(
@@ -181,7 +181,7 @@ fun AuroraPlaytimeScreen(
                                         .fillMaxHeight(frac * 0.78f)
                                         .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
                                         .background(barBrush)
-                                        .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                                        
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 GlassText(text = day, fontSize = 11.sp, fontWeight = FontWeight.Medium)
@@ -203,14 +203,14 @@ fun AuroraPlaytimeScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 GlassText(text = inst.name, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                GlassText(text = inst.durationLabel, fontSize = 11.sp, color = Color.White.copy(alpha = 0.82f))
+                                GlassText(text = inst.durationLabel, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(8.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.18f))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -231,8 +231,8 @@ fun AuroraPlaytimeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White.copy(alpha = 0.10f))
-                                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    
                                     .clickable { onEditNote(s.id) }
                                     .padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -242,7 +242,7 @@ fun AuroraPlaytimeScreen(
                                     GlassText(
                                         text = s.note.ifBlank { "Tap to add session note" },
                                         fontSize = 10.5.sp,
-                                        color = Color.White.copy(alpha = 0.76f),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )

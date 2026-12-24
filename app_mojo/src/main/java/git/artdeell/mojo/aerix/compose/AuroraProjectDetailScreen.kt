@@ -136,7 +136,7 @@ private fun AuroraProjectDetailScreen(
                                     )
                                 )
                             )
-                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp)),
+                            ,
                         contentAlignment = Alignment.Center
                     ) {
                         if (iconBmp != null) {
@@ -169,7 +169,7 @@ private fun AuroraProjectDetailScreen(
                         GlassText(
                             text = state.subtitle,
                             fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.80f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
                         if (state.downloads.isNotEmpty() || state.followers.isNotEmpty()) {
@@ -218,7 +218,7 @@ private fun AuroraProjectDetailScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(10.dp))
-                    GlassText("Loading details...", fontSize = 12.sp, color = Color.White.copy(alpha = 0.82f))
+                    GlassText("Loading details...", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -229,7 +229,7 @@ private fun AuroraProjectDetailScreen(
                         text = "SCREENSHOTS (${state.screenshots.size}) · TAP FOR FULLSCREEN",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.80f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         letterSpacing = 0.8.sp
                     )
                     Row(
@@ -255,7 +255,7 @@ private fun AuroraProjectDetailScreen(
                         text = "OVERVIEW",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.78f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         letterSpacing = 0.8.sp
                     )
                     val cleanBody = (state.fullBody.ifBlank { state.description })
@@ -266,7 +266,7 @@ private fun AuroraProjectDetailScreen(
                     GlassText(
                         text = cleanBody.ifBlank { "No description provided." },
                         fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.92f)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -345,8 +345,8 @@ private fun ScreenshotThumb(url: String, onClick: () -> Unit) {
             .width(236.dp)
             .height(132.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.14f))
-            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -370,7 +370,7 @@ private fun ChipStrip(label: String, items: List<String>) {
             text = label,
             fontSize = 10.5.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color.White.copy(alpha = 0.74f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 0.8.sp
         )
         Row(
