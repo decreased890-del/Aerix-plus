@@ -106,19 +106,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          NOTES=$(cat <<'NOTES'
-          Debug-signed AERIX launcher builds.
+          SHORT_SHA="$(echo "${GITHUB_SHA}" | cut -c1-7)"
+          TAG="aerix-deck-${SHORT_SHA}"
+          FULL_APK="aerix-plus-deck-${SHORT_SHA}-full-debug.apk"
+          NORT_APK="aerix-plus-deck-${SHORT_SHA}-noruntime-debug.apk"
+          cp app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk "${FULL_APK}"
+          cp app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk "${NORT_APK}"
+          NOTES=$(cat <<NOTES
+          Aerix Plus — **Aerix Deck** Material 3 Expressive build (\`${SHORT_SHA}\`).
 
-          - `app_mojo-full-debug.apk` — full runtime (recommended, includes bundled runtime support)
-          - `app_mojo-noruntime-debug.apk` — smaller build without the bundled runtime
+          - \`${FULL_APK}\` — full runtime (recommended, includes bundled runtime support)
+          - \`${NORT_APK}\` — smaller build without the bundled runtime
 
-          Install on Android 8+ (allow "install unknown apps" for your file manager/browser).
+          Uniquely versioned tag & filenames so Android / browsers never install a cached older APK.
           Signed with the cached Android debug keystore for in-place updates between CI builds.
           NOTES
           )
+          gh release view "${TAG}" >/dev/null 2>&1 || \
+            gh release create "${TAG}" --title "Aerix Plus — Aerix Deck (${SHORT_SHA})" --notes "${NOTES}" --target "${GITHUB_SHA}" --prerelease
+          gh release upload "${TAG}" "${FULL_APK}" "${NORT_APK}" --clobber
           gh release view apk-latest >/dev/null 2>&1 || \
-            gh release create apk-latest --title "AERIX launcher — latest APK" --notes "$NOTES" --prerelease
-          gh release upload apk-latest \
-            app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk \
-            app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk \
-            --clobber
+            gh release create apk-latest --title "Aerix Plus — Latest APK (${SHORT_SHA})" --notes "${NOTES}" --target "${GITHUB_SHA}" --prerelease
+          gh release upload apk-latest "${FULL_APK}" "${NORT_APK}" --clobber
