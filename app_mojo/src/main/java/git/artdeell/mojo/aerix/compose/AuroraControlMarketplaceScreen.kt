@@ -114,20 +114,19 @@ private fun AuroraControlMarketplaceScreen(
                         GlassText(preset.meta, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                         // Translucent visual schematic of touch buttons
+                        val schematicStroke = MaterialTheme.colorScheme.onSurfaceVariant
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(98.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(Color.Black.copy(alpha = 0.28f))
-                                
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val w = size.width
                                 val h = size.height
-                                val c = MaterialTheme.colorScheme.onSurfaceVariant
                                 // D-pad / joystick preview
-                                drawCircle(c, radius = h * 0.20f, center = Offset(w * 0.18f, h * 0.66f), style = Stroke(2f))
+                                drawCircle(schematicStroke, radius = h * 0.20f, center = Offset(w * 0.18f, h * 0.66f), style = Stroke(2f))
                                 // Action buttons on right
                                 val count = if (preset.layoutHint == 0) 4 else if (preset.layoutHint == 1) 2 else 3
                                 for (i in 0 until count) {
@@ -138,7 +137,7 @@ private fun AuroraControlMarketplaceScreen(
                                         radius = h * 0.11f,
                                         center = Offset(bx, by)
                                     )
-                                    drawCircle(c, radius = h * 0.11f, center = Offset(bx, by), style = Stroke(1.8f))
+                                    drawCircle(schematicStroke, radius = h * 0.11f, center = Offset(bx, by), style = Stroke(1.8f))
                                 }
                             }
                         }
