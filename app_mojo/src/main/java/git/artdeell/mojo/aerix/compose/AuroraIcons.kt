@@ -147,10 +147,10 @@ object AuroraIcons {
         strokeIcon("AuroraSparkle") {
             path(fill = SolidColor(Color.White)) {
                 moveTo(12f, 3f)
-                quadraticTo(13.2f, 9.8f, 20f, 11f)
-                quadraticTo(13.2f, 12.2f, 12f, 19f)
-                quadraticTo(10.8f, 12.2f, 4f, 11f)
-                quadraticTo(10.8f, 9.8f, 12f, 3f)
+                quadTo(13.2f, 9.8f, 20f, 11f)
+                quadTo(13.2f, 12.2f, 12f, 19f)
+                quadTo(10.8f, 12.2f, 4f, 11f)
+                quadTo(10.8f, 9.8f, 12f, 3f)
                 close()
             }
         }
