@@ -81,7 +81,16 @@ jobs:
           max-size: 1G
 
       - name: Build full-runtime APK
-        run: gradle :app_mojo:assembleFullDebug
+        run: |
+          set +e
+          gradle :app_mojo:assembleFullDebug 2>&1 | tee /tmp/gradle.log
+          RC=${PIPESTATUS[0]}
+          if [ "$RC" -ne 0 ]; then
+            grep -E "e: file|error:|FAILURE:|What went wrong:|> Could not|> Compilation|> Execution failed|Caused by:|Unresolved|No matching|incompatible|Duplicate class" -A 1 /tmp/gradle.log | head -n 20 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+          exit "$RC"
 
       - name: Build no-runtime APK
         run: gradle :app_mojo:assembleNoruntimeDebug
