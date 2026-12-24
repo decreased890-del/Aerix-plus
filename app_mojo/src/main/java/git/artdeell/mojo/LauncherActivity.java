@@ -327,6 +327,26 @@ public class LauncherActivity extends BaseActivity {
         boolean isComposeNative = isHome
                 || f instanceof LibraryFragment
                 || f instanceof AerixHubFragment
+                || f instanceof SearchModFragment
+                || f instanceof ProjectDetailFragment
+                || f instanceof ProjectVersionsFragment
+                || f instanceof ServersFragment
+                || f instanceof AerixAiFragment
+                || f instanceof AerixAiVoiceFragment
+                || f instanceof AerixAiSettingsFragment
+                || f instanceof VoiceMacrosFragment
+                || f instanceof PlaytimeStatsFragment
+                || f instanceof CrosshairSettingsFragment
+                || f instanceof ModUpdatesFragment
+                || f instanceof StorageCleanerFragment
+                || f instanceof ControlMarketplaceFragment
+                || f instanceof FloatingOverlaySettingsFragment
+                || f instanceof QuickAppsFragment
+                || f instanceof SkinPickerFragment
+                || f instanceof BackgroundPickerFragment
+                || f instanceof InstanceEditorFragment
+                || f instanceof ProfileTypeSelectFragment
+                || f instanceof SelectAuthFragment
                 || (f.getClass() == LauncherPreferenceFragment.class);
         boolean isAuthFullscreen = f instanceof SelectAuthFragment
                 || f instanceof LocalLoginFragment
