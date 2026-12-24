@@ -30,9 +30,13 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.compose.ui.platform.ViewCompositionStrategy;
 import androidx.fragment.app.Fragment;
 
 import org.json.JSONArray;
+
+import git.artdeell.mojo.aerix.compose.AuroraBackgroundPickerBridge;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -114,53 +118,20 @@ public class BackgroundPickerFragment extends Fragment {
 
         mRoot = new LinearLayout(c);
         mRoot.setOrientation(LinearLayout.VERTICAL);
-        mRoot.setBackgroundColor(AerixUi.bgForTheme(c));
-        int pad = AerixUi.dp(c, 16);
-        mRoot.setPadding(pad, AerixUi.dp(c, 10), pad, AerixUi.dp(c, 10));
+        mRoot.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 
-        // Header
-        LinearLayout hdr = AerixUi.header(c, "BACKGROUNDS", v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
-        Button resetBtn = AerixUi.outlineButton(c, "RESET BLACK");
-        resetBtn.setTextSize(10f);
-        resetBtn.setOnClickListener(v -> resetToBlack());
-        hdr.addView(resetBtn);
-        mRoot.addView(hdr);
-
-        // Source Tabs (scrollable so nothing clips on narrow landscape screens)
-        HorizontalScrollView tabScroll = new HorizontalScrollView(c);
-        tabScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout tabs = new LinearLayout(c);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setPadding(0, 0, 0, AerixUi.dp(c, 8));
+        // Hidden compatibility backing views so all existing scraper/sniffer callbacks remain zero-diff
         mTabBtns = new Button[SOURCE_NAMES.length];
         for (int i = 0; i < SOURCE_NAMES.length; i++) {
-            final int idx = i;
-            Button b = AerixUi.outlineButton(c, SOURCE_NAMES[i]);
-            b.setTextSize(9.5f);
-            b.setMinHeight(AerixUi.dp(c, 32));
-            b.setMinimumHeight(AerixUi.dp(c, 32));
-            b.setPadding(AerixUi.dp(c, 11), 0, AerixUi.dp(c, 11), 0);
-            AerixUi.stylePill(c, b, i == 0);
-            b.setOnClickListener(v -> selectTab(idx));
-            mTabBtns[i] = b;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, AerixUi.dp(c, 32));
-            lp.setMarginEnd(AerixUi.dp(c, 6));
-            tabs.addView(b, lp);
+            mTabBtns[i] = new Button(c);
         }
-        tabScroll.addView(tabs);
-        mRoot.addView(tabScroll);
-
         mProgress = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
         mProgress.setIndeterminate(true);
         mProgress.setMax(100);
         mProgress.setVisibility(View.GONE);
-        mRoot.addView(mProgress, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AerixUi.dp(c, 4)));
+        mStatus = new TextView(c);
 
-        mStatus = AerixUi.body(c, "Loading preview cards...", 11.5f, AerixUi.MUTED);
-        mStatus.setPadding(0, AerixUi.dp(c, 4), 0, AerixUi.dp(c, 6));
-        mRoot.addView(mStatus);
-
-        // Grid Scroll Host
+        // Grid Scroll Host (lives inside the Liquid Glass Compose panel)
         mGridScroll = new ScrollView(c);
         mGridHost = new LinearLayout(c);
         mGridHost.setOrientation(LinearLayout.VERTICAL);
@@ -172,8 +143,37 @@ public class BackgroundPickerFragment extends Fragment {
         mBrowserContainer.setVisibility(View.GONE);
         mRoot.addView(mBrowserContainer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        ComposeView cv = new ComposeView(c);
+        cv.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraBackgroundPickerBridge.bind(
+                cv,
+                mRoot,
+                () -> requireActivity().getOnBackPressedDispatcher().onBackPressed(),
+                () -> {
+                    resetToBlack();
+                    AuroraBackgroundPickerBridge.updateStatus("Reset to pure black background.");
+                },
+                idx -> {
+                    selectTab(idx);
+                    syncBgBridge();
+                }
+        );
+
         selectTab(0);
-        return mRoot;
+        syncBgBridge();
+        return cv;
+    }
+
+    private void syncBgBridge() {
+        AuroraBackgroundPickerBridge.updateTab(mActiveTab);
+        if (mStatus != null && mStatus.getText() != null) {
+            AuroraBackgroundPickerBridge.updateStatus(mStatus.getText().toString());
+        }
+        if (mProgress != null) {
+            boolean vis = mProgress.getVisibility() == View.VISIBLE;
+            int pct = mProgress.isIndeterminate() ? -1 : mProgress.getProgress();
+            AuroraBackgroundPickerBridge.updateProgress(vis, pct);
+        }
     }
 
     private LinearLayout buildBrowserContainer(Context c) {
@@ -398,7 +398,7 @@ public class BackgroundPickerFragment extends Fragment {
             if (!isAdded() || mApplySniffedBtn == null) return;
             mApplySniffedBtn.setVisibility(View.VISIBLE);
             if (mActiveTab == SOURCE_NAMES.length - 1) {
-                mStatus.setText("Video detected! Tap 'USE VIDEO' to download full quality & play live.");
+                mStatus.setText("Video detected! Tap 'USE VIDEO' to download full quality & play live."); syncBgBridge();
             }
         });
     }
@@ -416,6 +416,7 @@ public class BackgroundPickerFragment extends Fragment {
             mStatus.setText(TextUtils.isEmpty(mDetectedVideoUrl)
                     ? "Open any wallpaper page — 'USE VIDEO' appears automatically when a video is found."
                     : "Video detected! Tap 'USE VIDEO' to download full quality & play live.");
+            syncBgBridge();
             if (mWebView != null && (mWebView.getUrl() == null || mWebView.getUrl().isEmpty())) {
                 mWebView.loadUrl(SOURCE_URLS[0]);
             }
@@ -429,7 +430,7 @@ public class BackgroundPickerFragment extends Fragment {
 
     private void openInBrowser(String url, String hintMessage) {
         clearDetectedVideo();
-        mStatus.setText(hintMessage);
+        mStatus.setText(hintMessage); syncBgBridge();
         if (mWebView != null) mWebView.loadUrl(url);
         mActiveTab = SOURCE_NAMES.length - 1;
         Context c = getContext();
@@ -446,7 +447,7 @@ public class BackgroundPickerFragment extends Fragment {
         mGridHost.removeAllViews();
         mProgress.setIndeterminate(true);
         mProgress.setVisibility(View.VISIBLE);
-        mStatus.setText("Loading previews from " + SOURCE_NAMES[sourceIdx].toLowerCase(Locale.US) + "...");
+        mStatus.setText("Loading previews from " + SOURCE_NAMES[sourceIdx].toLowerCase(Locale.US) + "..."); syncBgBridge();
 
         mExec.execute(() -> {
             List<BgItem> items = new ArrayList<>();
@@ -468,6 +469,7 @@ public class BackgroundPickerFragment extends Fragment {
                     mStatus.setText(finalErr != null
                             ? SOURCE_NAMES[sourceIdx] + " blocked direct fetch (" + finalErr + "). Use Browser tab."
                             : "No direct cards found on " + SOURCE_NAMES[sourceIdx] + " — open in Browser tab to pick any video.");
+                    syncBgBridge();
                     LinearLayout empty = new LinearLayout(requireContext());
                     empty.setOrientation(LinearLayout.VERTICAL);
                     empty.setPadding(0, AerixUi.dp(requireContext(), 12), 0, 0);
@@ -478,7 +480,7 @@ public class BackgroundPickerFragment extends Fragment {
                     return;
                 }
 
-                mStatus.setText(finalItems.size() + " previews from " + SOURCE_NAMES[sourceIdx] + " · Tap any card to download & apply live");
+                mStatus.setText(finalItems.size() + " previews from " + SOURCE_NAMES[sourceIdx] + " · Tap any card to download & apply live"); syncBgBridge();
                 renderGrid(finalItems, url);
             });
         });
@@ -532,7 +534,7 @@ public class BackgroundPickerFragment extends Fragment {
         }
         mProgress.setIndeterminate(true);
         mProgress.setVisibility(View.VISIBLE);
-        mStatus.setText("Extracting full-resolution " + (item.isVideo ? "video" : "image") + " for " + item.title + "...");
+        mStatus.setText("Extracting full-resolution " + (item.isVideo ? "video" : "image") + " for " + item.title + "..."); syncBgBridge();
 
         mExec.execute(() -> {
             String videoUrl = null;
@@ -619,7 +621,7 @@ public class BackgroundPickerFragment extends Fragment {
     private void downloadAndApply(String url, String title, @Nullable String referer, boolean expectVideo) {
         mProgress.setVisibility(View.VISIBLE);
         mProgress.setIndeterminate(true);
-        mStatus.setText("Downloading full quality: " + title + "...");
+        mStatus.setText("Downloading full quality: " + title + "..."); syncBgBridge();
 
         mExec.execute(() -> {
             HttpURLConnection conn = null;
@@ -674,7 +676,7 @@ public class BackgroundPickerFragment extends Fragment {
                             Tools.runOnUiThread(() -> {
                                 if (isAdded()) {
                                     mProgress.setProgress(pct);
-                                    mStatus.setText("Downloading full quality... " + pct + "% (" + mb + ")");
+                                    mStatus.setText("Downloading full quality... " + pct + "% (" + mb + ")"); syncBgBridge();
                                 }
                             });
                         }
@@ -716,11 +718,11 @@ public class BackgroundPickerFragment extends Fragment {
                 Tools.runOnUiThread(() -> {
                     if (mDestroyed || !isAdded()) return;
                     mProgress.setVisibility(View.GONE);
-                    mStatus.setText("Applied live! Full-quality " + (savedIsVideo ? "looping video" : "image") + " active.");
+                    mStatus.setText("Applied live! Full-quality " + (savedIsVideo ? "looping video" : "image") + " active."); syncBgBridge();
                     if (getActivity() instanceof LauncherActivity) {
                         ((LauncherActivity) getActivity()).applyCustomBackgroundNow();
                     }
-                    mRoot.setBackgroundColor(AerixUi.bgForTheme(requireContext()));
+                    mRoot.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                     Toast.makeText(requireContext(),
                             savedIsVideo ? "Live video background playing!" : "Image background applied!",
                             Toast.LENGTH_SHORT).show();
@@ -731,7 +733,7 @@ public class BackgroundPickerFragment extends Fragment {
                 Tools.runOnUiThread(() -> {
                     if (mDestroyed || !isAdded()) return;
                     mProgress.setVisibility(View.GONE);
-                    mStatus.setText("Download failed: " + e.getMessage());
+                    mStatus.setText("Download failed: " + e.getMessage()); syncBgBridge();
                     Toast.makeText(requireContext(), "Download failed — try Browser tab", Toast.LENGTH_SHORT).show();
                 });
             } finally {
@@ -748,8 +750,8 @@ public class BackgroundPickerFragment extends Fragment {
         if (getActivity() instanceof LauncherActivity) {
             ((LauncherActivity) getActivity()).applyCustomBackgroundNow();
         }
-        mRoot.setBackgroundColor(0xFF000000);
-        mStatus.setText("Reset to pure black background.");
+        mRoot.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        mStatus.setText("Reset to pure black background."); syncBgBridge();
         Toast.makeText(requireContext(), "Reset to pure black", Toast.LENGTH_SHORT).show();
     }
 

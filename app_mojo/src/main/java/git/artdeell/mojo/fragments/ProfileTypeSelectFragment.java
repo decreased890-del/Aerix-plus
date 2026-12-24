@@ -1,57 +1,72 @@
 package git.artdeell.mojo.fragments;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.compose.ui.platform.ViewCompositionStrategy;
 import androidx.fragment.app.Fragment;
-
-import git.artdeell.mojo.R;
-import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.Instances;
 
 import java.io.IOException;
 
+import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.aerix.compose.AuroraProfileTypeBridge;
+import git.artdeell.mojo.instances.Instance;
+import git.artdeell.mojo.instances.Instances;
+
+/**
+ * Aurora Console Liquid Glass New Instance / Loader picker powered by Jetpack Compose + Material 3.
+ */
 public class ProfileTypeSelectFragment extends Fragment {
     public static final String TAG = "ProfileTypeSelectFragment";
-    public ProfileTypeSelectFragment() {
-        super(R.layout.fragment_profile_type);
-    }
 
+    @Nullable
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        view.findViewById(R.id.vanilla_profile).setOnClickListener(v -> {
-            try {
-                Instance instance = Instances.createDefaultInstance();
-                Instances.setSelectedInstance(instance);
-                Tools.swapFragment(requireActivity(), InstanceEditorFragment.class,
-                        InstanceEditorFragment.TAG, new Bundle(1));
-            }catch (IOException e) {
-                Tools.showError(view.getContext(), e);
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        ComposeView cv = new ComposeView(requireContext());
+        cv.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraProfileTypeBridge.bind(cv, key -> {
+            switch (key) {
+                case "vanilla":
+                    try {
+                        Instance instance = Instances.createDefaultInstance();
+                        Instances.setSelectedInstance(instance);
+                        Tools.swapFragment(requireActivity(), InstanceEditorFragment.class,
+                                InstanceEditorFragment.TAG, new Bundle(1));
+                    } catch (IOException e) {
+                        Tools.showError(requireContext(), e);
+                    }
+                    break;
+                case "optifine":
+                    Tools.swapFragment(requireActivity(), OptiFineInstallFragment.class, OptiFineInstallFragment.TAG, null);
+                    break;
+                case "fabric":
+                    Tools.swapFragment(requireActivity(), FabricInstallFragment.class, FabricInstallFragment.TAG, null);
+                    break;
+                case "forge":
+                    Tools.swapFragment(requireActivity(), ForgeInstallFragment.class, ForgeInstallFragment.TAG, null);
+                    break;
+                case "modpack":
+                    Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null);
+                    break;
+                case "quilt":
+                    Tools.swapFragment(requireActivity(), QuiltInstallFragment.class, QuiltInstallFragment.TAG, null);
+                    break;
+                case "bta":
+                    Tools.swapFragment(requireActivity(), BTAInstallFragment.class, BTAInstallFragment.TAG, null);
+                    break;
+                case "neoforge":
+                    Tools.swapFragment(requireActivity(), NeoforgeInstallFragment.class, NeoforgeInstallFragment.TAG, null);
+                    break;
+                case "legacy_fabric":
+                    Tools.swapFragment(requireActivity(), LegacyFabricInstallFragment.class, LegacyFabricInstallFragment.TAG, null);
+                    break;
             }
-        });
-
-        // NOTE: Special care needed! If you wll decide to add these to the back stack, please read
-        // the comment in FabricInstallFragment.onDownloadFinished() and amend the code
-        // in FabricInstallFragment.onDownloadFinished() and ModVersionListFragment.onDownloadFinished()
-        view.findViewById(R.id.optifine_profile).setOnClickListener(v -> Tools.swapFragment(requireActivity(), OptiFineInstallFragment.class,
-                OptiFineInstallFragment.TAG, null));
-        view.findViewById(R.id.modded_profile_fabric).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), FabricInstallFragment.class, FabricInstallFragment.TAG, null));
-        view.findViewById(R.id.modded_profile_forge).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), ForgeInstallFragment.class, ForgeInstallFragment.TAG, null));
-        view.findViewById(R.id.modded_profile_modpack).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
-        view.findViewById(R.id.modded_profile_quilt).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), QuiltInstallFragment.class, QuiltInstallFragment.TAG, null));
-        view.findViewById(R.id.modded_profile_bta).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), BTAInstallFragment.class, BTAInstallFragment.TAG, null));
-        view.findViewById(R.id.modded_profile_neoforge).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), NeoforgeInstallFragment.class, NeoforgeInstallFragment.TAG, null));
-        view.findViewById(R.id.modded_profile_legacy_fabric).setOnClickListener((v) ->
-                Tools.swapFragment(requireActivity(), LegacyFabricInstallFragment.class, LegacyFabricInstallFragment.TAG, null));
+        }, () -> requireActivity().onBackPressed());
+        return cv;
     }
 }

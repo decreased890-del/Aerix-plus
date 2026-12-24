@@ -20,6 +20,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.compose.ui.platform.ViewCompositionStrategy;
 import androidx.fragment.app.Fragment;
 
 import org.json.JSONArray;
@@ -41,6 +43,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.aerix.compose.AuroraProjectVersionsBridge;
+import git.artdeell.mojo.aerix.compose.AuroraVersionRow;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 
@@ -82,79 +86,29 @@ public class ProjectVersionsFragment extends Fragment {
         mTitle = a.getString(ProjectDetailFragment.ARG_TITLE, "Project");
         mContentType = a.getString(ProjectDetailFragment.ARG_CONTENT_TYPE, "mod");
 
-        LinearLayout root = new LinearLayout(c);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(AerixUi.bgForTheme(c));
-        int pad = AerixUi.dp(c, 18);
-        root.setPadding(pad, AerixUi.dp(c, 12), pad, pad);
+        AuroraProjectVersionsBridge.update(mTitle + " • Versions", true, "", new ArrayList<>());
 
-        // Header with Back button on TOP-RIGHT
-        LinearLayout hdr = new LinearLayout(c);
-        hdr.setOrientation(LinearLayout.HORIZONTAL);
-        hdr.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = AerixUi.title(c, mTitle + " • VERSIONS", 17f);
-        title.setLetterSpacing(0.10f);
-        hdr.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        ImageButton back = AerixUi.iconButton(c, R.drawable.ic_aerix_back);
-        back.setBackground(AerixUi.roundRect(AerixUi.CARD_BG, AerixUi.BORDER, AerixUi.dp(c, 10), 1));
-        int bp = AerixUi.dp(c, 9);
-        back.setPadding(bp, bp, bp, bp);
-        back.setOnClickListener(v -> requireActivity().onBackPressed());
-        hdr.addView(back, new LinearLayout.LayoutParams(AerixUi.dp(c, 40), AerixUi.dp(c, 40)));
-        root.addView(hdr);
-
-        // Sort / channel filter pills
-        LinearLayout pills = new LinearLayout(c);
-        pills.setOrientation(LinearLayout.HORIZONTAL);
-        pills.setPadding(0, AerixUi.dp(c, 10), 0, AerixUi.dp(c, 8));
-        mBtnAll = makePill(c, "ALL", "all");
-        mBtnRel = makePill(c, "RELEASE", "release");
-        mBtnBeta = makePill(c, "BETA", "beta");
-        mBtnAlpha = makePill(c, "ALPHA", "alpha");
-        pills.addView(mBtnAll);
-        pills.addView(AerixUi.spaceH(c, 8));
-        pills.addView(mBtnRel);
-        pills.addView(AerixUi.spaceH(c, 8));
-        pills.addView(mBtnBeta);
-        pills.addView(AerixUi.spaceH(c, 8));
-        pills.addView(mBtnAlpha);
-        root.addView(pills);
-        stylePills(c);
-
-        mProgress = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
-        mProgress.setIndeterminate(true);
-        root.addView(mProgress, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AerixUi.dp(c, 3)));
-
-        ScrollView sv = new ScrollView(c);
-        mListView = new LinearLayout(c);
-        mListView.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(mListView);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        slp.topMargin = AerixUi.dp(c, 8);
-        root.addView(sv, slp);
+        ComposeView cv = new ComposeView(c);
+        cv.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraProjectVersionsBridge.bind(
+                cv,
+                () -> requireActivity().onBackPressed(),
+                filterType -> {
+                    mFilterType = filterType;
+                    renderVersions();
+                },
+                versionId -> {
+                    for (VersionEntry v : mAllVersions) {
+                        if (versionId.equals(v.id)) {
+                            openInstallTargetDialog(v);
+                            break;
+                        }
+                    }
+                }
+        );
 
         fetchVersions();
-        return root;
-    }
-
-    private Button makePill(Context c, String label, String type) {
-        Button b = AerixUi.outlineButton(c, label);
-        b.setMinHeight(AerixUi.dp(c, 34));
-        b.setMinimumHeight(AerixUi.dp(c, 34));
-        b.setOnClickListener(v -> {
-            mFilterType = type;
-            stylePills(c);
-            renderVersions();
-        });
-        return b;
-    }
-
-    private void stylePills(Context c) {
-        AerixUi.stylePill(c, mBtnAll, "all".equals(mFilterType));
-        AerixUi.stylePill(c, mBtnRel, "release".equals(mFilterType));
-        AerixUi.stylePill(c, mBtnBeta, "beta".equals(mFilterType));
-        AerixUi.stylePill(c, mBtnAlpha, "alpha".equals(mFilterType));
+        return cv;
     }
 
     private void fetchVersions() {
@@ -204,54 +158,30 @@ public class ProjectVersionsFragment extends Fragment {
                 }
                 if (!isAdded()) return;
                 requireActivity().runOnUiThread(() -> {
-                    mProgress.setVisibility(View.GONE);
                     mAllVersions.clear();
                     mAllVersions.addAll(list);
                     renderVersions();
                 });
             } catch (Exception e) {
-                if (isAdded()) requireActivity().runOnUiThread(() -> {
-                    mProgress.setVisibility(View.GONE);
-                    mListView.addView(AerixUi.body(requireContext(), "Failed to load versions: " + e.getMessage(), 12.5f, AerixUi.DANGER));
-                });
+                if (isAdded()) requireActivity().runOnUiThread(() ->
+                        AuroraProjectVersionsBridge.update(mTitle + " • Versions", false,
+                                "Failed to load versions: " + e.getMessage(), new ArrayList<>()));
             }
         });
     }
 
     private void renderVersions() {
-        Context c = getContext();
-        if (c == null || mListView == null) return;
-        mListView.removeAllViews();
-        int shown = 0;
+        List<AuroraVersionRow> rows = new ArrayList<>();
         for (VersionEntry v : mAllVersions) {
             if (!"all".equals(mFilterType) && !mFilterType.equals(v.versionType)) continue;
-            shown++;
-            LinearLayout row = AerixUi.card(c, 12);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = AerixUi.dp(c, 7);
-
-            LinearLayout info = new LinearLayout(c);
-            info.setOrientation(LinearLayout.VERTICAL);
-            info.addView(AerixUi.title(c, v.versionNumber, 13.5f));
-            info.addView(AerixUi.body(c, v.gameVersions + "  •  " + v.loaders + "  •  " + v.datePublished, 11f, AerixUi.MUTED));
-            row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            int badgeColor = "release".equals(v.versionType) ? AerixUi.OK
-                    : ("beta".equals(v.versionType) ? 0xFFF2C14E : AerixUi.DANGER);
-            row.addView(AerixUi.badge(c, v.versionType.toUpperCase(Locale.US), badgeColor, AerixUi.CARD_ALT));
-            row.addView(AerixUi.spaceH(c, 8));
-            TextView arrow = AerixUi.title(c, "›", 18f);
-            arrow.setTextColor(AerixUi.MUTED);
-            row.addView(arrow);
-
-            row.setOnClickListener(view -> openInstallTargetDialog(v));
-            mListView.addView(row, rlp);
+            rows.add(new AuroraVersionRow(
+                    v.id,
+                    v.versionNumber,
+                    v.gameVersions + "  •  " + v.loaders + "  •  " + v.datePublished,
+                    v.versionType
+            ));
         }
-        if (shown == 0) {
-            mListView.addView(AerixUi.body(c, "No versions match this filter.", 12.5f, AerixUi.MUTED));
-        }
+        AuroraProjectVersionsBridge.update(mTitle + " • Versions", false, "", rows);
     }
 
     private void openInstallTargetDialog(VersionEntry version) {

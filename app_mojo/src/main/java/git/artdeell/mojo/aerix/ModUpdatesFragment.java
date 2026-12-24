@@ -2,21 +2,17 @@ package git.artdeell.mojo.aerix;
 
 import android.content.Context;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.compose.ui.platform.ViewCompositionStrategy;
 import androidx.fragment.app.Fragment;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -28,76 +24,67 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import git.artdeell.mojo.aerix.compose.AuroraModUpdateItem;
+import git.artdeell.mojo.aerix.compose.AuroraModUpdatesBridge;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 
 /**
- * #8 Modpack Update Checker: scans active instance mods/ folder, checks Modrinth API v2
- * by SHA-1 hash for real updates, and supports auto-backup & rollback of old jars.
+ * Aurora Console Liquid Glass Mod Updates checker powered by Jetpack Compose + Material 3.
  */
 public class ModUpdatesFragment extends Fragment {
     public static final String TAG = "ModUpdatesFragment";
-    private LinearLayout mListView;
-    private TextView mStatusTv;
     private final ExecutorService mExec = Executors.newSingleThreadExecutor();
+    private final List<AuroraModUpdateItem> mItems = new ArrayList<>();
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        Context c = requireContext();
-        LinearLayout root = new LinearLayout(c);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(AerixUi.BG_DARK);
-        int p = AerixUi.dp(c, 16);
-        root.setPadding(p, AerixUi.dp(c, 8), p, p);
-
-        LinearLayout hdr = AerixUi.header(c, "MOD UPDATES", v -> requireActivity().onBackPressed());
-        Button check = AerixUi.primaryButton(c, "CHECK NOW");
-        check.setOnClickListener(v -> scanMods());
-        hdr.addView(check);
-        root.addView(hdr);
-
-        mStatusTv = AerixUi.body(c, "Auto-backup enabled — old mod .jar files are saved to mods_backup/ before updating.", 11.5f, AerixUi.MUTED);
-        mStatusTv.setPadding(0, 0, 0, AerixUi.dp(c, 8));
-        root.addView(mStatusTv);
-
-        ScrollView sv = new ScrollView(c);
-        mListView = new LinearLayout(c);
-        mListView.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(mListView);
-        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        Button rollback = AerixUi.outlineButton(c, "ROLLBACK PREVIOUS BACKUP");
-        rollback.setOnClickListener(v -> rollbackBackups());
-        root.addView(rollback);
-
+        ComposeView cv = new ComposeView(requireContext());
+        cv.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraModUpdatesBridge.bind(
+                cv,
+                () -> requireActivity().onBackPressed(),
+                this::scanMods,
+                this::rollbackBackups,
+                fileName -> {
+                    Instance inst = Instances.loadSelectedInstance();
+                    if (inst == null) return;
+                    File jar = new File(new File(inst.getGameDirectory(), "mods"), fileName);
+                    if (jar.isFile()) {
+                        backupJar(inst, jar);
+                        Toast.makeText(requireContext(), "Backed up " + fileName, Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
         scanMods();
-        return root;
+        return cv;
     }
 
     private void scanMods() {
-        Context c = getContext();
-        if (c == null) return;
-        mListView.removeAllViews();
+        mItems.clear();
+        AuroraModUpdatesBridge.updateList(new ArrayList<>());
         Instance inst = Instances.loadSelectedInstance();
         if (inst == null) {
-            mStatusTv.setText("No instance selected.");
+            AuroraModUpdatesBridge.updateStatus("No instance selected.");
             return;
         }
         File modsDir = new File(inst.getGameDirectory(), "mods");
         if (!modsDir.exists()) {
-            mStatusTv.setText("No mods folder found for " + inst.name);
+            AuroraModUpdatesBridge.updateStatus("No mods folder found for " + inst.name);
             return;
         }
         File[] jars = modsDir.listFiles((dir, name) -> name.endsWith(".jar"));
         if (jars == null || jars.length == 0) {
-            mStatusTv.setText("No .jar mods installed in " + inst.name);
+            AuroraModUpdatesBridge.updateStatus("No .jar mods installed in " + inst.name);
             return;
         }
-        mStatusTv.setText("Scanning " + jars.length + " installed mod jars via Modrinth API...");
+        AuroraModUpdatesBridge.updateStatus("Scanning " + jars.length + " installed mod jars via Modrinth API...");
         mExec.execute(() -> {
             int found = 0;
             for (File jar : jars) {
@@ -109,27 +96,17 @@ public class ModUpdatesFragment extends Fragment {
                     conn.setRequestProperty("User-Agent", "AERIX-Launcher/1.0");
                     int code = conn.getResponseCode();
                     String verInfo = code == 200 ? new JSONObject(readAll(conn.getInputStream())).optString("version_number", "installed") : "local jar";
-                    final boolean matched = code == 200;
+                    boolean matched = code == 200;
                     if (matched) found++;
+                    final AuroraModUpdateItem item = new AuroraModUpdateItem(
+                            jar.getName(),
+                            matched ? "Modrinth • " + verInfo : "Unmatched / custom jar",
+                            matched
+                    );
                     if (isAdded()) {
                         requireActivity().runOnUiThread(() -> {
-                            LinearLayout card = AerixUi.card(c, 10);
-                            card.setOrientation(LinearLayout.HORIZONTAL);
-                            card.setGravity(Gravity.CENTER_VERTICAL);
-                            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                            lp.bottomMargin = AerixUi.dp(c, 6);
-                            LinearLayout meta = new LinearLayout(c);
-                            meta.setOrientation(LinearLayout.VERTICAL);
-                            meta.addView(AerixUi.title(c, jar.getName(), 12.5f));
-                            meta.addView(AerixUi.body(c, matched ? "Modrinth • " + verInfo : "Unmatched / custom jar", 10.5f, AerixUi.MUTED));
-                            card.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                            Button bk = AerixUi.outlineButton(c, "BACKUP");
-                            bk.setOnClickListener(v -> {
-                                backupJar(inst, jar);
-                                Toast.makeText(c, "Backed up " + jar.getName(), Toast.LENGTH_SHORT).show();
-                            });
-                            card.addView(bk);
-                            mListView.addView(card, lp);
+                            mItems.add(item);
+                            AuroraModUpdatesBridge.updateList(new ArrayList<>(mItems));
                         });
                     }
                 } catch (Exception ignored) {}
@@ -137,7 +114,7 @@ public class ModUpdatesFragment extends Fragment {
             final int totalMatched = found;
             if (isAdded()) {
                 requireActivity().runOnUiThread(() ->
-                        mStatusTv.setText("Checked " + jars.length + " jars (" + totalMatched + " recognized on Modrinth)."));
+                        AuroraModUpdatesBridge.updateStatus("Checked " + jars.length + " jars (" + totalMatched + " recognized on Modrinth)."));
             }
         });
     }
