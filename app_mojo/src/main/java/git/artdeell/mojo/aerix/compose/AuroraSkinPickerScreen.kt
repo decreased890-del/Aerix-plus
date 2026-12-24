@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.view.View
@@ -105,7 +107,7 @@ private fun AuroraSkinPickerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 18.dp, end = 18.dp, top = 72.dp, bottom = 14.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -227,7 +229,7 @@ private fun SkinPresetCard(name: String, selected: Boolean, onClick: () -> Unit)
                     .size(50.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, Color.White.copy(alpha = 0.48f), RoundedCornerShape(12.dp)),
+                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 if (headBmp != null) {

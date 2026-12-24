@@ -99,7 +99,7 @@ fun AuroraCrosshairScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 68.dp, start = 20.dp, end = 20.dp, bottom = 14.dp),
+            .padding(top = 14.dp, start = 20.dp, end = 20.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(

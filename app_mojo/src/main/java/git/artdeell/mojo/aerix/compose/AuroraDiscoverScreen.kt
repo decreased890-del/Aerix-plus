@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -151,35 +154,42 @@ fun AuroraDiscoverScreen(
     var query by remember { mutableStateOf("") }
     var showFilterModal by remember { mutableStateOf(false) }
 
+    val cs = MaterialTheme.colorScheme
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 68.dp, start = 20.dp, end = 20.dp, bottom = 10.dp)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Row 1: Search bar + Coral Filter pill + Segmented glass category tabs + Import
+            // Aerix Deck header: Discover + Search + Search Go + Filter + Import
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Text(
+                    text = "Discover",
+                    color = cs.onSurface,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 LiquidGlassSearchBar(
                     query = query,
-                    placeholder = "Search ${DISCOVER_TABS.firstOrNull { it.first == contentType }?.second?.lowercase() ?: "mods"}...",
+                    placeholder = "Search ${DISCOVER_TABS.firstOrNull { it.first == contentType }?.second?.lowercase() ?: "mods"}, packs, shaders…",
                     onQueryChange = { query = it },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).height(42.dp)
                 )
                 CoralGlassButton(
                     text = "Go",
                     height = 42.dp,
-                    horizontalPadding = 16.dp,
-                    fontSize = 12.5.sp,
+                    horizontalPadding = 14.dp,
+                    fontSize = 13.sp,
                     onClick = { onSearchSubmit(query, filterState) }
                 )
                 LiquidGlassPill(
                     text = "Filter",
                     icon = AuroraIcons.Layers,
-                    accentTint = AuroraState.preset.accentPrimary,
                     active = filterState.loader.isNotEmpty() || filterState.mcVersion.isNotEmpty() || filterState.category.isNotEmpty(),
                     onClick = { showFilterModal = true }
                 )
@@ -190,47 +200,36 @@ fun AuroraDiscoverScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Segmented glass category bar
+            // Horizontal category pill chips matching aerix-deck-discover-dark.png
             Row(
                 modifier = Modifier
-                    .liquidGlass(
-                        shape = CircleShape,
-                        opacity = (AuroraState.glassOpacity * 0.85f).coerceIn(0.14f, 0.36f)
-                    )
-                    .horizontalScroll(rememberScrollState())
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 DISCOVER_TABS.forEach { (id, label) ->
                     val selected = contentType == id
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (selected) Color.White.copy(alpha = 0.34f) else Color.Transparent, CircleShape)
-                            .then(
-                                if (selected) Modifier.border(1.dp, Color.White.copy(alpha = 0.88f), CircleShape)
-                                else Modifier
-                            )
+                            .background(if (selected) cs.primary else cs.surfaceContainerHigh)
                             .clickable { onCategoryChange(id, query) }
                             .padding(horizontal = 16.dp, vertical = 7.dp)
                     ) {
-                        GlassText(
+                        Text(
                             text = label,
+                            color = if (selected) cs.onPrimary else cs.onSurfaceVariant,
                             fontSize = 12.5.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) Color.White else Color.White.copy(alpha = 0.82f)
+                            maxLines = 1
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
             if (loading && items.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp)
+                    CircularProgressIndicator(color = cs.primary, strokeWidth = 3.dp)
                 }
             } else if (errorMsg.isNotEmpty() && items.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -248,10 +247,10 @@ fun AuroraDiscoverScreen(
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+                    columns = GridCells.Fixed(3),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp),
+                    contentPadding = PaddingValues(bottom = 14.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(items, key = { "${it.apiSource}_${it.id}" }) { item ->
@@ -277,7 +276,7 @@ fun AuroraDiscoverScreen(
             }
         }
 
-        // Crystal-clear Liquid Glass Filter Modal (matching aurora-glass-filter-modal.png)
+        // Clean Material 3 Filter Modal
         if (showFilterModal) {
             AuroraFilterModal(
                 initial = filterState,
@@ -318,7 +317,7 @@ private fun AuroraDiscoverCard(
                     .size(56.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color.White.copy(alpha = 0.16f))
-                    .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(16.dp)),
+                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 if (iconBmp != null) {
@@ -332,7 +331,7 @@ private fun AuroraDiscoverCard(
                     Icon(
                         imageVector = AuroraIcons.Layers,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.85f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -361,7 +360,7 @@ private fun AuroraDiscoverCard(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(srcColor.copy(alpha = 0.34f))
-                            .border(0.7.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), CircleShape)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         GlassText(text = srcLabel, fontSize = 9.5.sp, fontWeight = FontWeight.Medium)
@@ -370,7 +369,7 @@ private fun AuroraDiscoverCard(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.20f))
-                            .border(0.7.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), CircleShape)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         GlassText(

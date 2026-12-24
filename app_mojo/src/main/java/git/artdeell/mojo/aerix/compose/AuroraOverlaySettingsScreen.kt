@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -94,7 +96,7 @@ object AuroraOverlaySettingsBridge {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 18.dp, end = 18.dp, top = 72.dp, bottom = 12.dp),
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -154,10 +156,14 @@ object AuroraOverlaySettingsBridge {
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(AuroraState.preset.skyTop, AuroraState.preset.skyHorizon, AuroraState.preset.waterDeep)
+                                        listOf(
+                                            MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                            MaterialTheme.colorScheme.surfaceContainerLow
+                                        )
                                     )
                                 )
-                                .border(1.dp, Color.White.copy(alpha = 0.50f), RoundedCornerShape(18.dp))
+                                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
                                 .padding(10.dp)
                         ) {
                             // Floating mini-window preview
@@ -168,7 +174,7 @@ object AuroraOverlaySettingsBridge {
                                     .height((68 + sizePct * 0.6f).dp)
                                     .clip(RoundedCornerShape(cornerDp.dp))
                                     .background(Color.Black.copy(alpha = (opacityPct / 100f).coerceIn(0.4f, 0.96f) * 0.72f))
-                                    .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(cornerDp.dp))
+                                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(cornerDp.dp))
                                     .padding(10.dp)
                             ) {
                                 Column {
@@ -217,7 +223,7 @@ private fun DockDot(letter: String) {
             .size(22.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(Color.White.copy(alpha = 0.22f))
-            .border(0.8.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(6.dp)),
+            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(6.dp)),
         contentAlignment = Alignment.Center
     ) {
         GlassText(letter, fontSize = 10.sp, fontWeight = FontWeight.Bold)

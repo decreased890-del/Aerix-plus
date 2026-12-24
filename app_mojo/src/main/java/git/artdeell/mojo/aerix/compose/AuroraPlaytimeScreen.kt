@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -122,7 +124,7 @@ fun AuroraPlaytimeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 68.dp, start = 20.dp, end = 20.dp, bottom = 14.dp),
+            .padding(top = 14.dp, start = 20.dp, end = 20.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -179,7 +181,7 @@ fun AuroraPlaytimeScreen(
                                         .fillMaxHeight(frac * 0.78f)
                                         .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
                                         .background(barBrush)
-                                        .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                                        .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 GlassText(text = day, fontSize = 11.sp, fontWeight = FontWeight.Medium)
@@ -230,7 +232,7 @@ fun AuroraPlaytimeScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(Color.White.copy(alpha = 0.10f))
-                                    .border(0.7.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                    .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
                                     .clickable { onEditNote(s.id) }
                                     .padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically

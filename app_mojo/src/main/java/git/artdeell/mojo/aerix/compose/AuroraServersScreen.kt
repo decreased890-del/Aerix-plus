@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -119,7 +121,7 @@ fun AuroraServersScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 68.dp, start = 20.dp, end = 20.dp, bottom = 14.dp)
+                .padding(top = 14.dp, start = 20.dp, end = 20.dp, bottom = 14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -228,7 +230,7 @@ fun AuroraServersScreen(
                                         modifier = Modifier
                                             .clip(CircleShape)
                                             .background(pingColor.copy(alpha = 0.42f))
-                                            .border(0.7.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+                                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), CircleShape)
                                             .padding(horizontal = 9.dp, vertical = 4.dp)
                                     ) {
                                         GlassText(
@@ -262,7 +264,7 @@ fun AuroraServersScreen(
                                                 .size(64.dp)
                                                 .clip(RoundedCornerShape(18.dp))
                                                 .background(Color.White.copy(alpha = 0.16f))
-                                                .border(1.2.dp, Color.White.copy(alpha = 0.78f), RoundedCornerShape(18.dp)),
+                                                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp)),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (selected.favicon != null) {
@@ -445,8 +447,8 @@ private fun GlassInputBox(value: String, placeholder: String, onValueChange: (St
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-            cursorBrush = SolidColor(Color.White),
+            textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             modifier = Modifier.fillMaxWidth()
         )
     }

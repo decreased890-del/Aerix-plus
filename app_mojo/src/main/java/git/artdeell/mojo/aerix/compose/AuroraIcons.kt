@@ -341,4 +341,123 @@ object AuroraIcons {
             }
         }
     }
+
+    val Person: ImageVector get() = User
+
+    val Home: ImageVector by lazy {
+        strokeIcon("AuroraHome") {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(3.5f, 10.5f)
+                lineTo(12f, 3.5f)
+                lineTo(20.5f, 10.5f)
+                moveTo(5.5f, 9.5f)
+                lineTo(5.5f, 19.5f)
+                lineTo(18.5f, 19.5f)
+                lineTo(18.5f, 9.5f)
+                moveTo(10f, 19.5f)
+                lineTo(10f, 14f)
+                lineTo(14f, 14f)
+                lineTo(14f, 19.5f)
+            }
+        }
+    }
+
+    val Download: ImageVector by lazy {
+        strokeIcon("AuroraDownload") {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(12f, 4f)
+                lineTo(12f, 15f)
+                moveTo(7.5f, 10.5f)
+                lineTo(12f, 15.5f)
+                lineTo(16.5f, 10.5f)
+                moveTo(5f, 19.5f)
+                lineTo(19f, 19.5f)
+            }
+        }
+    }
+
+    val Globe: ImageVector by lazy {
+        strokeIcon("AuroraGlobe") {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.8f,
+                strokeLineCap = StrokeCap.Round
+            ) {
+                moveTo(12f, 3.5f)
+                arcTo(8.5f, 8.5f, 0f, false, true, 12f, 20.5f)
+                arcTo(8.5f, 8.5f, 0f, false, true, 12f, 3.5f)
+                close()
+                moveTo(3.5f, 12f)
+                lineTo(20.5f, 12f)
+                moveTo(12f, 3.5f)
+                quadTo(7.5f, 12f, 12f, 20.5f)
+                moveTo(12f, 3.5f)
+                quadTo(16.5f, 12f, 12f, 20.5f)
+            }
+        }
+    }
+
+    val ChevronRight: ImageVector by lazy {
+        strokeIcon("AuroraChevronRight") {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(9.5f, 6f)
+                lineTo(15.5f, 12f)
+                lineTo(9.5f, 18f)
+            }
+        }
+    }
+
+    val Folder: ImageVector by lazy {
+        strokeIcon("AuroraFolder") {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(3.5f, 7f)
+                lineTo(9f, 7f)
+                lineTo(11f, 9f)
+                lineTo(20.5f, 9f)
+                lineTo(20.5f, 18.5f)
+                lineTo(3.5f, 18.5f)
+                close()
+            }
+        }
+    }
+
+    val Palette: ImageVector by lazy {
+        strokeIcon("AuroraPalette") {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.8f,
+                strokeLineCap = StrokeCap.Round
+            ) {
+                moveTo(12f, 3.5f)
+                arcTo(8.5f, 8.5f, 0f, false, true, 20.5f, 12f)
+                arcTo(3f, 3f, 0f, false, true, 17.5f, 15f)
+                lineTo(15f, 15f)
+                arcTo(2f, 2f, 0f, false, false, 13f, 17f)
+                lineTo(13f, 18.5f)
+                arcTo(2f, 2f, 0f, false, true, 11f, 20.5f)
+                arcTo(8.5f, 8.5f, 0f, false, true, 12f, 3.5f)
+                close()
+            }
+        }
+    }
 }

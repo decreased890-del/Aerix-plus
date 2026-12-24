@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -143,7 +145,7 @@ private fun AuroraInstanceEditorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 18.dp, end = 18.dp, top = 72.dp, bottom = 14.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -175,7 +177,7 @@ private fun AuroraInstanceEditorScreen(
                             .size(72.dp)
                             .clip(RoundedCornerShape(18.dp))
                             .background(Color.White.copy(alpha = 0.16f))
-                            .border(1.2.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
                             .clickable(onClick = onPickIcon),
                         contentAlignment = Alignment.Center
                     ) {
@@ -194,8 +196,8 @@ private fun AuroraInstanceEditorScreen(
                                 value = name,
                                 onValueChange = { name = it },
                                 singleLine = true,
-                                textStyle = TextStyle(color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                                cursorBrush = SolidColor(Color.White),
+                                textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -228,8 +230,8 @@ private fun AuroraInstanceEditorScreen(
                             value = jvmArgs,
                             onValueChange = { jvmArgs = it },
                             singleLine = true,
-                            textStyle = TextStyle(color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
-                            cursorBrush = SolidColor(Color.White),
+                            textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

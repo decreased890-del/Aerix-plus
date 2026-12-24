@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -107,7 +108,7 @@ private fun AuroraProjectDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 18.dp, end = 18.dp, top = 74.dp, bottom = 14.dp)
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -135,7 +136,7 @@ private fun AuroraProjectDetailScreen(
                                     )
                                 )
                             )
-                            .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(16.dp)),
+                            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         if (iconBmp != null) {
@@ -318,7 +319,7 @@ private fun AuroraProjectDetailScreen(
                         modifier = Modifier.fillMaxSize().padding(20.dp)
                     )
                 } else {
-                    CircularProgressIndicator(color = Color.White)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
                 Box(
                     modifier = Modifier
@@ -345,7 +346,7 @@ private fun ScreenshotThumb(url: String, onClick: () -> Unit) {
             .height(132.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Color.White.copy(alpha = 0.14f))
-            .border(1.dp, Color.White.copy(alpha = 0.52f), RoundedCornerShape(16.dp))
+            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -357,7 +358,7 @@ private fun ScreenshotThumb(url: String, onClick: () -> Unit) {
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            CircularProgressIndicator(color = Color.White.copy(alpha = 0.7f), strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
         }
     }
 }

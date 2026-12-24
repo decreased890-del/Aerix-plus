@@ -82,7 +82,7 @@ private fun AuroraModUpdatesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 20.dp, end = 20.dp, top = 74.dp, bottom = 14.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

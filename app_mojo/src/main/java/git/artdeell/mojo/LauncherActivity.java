@@ -253,6 +253,7 @@ public class LauncherActivity extends BaseActivity {
         AuroraBackdropBridge.bindBackdrop(mAuroraBackdropView);
 
         mAuroraTopNavView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraNavBridge.setBackHandler(() -> getOnBackPressedDispatcher().onBackPressed());
         AuroraNavBridge.bindTopBar(
                 mAuroraTopNavView,
                 this::navigateToTab,
@@ -371,10 +372,35 @@ public class LauncherActivity extends BaseActivity {
         else if (isTools) AuroraState.setTab("tools");
         else if (isSettings) AuroraState.setTab("settings");
 
-        // Automatically soften opaque dark legacy backgrounds so Aurora Horizon / live video shines through
+        String barTitle = "Aerix Plus";
+        if (f instanceof LibraryFragment) barTitle = "Version List";
+        else if (f instanceof InstanceEditorFragment) barTitle = "Instance Settings";
+        else if (f instanceof ProfileTypeSelectFragment) barTitle = "Install New";
+        else if (f instanceof SearchModFragment) barTitle = "Discover";
+        else if (f instanceof ProjectDetailFragment) barTitle = "Project Details";
+        else if (f instanceof ProjectVersionsFragment) barTitle = "Versions";
+        else if (f instanceof ServersFragment) barTitle = "Multiplayer Servers";
+        else if (f instanceof AerixAiFragment) barTitle = "Aerix AI";
+        else if (f instanceof AerixAiVoiceFragment) barTitle = "AI Voice";
+        else if (f instanceof AerixAiSettingsFragment) barTitle = "AI Settings";
+        else if (f instanceof VoiceMacrosFragment) barTitle = "Voice Macros";
+        else if (f instanceof AerixHubFragment) barTitle = "Tools & Utilities";
+        else if (f instanceof PlaytimeStatsFragment) barTitle = "Playtime Stats";
+        else if (f instanceof ModUpdatesFragment) barTitle = "Mod Updates";
+        else if (f instanceof StorageCleanerFragment) barTitle = "Storage Cleaner";
+        else if (f instanceof CrosshairSettingsFragment) barTitle = "Crosshair Studio";
+        else if (f instanceof FloatingOverlaySettingsFragment) barTitle = "Floating Overlay";
+        else if (f instanceof ControlMarketplaceFragment) barTitle = "Control Layouts";
+        else if (f instanceof QuickAppsFragment) barTitle = "Quick Apps";
+        else if (f instanceof SkinPickerFragment) barTitle = "Skin Studio";
+        else if (f instanceof BackgroundPickerFragment) barTitle = "Wallpapers";
+        else if (f instanceof LauncherPreferenceFragment) barTitle = "Settings";
+        AuroraState.updateTopBarMeta(barTitle, !isHome);
+
+        // Automatically soften opaque dark legacy backgrounds so M3 surface / live video shows cleanly
         if (f.getView() != null && !isComposeNative && !isAuthFullscreen) {
             applySurfaceTransparency(f.getView());
-            int topSafePx = dp(64);
+            int topSafePx = dp(12);
             if (f.getView().getPaddingTop() < topSafePx) {
                 f.getView().setPadding(
                         f.getView().getPaddingLeft(),

@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,8 +26,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,16 +38,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,9 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Full-bleed luminous horizon backdrop for Aurora Console.
- * Renders cleanly behind crystal-clear optical Liquid Glass panels.
- * When a user's custom image/live video background is active, stays transparent so the video shines through.
+ * Clean Material Design 3 surface backdrop matching Zalith Launcher 2.
+ * Automatically stays transparent when a user sets a custom live video or image wallpaper.
  */
 @Composable
 fun AuroraHorizonBackdrop(
@@ -66,163 +61,80 @@ fun AuroraHorizonBackdrop(
     parallaxOffset: Float = 0f,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-
-        if (preset == AuroraPreset.PURE_BLACK) {
-            drawRect(color = Color.Black)
-            return@Canvas
-        }
-
-        // Sky-to-horizon atmospheric gradient
-        drawRect(
-            brush = Brush.verticalGradient(
-                0f to preset.skyTop,
-                0.46f to preset.skyMid,
-                0.68f to preset.skyHorizon,
-                0.73f to preset.waterDeep,
-                1f to preset.waterDeep.copy(alpha = 0.96f)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                if (AuroraState.hasCustomBackground) Color.Transparent
+                else MaterialTheme.colorScheme.background
             )
-        )
-
-        // Soft sunlit radial halo shifting gently with carousel parallax
-        val sunX = w * (0.76f - parallaxOffset * 0.06f).coerceIn(0.15f, 0.90f)
-        val sunY = h * 0.62f
-        drawCircle(
-            brush = Brush.radialGradient(
-                0f to preset.sunGlow.copy(alpha = if (preset.isDarkBase) 0.36f else 0.72f),
-                0.32f to preset.sunGlow.copy(alpha = if (preset.isDarkBase) 0.14f else 0.28f),
-                1f to Color.Transparent,
-                center = Offset(sunX, sunY),
-                radius = w * 0.44f
-            ),
-            radius = w * 0.44f,
-            center = Offset(sunX, sunY)
-        )
-
-        // Secondary dreamy atmospheric cloud bloom on the left
-        val cloudX = w * (0.22f + parallaxOffset * 0.04f)
-        drawCircle(
-            brush = Brush.radialGradient(
-                0f to Color.White.copy(alpha = if (preset.isDarkBase) 0.08f else 0.22f),
-                1f to Color.Transparent,
-                center = Offset(cloudX, h * 0.38f),
-                radius = w * 0.36f
-            ),
-            radius = w * 0.36f,
-            center = Offset(cloudX, h * 0.38f)
-        )
-
-        // Delicate specular water shimmer lines below horizon
-        val waterTop = h * 0.69f
-        drawRect(
-            brush = Brush.verticalGradient(
-                0f to preset.sunGlow.copy(alpha = if (preset.isDarkBase) 0.14f else 0.28f),
-                0.35f to preset.skyMid.copy(alpha = 0.16f),
-                1f to Color.Black.copy(alpha = if (preset.isDarkBase) 0.30f else 0.14f),
-                startY = waterTop,
-                endY = h
-            ),
-            topLeft = Offset(0f, waterTop),
-            size = androidx.compose.ui.geometry.Size(w, h - waterTop)
-        )
-
-        // Subtle shimmering sun reflection ribbons on water
-        val reflectionAlpha = if (preset.isDarkBase) 0.09f else 0.22f
-        for (i in 0 until 6) {
-            val ry = waterTop + (h - waterTop) * (0.06f + i * 0.14f)
-            val rw = w * (0.30f - i * 0.032f).coerceAtLeast(0.08f)
-            drawLine(
-                brush = Brush.horizontalGradient(
-                    0f to Color.Transparent,
-                    0.5f to preset.sunGlow.copy(alpha = reflectionAlpha),
-                    1f to Color.Transparent,
-                    startX = sunX - rw,
-                    endX = sunX + rw
-                ),
-                start = Offset(sunX - rw, ry),
-                end = Offset(sunX + rw, ry),
-                strokeWidth = (2.5f + i * 0.8f)
-            )
-        }
-
-        // Whisper-soft distant mountain/island silhouette along horizon for depth
-        if (!preset.isDarkBase || preset == AuroraPreset.FOREST) {
-            val path = androidx.compose.ui.graphics.Path().apply {
-                moveTo(0f, waterTop + 6f)
-                lineTo(w * 0.10f, waterTop - h * 0.035f)
-                lineTo(w * 0.24f, waterTop - h * 0.055f)
-                lineTo(w * 0.40f, waterTop - h * 0.018f)
-                lineTo(w * 0.56f, waterTop - h * 0.048f)
-                lineTo(w * 0.72f, waterTop - h * 0.012f)
-                lineTo(w * 0.88f, waterTop - h * 0.062f)
-                lineTo(w, waterTop - h * 0.025f)
-                lineTo(w, waterTop + 6f)
-                close()
-            }
-            drawPath(
-                path = path,
-                color = preset.waterDeep.copy(alpha = if (preset.isDarkBase) 0.48f else 0.22f)
-            )
-        }
-    }
+    )
 }
 
 /**
- * Optical crystal-clear Liquid Glass surface modifier (zero opaque milky white fill!).
+ * Tonal Material 3 container helper. Preserves signature for all existing screens.
+ */
+@Composable
+fun Modifier.m3Surface(
+    shape: Shape,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+    highlightBorder: Boolean = false
+): Modifier {
+    val bg = if (AuroraState.hasCustomBackground) {
+        containerColor.copy(alpha = (AuroraState.glassOpacity + 0.56f).coerceIn(0.68f, 0.94f))
+    } else {
+        containerColor
+    }
+    return this
+        .clip(shape)
+        .background(color = bg, shape = shape)
+        .border(
+            width = if (highlightBorder) 1.5.dp else 0.75.dp,
+            color = if (highlightBorder) MaterialTheme.colorScheme.primary else borderColor,
+            shape = shape
+        )
+}
+
+/**
+ * Backward-compatible modifier redirecting all legacy glass calls to crisp Material 3 tonal surfaces.
  */
 fun Modifier.liquidGlass(
     shape: Shape,
     opacity: Float = AuroraState.glassOpacity,
-    tint: Color = Color.White,
-    borderAlpha: Float = 0.68f,
+    tint: Color = Color.Unspecified,
+    borderAlpha: Float = 0.55f,
     highlightBorder: Boolean = false
 ): Modifier {
-    val safeAlpha = opacity.coerceIn(0.06f, 0.65f)
-    val fillBrush = Brush.linearGradient(
-        0f to tint.copy(alpha = (safeAlpha * 1.12f).coerceAtMost(0.70f)),
-        0.52f to tint.copy(alpha = (safeAlpha * 0.62f).coerceAtMost(0.42f)),
-        1f to tint.copy(alpha = (safeAlpha * 0.82f).coerceAtMost(0.54f))
-    )
-    val rimBrush = if (highlightBorder) {
-        Brush.linearGradient(
-            0f to Color.White.copy(alpha = 0.96f),
-            0.45f to Color.White.copy(alpha = 0.48f),
-            1f to AuroraState.preset.accentSecondary.copy(alpha = 0.88f)
-        )
+    // Non-composable overload uses neutral translucent scrim only if called outside @Composable theme.
+    val isLight = AuroraState.themeMode == ThemeMode.LIGHT
+    val fill = if (isLight) {
+        Color(0xFFEDF1F7).copy(alpha = if (AuroraState.hasCustomBackground) 0.84f else 0.96f)
     } else {
-        Brush.linearGradient(
-            0f to Color.White.copy(alpha = borderAlpha),
-            0.5f to Color.White.copy(alpha = borderAlpha * 0.34f),
-            1f to Color.White.copy(alpha = borderAlpha * 0.72f)
-        )
+        Color(0xFF1F2329).copy(alpha = if (AuroraState.hasCustomBackground) 0.82f else 0.96f)
+    }
+    val stroke = if (highlightBorder) {
+        AuroraState.preset.accentPrimary
+    } else if (isLight) {
+        Color(0xFFC3C7CF).copy(alpha = 0.65f)
+    } else {
+        Color(0xFF43474E).copy(alpha = 0.65f)
     }
     return this
         .clip(shape)
-        .background(brush = fillBrush, shape = shape)
-        .border(width = if (highlightBorder) 1.5.dp else 1.dp, brush = rimBrush, shape = shape)
-        .drawBehind {
-            // Subtle inner top sheen line mimicking curved glass lens refraction
-            drawLine(
-                brush = Brush.horizontalGradient(
-                    0f to Color.Transparent,
-                    0.5f to Color.White.copy(alpha = 0.42f),
-                    1f to Color.Transparent
-                ),
-                start = Offset(size.width * 0.12f, 1.5f),
-                end = Offset(size.width * 0.88f, 1.5f),
-                strokeWidth = 1.6f
-            )
-        }
+        .background(fill, shape)
+        .border(if (highlightBorder) 1.5.dp else 0.75.dp, stroke, shape)
 }
 
+/**
+ * Crisp Material 3 tonal card (surfaceContainerLow / surfaceContainer with subtle hairline border).
+ */
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 24.dp,
-    opacity: Float = AuroraState.glassOpacity * 0.85f,
-    tint: Color = Color.White,
+    cornerRadius: Dp = 18.dp,
+    opacity: Float = AuroraState.glassOpacity,
+    tint: Color = Color.Unspecified,
     highlightBorder: Boolean = false,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
@@ -232,22 +144,36 @@ fun LiquidGlassCard(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && onClick != null) 0.975f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "glassCardScale"
+        targetValue = if (pressed && onClick != null) 0.985f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "m3CardScale"
     )
+    val cs = MaterialTheme.colorScheme
+    val baseColor = when {
+        highlightBorder -> cs.primaryContainer.copy(alpha = 0.48f)
+        tint != Color.Unspecified && tint != Color.White -> {
+            // Subtle tonal blend only when caller passed a genuine accent tint
+            val blend = if (LocalIsDarkTheme.current) 0.16f else 0.12f
+            Color(
+                red = cs.surfaceContainerLow.red * (1f - blend) + tint.red * blend,
+                green = cs.surfaceContainerLow.green * (1f - blend) + tint.green * blend,
+                blue = cs.surfaceContainerLow.blue * (1f - blend) + tint.blue * blend,
+                alpha = 1f
+            )
+        }
+        else -> cs.surfaceContainerLow
+    }
     val clickMod = if (onClick != null) {
-        Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
+        Modifier.clickable(interactionSource = interaction, onClick = onClick)
     } else {
         Modifier
     }
     Box(
         modifier = modifier
             .scale(scale)
-            .liquidGlass(
+            .m3Surface(
                 shape = shape,
-                opacity = opacity,
-                tint = tint,
+                containerColor = baseColor,
                 highlightBorder = highlightBorder
             )
             .then(clickMod)
@@ -256,6 +182,9 @@ fun LiquidGlassCard(
     )
 }
 
+/**
+ * Genuine Material 3 tonal Filter/Action pill (secondaryContainer active, surfaceContainerHigh inactive).
+ */
 @Composable
 fun LiquidGlassPill(
     text: String,
@@ -265,34 +194,35 @@ fun LiquidGlassPill(
     accentTint: Color? = null,
     onClick: (() -> Unit)? = null
 ) {
+    val cs = MaterialTheme.colorScheme
     val shape = CircleShape
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && onClick != null) 0.95f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "glassPillScale"
+    val bgColor by animateColorAsState(
+        targetValue = when {
+            active -> cs.secondaryContainer
+            accentTint != null -> accentTint.copy(alpha = if (LocalIsDarkTheme.current) 0.24f else 0.16f)
+            else -> cs.surfaceContainerHigh
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "m3PillBg"
     )
-    val baseTint = accentTint ?: Color.White
-    val opacity = when {
-        active -> (AuroraState.glassOpacity * 1.45f).coerceIn(0.28f, 0.56f)
-        accentTint != null -> (AuroraState.glassOpacity * 1.25f).coerceIn(0.24f, 0.48f)
-        else -> (AuroraState.glassOpacity * 0.78f).coerceIn(0.14f, 0.36f)
+    val contentColor = when {
+        active -> cs.onSecondaryContainer
+        else -> cs.onSurfaceVariant
+    }
+    val borderColor = when {
+        active -> cs.primary.copy(alpha = 0.55f)
+        else -> cs.outlineVariant.copy(alpha = 0.50f)
     }
     val clickMod = if (onClick != null) {
-        Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
+        Modifier.clickable(onClick = onClick)
     } else {
         Modifier
     }
     Row(
         modifier = modifier
-            .scale(scale)
-            .liquidGlass(
-                shape = shape,
-                opacity = opacity,
-                tint = baseTint,
-                highlightBorder = active
-            )
+            .clip(shape)
+            .background(bgColor, shape)
+            .border(if (active) 1.dp else 0.75.dp, borderColor, shape)
             .then(clickMod)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -302,59 +232,56 @@ fun LiquidGlassPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(15.dp)
+                tint = contentColor,
+                modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
         }
-        GlassText(
+        Text(
             text = text,
+            color = contentColor,
             fontSize = 12.5.sp,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-fun LiquidGlassCircleButton(
-    icon: ImageVector,
-    contentDescription: String,
-    size: Dp = 42.dp,
-    active: Boolean = false,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.92f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "glassCircleScale"
-    )
-    Box(
-        modifier = modifier
-            .size(size)
-            .scale(scale)
-            .liquidGlass(
-                shape = CircleShape,
-                opacity = if (active) 0.44f else (AuroraState.glassOpacity * 0.95f).coerceIn(0.16f, 0.42f),
-                highlightBorder = active
-            )
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = Color.White,
-            modifier = Modifier.size(size * 0.48f)
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 /**
- * Iconic glossy warm coral-gold Liquid Glass primary CTA (PLAY, INSTALL, + New Instance, SAVE).
+ * Clean Material 3 tonal circular IconButton.
+ */
+@Composable
+fun LiquidGlassCircleButton(
+    icon: ImageVector,
+    contentDescription: String,
+    size: Dp = 40.dp,
+    active: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    val bg = if (active) cs.secondaryContainer else cs.surfaceContainerHigh
+    val tint = if (active) cs.onSecondaryContainer else cs.onSurface
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(size * 0.50f)
+        )
+    }
+}
+
+/**
+ * Authentic Material 3 Primary Filled CTA Button (e.g. Launch Game, Install New, Save).
  */
 @Composable
 fun CoralGlassButton(
@@ -362,50 +289,30 @@ fun CoralGlassButton(
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
-    height: Dp = 50.dp,
-    horizontalPadding: Dp = 28.dp,
-    fontSize: TextUnit = 15.sp,
+    height: Dp = 48.dp,
+    horizontalPadding: Dp = 24.dp,
+    fontSize: TextUnit = 14.5.sp,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.95f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "coralBtnScale"
+        targetValue = if (pressed && enabled) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "m3BtnScale"
     )
-    val accent = AuroraState.preset.accentPrimary
-    val warmEnd = Color(0xFFFFC178)
-    val bgBrush = Brush.linearGradient(
-        0f to accent.copy(alpha = if (enabled) 0.88f else 0.38f),
-        0.55f to accent.copy(alpha = if (enabled) 0.72f else 0.30f),
-        1f to warmEnd.copy(alpha = if (enabled) 0.85f else 0.35f)
-    )
-    val rimBrush = Brush.linearGradient(
-        0f to Color.White.copy(alpha = 0.92f),
-        0.45f to Color.White.copy(alpha = 0.45f),
-        1f to warmEnd.copy(alpha = 0.92f)
-    )
+    val bg = if (enabled) cs.primary else cs.onSurface.copy(alpha = 0.12f)
+    val fg = if (enabled) cs.onPrimary else cs.onSurface.copy(alpha = 0.38f)
+    val shape = RoundedCornerShape(14.dp)
+
     Row(
         modifier = modifier
             .height(height)
             .scale(scale)
-            .clip(CircleShape)
-            .background(bgBrush, CircleShape)
-            .border(1.3.dp, rimBrush, CircleShape)
-            .drawBehind {
-                // Glossy top capsule reflection arc
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.34f),
-                        1f to Color.Transparent
-                    ),
-                    topLeft = Offset(size.width * 0.08f, 2f),
-                    size = androidx.compose.ui.geometry.Size(size.width * 0.84f, size.height * 0.42f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height * 0.3f)
-                )
-            }
+            .clip(shape)
+            .background(bg, shape)
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -415,30 +322,35 @@ fun CoralGlassButton(
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = Color.White,
+                tint = fg,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
-        GlassText(
+        Text(
             text = text,
+            color = fg,
             fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.6.sp,
-            maxLines = 1
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.2.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         if (trailingIcon != null) {
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = trailingIcon,
                 contentDescription = null,
-                tint = Color.White,
+                tint = fg,
                 modifier = Modifier.size(18.dp)
             )
         }
     }
 }
 
+/**
+ * Clean Material 3 SearchBar field (surfaceContainerHighest).
+ */
 @Composable
 fun LiquidGlassSearchBar(
     query: String,
@@ -446,30 +358,30 @@ fun LiquidGlassSearchBar(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cs = MaterialTheme.colorScheme
     Row(
         modifier = modifier
-            .height(42.dp)
-            .liquidGlass(
-                shape = CircleShape,
-                opacity = (AuroraState.glassOpacity * 0.82f).coerceIn(0.14f, 0.38f)
-            )
+            .height(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(cs.surfaceContainerHighest, RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = AuroraIcons.Search,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.9f),
-            modifier = Modifier.size(17.dp)
+            tint = cs.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(10.dp))
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) {
-                GlassText(
+                Text(
                     text = placeholder,
-                    color = Color.White.copy(alpha = 0.72f),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Normal
+                    color = cs.onSurfaceVariant,
+                    fontSize = 13.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             BasicTextField(
@@ -477,65 +389,44 @@ fun LiquidGlassSearchBar(
                 onValueChange = onQueryChange,
                 singleLine = true,
                 textStyle = TextStyle(
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.35f),
-                        offset = Offset(0f, 1f),
-                        blurRadius = 4f
-                    )
+                    color = cs.onSurface,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Normal
                 ),
-                cursorBrush = SolidColor(Color.White),
+                cursorBrush = SolidColor(cs.primary),
                 modifier = Modifier.fillMaxWidth()
             )
         }
     }
 }
 
+/**
+ * Native Material 3 Switch.
+ */
 @Composable
 fun LiquidGlassSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val trackColor by animateColorAsState(
-        targetValue = if (checked) AuroraState.preset.accentSecondary.copy(alpha = 0.78f)
-        else Color.White.copy(alpha = 0.22f),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "switchTrack"
-    )
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 22.dp else 2.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "switchThumb"
-    )
-    Box(
+    val cs = MaterialTheme.colorScheme
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = cs.onPrimary,
+            checkedTrackColor = cs.primary,
+            uncheckedThumbColor = cs.outline,
+            uncheckedTrackColor = cs.surfaceContainerHighest,
+            uncheckedBorderColor = cs.outline
+        ),
         modifier = modifier
-            .width(48.dp)
-            .height(26.dp)
-            .clip(CircleShape)
-            .background(trackColor, CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.72f), CircleShape)
-            .clickable { onCheckedChange(!checked) },
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(Color.White, CircleShape)
-                .drawBehind {
-                    drawCircle(
-                        color = Color.Black.copy(alpha = 0.14f),
-                        style = Stroke(width = 1f)
-                    )
-                }
-        )
-    }
+    )
 }
 
+/**
+ * Native Material 3 Slider.
+ */
 @Composable
 fun LiquidGlassSlider(
     value: Float,
@@ -544,46 +435,57 @@ fun LiquidGlassSlider(
     onValueChangeFinished: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val cs = MaterialTheme.colorScheme
     Slider(
         value = value,
         onValueChange = onValueChange,
         valueRange = valueRange,
         onValueChangeFinished = onValueChangeFinished,
         colors = SliderDefaults.colors(
-            thumbColor = Color.White,
-            activeTrackColor = AuroraState.preset.accentPrimary,
-            inactiveTrackColor = Color.White.copy(alpha = 0.26f)
+            thumbColor = cs.primary,
+            activeTrackColor = cs.primary,
+            inactiveTrackColor = cs.surfaceContainerHighest
         ),
         modifier = modifier
     )
 }
 
+/**
+ * Clean, shadow-free Material 3 text component.
+ * Automatically adapts hardcoded white colors to onSurface in Light Mode so legacy inner screens stay readable.
+ */
 @Composable
 fun GlassText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = Color.White,
+    color: Color = Color.Unspecified,
     fontSize: TextUnit = 14.sp,
     fontWeight: FontWeight = FontWeight.Normal,
     letterSpacing: TextUnit = TextUnit.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Ellipsis
 ) {
+    val cs = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
+    val resolvedColor = when {
+        color == Color.Unspecified -> cs.onSurface
+        !isDark && color.red > 0.88f && color.green > 0.88f && color.blue > 0.88f -> {
+            if (color.alpha < 0.86f) {
+                cs.onSurfaceVariant.copy(alpha = (color.alpha + 0.14f).coerceAtMost(1f))
+            } else {
+                cs.onSurface
+            }
+        }
+        else -> color
+    }
     Text(
         text = text,
         modifier = modifier,
-        color = color,
+        color = resolvedColor,
         fontSize = fontSize,
         fontWeight = fontWeight,
         letterSpacing = letterSpacing,
         maxLines = maxLines,
-        overflow = overflow,
-        style = TextStyle(
-            shadow = Shadow(
-                color = Color.Black.copy(alpha = 0.34f),
-                offset = Offset(0f, 1.5f),
-                blurRadius = 6f
-            )
-        )
+        overflow = overflow
     )
 }

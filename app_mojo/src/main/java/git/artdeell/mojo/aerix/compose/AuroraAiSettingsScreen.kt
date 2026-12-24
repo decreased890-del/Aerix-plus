@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -178,7 +180,7 @@ object AuroraAiSettingsBridge {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 18.dp, end = 18.dp, top = 72.dp, bottom = 12.dp),
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -289,8 +291,8 @@ private fun SettingsInput(label: String, value: String, secret: Boolean = false,
                 onValueChange = onValueChange,
                 singleLine = true,
                 visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-                textStyle = TextStyle(color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
-                cursorBrush = SolidColor(Color.White),
+                textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth()
             )
         }

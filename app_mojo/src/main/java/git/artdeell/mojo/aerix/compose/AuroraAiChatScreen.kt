@@ -1,5 +1,7 @@
 package git.artdeell.mojo.aerix.compose
 
+import androidx.compose.material3.MaterialTheme
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
@@ -172,7 +174,7 @@ private fun AuroraAiChatScreen(
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 72.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Collapsible Liquid Glass Thread Sidebar
@@ -368,8 +370,8 @@ private fun AuroraAiChatScreen(
                             value = draft,
                             onValueChange = { draft = it },
                             singleLine = true,
-                            textStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                            cursorBrush = SolidColor(Color.White),
+                            textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -421,7 +423,7 @@ private fun AiBubble(msg: AuroraAiMsgItem, onCopy: () -> Unit, onOpenDiscord: ()
                 .widthIn(max = 460.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(bubbleBg)
-                .border(1.dp, Color.White.copy(alpha = 0.50f), RoundedCornerShape(18.dp))
+                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
                 .clickable { onCopy() }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)

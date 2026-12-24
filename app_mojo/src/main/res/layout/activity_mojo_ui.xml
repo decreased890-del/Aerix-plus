@@ -51,7 +51,17 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Main full-bleed fragment host (edge-to-edge under floating glass capsule nav) -->
+    <!-- Slim 64dp vertical left icon rail (Aerix Deck Material 3 Expressive) -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/aurora_top_nav_compose"
+        android:layout_width="64dp"
+        android:layout_height="0dp"
+        android:elevation="10dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Main fragment host occupying the full canvas beside the slim 64dp left rail -->
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/container_fragment"
         android:name="git.artdeell.mojo.fragments.MainMenuFragment"
@@ -59,26 +69,17 @@
         android:layout_height="0dp"
         app:layout_constraintBottom_toTopOf="@+id/progress_layout"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Floating crystal-clear Liquid Glass capsule navigation bar (Compose) -->
-    <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/aurora_top_nav_compose"
-        android:layout_width="0dp"
-        android:layout_height="64dp"
-        android:elevation="10dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintStart_toEndOf="@+id/aurora_top_nav_compose"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_goneMarginStart="0dp" />
 
     <!-- Invisible anchor for account switcher / customize popups -->
     <View
         android:id="@+id/aurora_top_left_anchor"
         android:layout_width="1dp"
         android:layout_height="1dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="52dp"
+        android:layout_marginStart="72dp"
+        android:layout_marginTop="16dp"
         android:visibility="invisible"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -87,7 +88,7 @@
         android:id="@+id/aurora_top_right_anchor"
         android:layout_width="1dp"
         android:layout_height="1dp"
-        android:layout_marginTop="52dp"
+        android:layout_marginTop="56dp"
         android:layout_marginEnd="20dp"
         android:visibility="invisible"
         app:layout_constraintEnd_toEndOf="parent"
@@ -100,6 +101,7 @@
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toEndOf="@+id/aurora_top_nav_compose"
+        app:layout_goneMarginStart="0dp" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

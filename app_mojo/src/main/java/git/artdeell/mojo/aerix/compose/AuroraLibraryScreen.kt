@@ -22,7 +22,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -89,81 +92,288 @@ fun AuroraLibraryScreen(
     onPlayItem: (String) -> Unit,
     onEditItem: (String) -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     var query by remember { mutableStateOf("") }
-    val filtered = remember(items, query) {
+    var filterMode by remember { mutableStateOf("all") }
+
+    val vanillaCount = remember(items) {
+        items.count { it.versionBadge.contains("vanilla", true) || it.meta.contains("vanilla", true) }
+    }
+    val moddedCount = remember(items) { items.size - vanillaCount }
+
+    val filtered = remember(items, query, filterMode) {
         val q = query.trim().lowercase()
-        if (q.isEmpty()) items
-        else items.filter {
-            it.title.lowercase().contains(q) || it.versionBadge.lowercase().contains(q) || it.meta.lowercase().contains(q)
+        items.filter { item ->
+            val isVanilla = item.versionBadge.contains("vanilla", true) || item.meta.contains("vanilla", true)
+            val matchesFilter = when (filterMode) {
+                "vanilla" -> isVanilla
+                "modded" -> !isVanilla
+                else -> true
+            }
+            val matchesQuery = q.isEmpty()
+                || item.title.lowercase().contains(q)
+                || item.versionBadge.lowercase().contains(q)
+                || item.meta.lowercase().contains(q)
+            matchesFilter && matchesQuery
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 68.dp, start = 22.dp, end = 22.dp, bottom = 14.dp)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Floating clear glass search pill + coral + New Instance button
+        // Aerix Deck header row
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Instances",
+                    color = cs.onSurface,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(cs.surfaceContainerHigh)
+                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "${items.size} installed",
+                        color = cs.onSurfaceVariant,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
             LiquidGlassSearchBar(
                 query = query,
-                placeholder = "Search instances...",
+                placeholder = "Search instances…",
                 onQueryChange = { query = it },
-                modifier = Modifier.width(280.dp)
+                modifier = Modifier.width(210.dp).height(40.dp)
             )
-            CoralGlassButton(
-                text = "New Instance",
-                leadingIcon = AuroraIcons.Plus,
-                height = 42.dp,
-                horizontalPadding = 18.dp,
-                fontSize = 13.sp,
-                onClick = onNewInstance
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            LiquidGlassPill(text = "${filtered.size} instances")
+
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(cs.surfaceContainerHigh)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                LibraryFilterChip("All", filterMode == "all") { filterMode = "all" }
+                LibraryFilterChip("Vanilla", filterMode == "vanilla") { filterMode = "vanilla" }
+                LibraryFilterChip("Modded", filterMode == "modded") { filterMode = "modded" }
+            }
+
+            Button(
+                onClick = onNewInstance,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = cs.primary,
+                    contentColor = cs.onPrimary
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                modifier = Modifier.height(40.dp)
+            ) {
+                Icon(
+                    imageVector = AuroraIcons.Plus,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Install",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
-
         if (filtered.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                LiquidGlassCard(cornerRadius = 24.dp, contentPadding = PaddingValues(28.dp)) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        GlassText(
-                            text = if (query.isEmpty()) "No instances yet" else "No matching instances",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        CoralGlassButton(
-                            text = "CREATE INSTANCE",
-                            leadingIcon = AuroraIcons.Plus,
-                            height = 42.dp,
-                            onClick = onNewInstance
-                        )
-                    }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(cs.surfaceContainer)
+                    .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(22.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = AuroraIcons.Folder,
+                        contentDescription = null,
+                        tint = cs.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.size(44.dp)
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = if (items.isEmpty()) "No installed instances" else "No matching instances",
+                        color = cs.onSurface,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (items.isEmpty()) "Tap + Install to create your first instance."
+                        else "Try clearing your search or changing filters.",
+                        color = cs.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
                 }
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 230.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(bottom = 14.dp),
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 12.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(filtered, key = { it.id }) { card ->
-                    AuroraLibraryInstanceCard(
-                        item = card,
-                        onPlay = { onPlayItem(card.id) },
-                        onEdit = { onEditItem(card.id) }
-                    )
+                items(filtered, key = { it.id }) { item ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(cs.surfaceContainer)
+                            .border(
+                                width = if (item.isSelected) 1.5.dp else 0.75.dp,
+                                color = if (item.isSelected) cs.primary else cs.outlineVariant.copy(alpha = 0.48f),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+                            .clickable { onPlayItem(item.id) }
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (item.iconBitmap != null) {
+                                Image(
+                                    bitmap = item.iconBitmap.asImageBitmap(),
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(13.dp))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(13.dp))
+                                        .background(cs.primaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = AuroraIcons.Layers,
+                                        contentDescription = null,
+                                        tint = cs.onPrimaryContainer,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = item.title,
+                                        color = cs.onSurface,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (item.isSelected) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(cs.primaryContainer)
+                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "Active",
+                                                color = cs.onPrimaryContainer,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = listOf(item.versionBadge, item.meta)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(" · "),
+                                    color = cs.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(cs.surfaceContainerHigh)
+                                    .clickable { onEditItem(item.id) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = AuroraIcons.Edit,
+                                    contentDescription = "Edit",
+                                    tint = cs.onSurface,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = { onPlayItem(item.id) },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = cs.primary,
+                                    contentColor = cs.onPrimary
+                                ),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                                modifier = Modifier.height(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = AuroraIcons.Play,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Play",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -171,120 +381,26 @@ fun AuroraLibraryScreen(
 }
 
 @Composable
-private fun AuroraLibraryInstanceCard(
-    item: AuroraLibraryCardItem,
-    onPlay: () -> Unit,
-    onEdit: () -> Unit
+private fun LibraryFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
-    val rimBrush = if (item.isSelected) {
-        Brush.linearGradient(
-            0f to Color.White.copy(alpha = 0.96f),
-            1f to AuroraState.preset.accentSecondary.copy(alpha = 0.90f)
-        )
-    } else {
-        Brush.linearGradient(
-            0f to Color.White.copy(alpha = 0.72f),
-            1f to Color.White.copy(alpha = 0.30f)
-        )
-    }
+    val cs = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(166.dp)
-            .clip(shape)
-            .border(if (item.isSelected) 1.8.dp else 1.dp, rimBrush, shape)
-            .clickable { onPlay() }
+            .clip(CircleShape)
+            .background(if (selected) cs.secondaryContainer else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
     ) {
-        if (item.iconBitmap != null) {
-            Image(
-                bitmap = item.iconBitmap.asImageBitmap(),
-                contentDescription = item.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            0f to AuroraState.preset.skyTop.copy(alpha = 0.75f),
-                            1f to AuroraState.preset.waterDeep.copy(alpha = 0.85f)
-                        )
-                    )
-            )
-        }
-
-        // True transparent liquid glass footer strip (sky & art shine straight through!)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.14f),
-                        1f to Color(0xFF0A1D24).copy(alpha = 0.56f)
-                    )
-                )
-                .border(
-                    width = 0.5.dp,
-                    color = Color.White.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                GlassText(
-                    text = item.title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.22f))
-                            .border(0.7.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    ) {
-                        GlassText(
-                            text = item.versionBadge,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1
-                        )
-                    }
-                    GlassText(
-                        text = item.meta,
-                        fontSize = 10.5.sp,
-                        color = Color.White.copy(alpha = 0.82f),
-                        maxLines = 1
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(6.dp))
-            LiquidGlassCircleButton(
-                icon = AuroraIcons.Play,
-                contentDescription = "Play",
-                size = 34.dp,
-                active = item.isSelected,
-                onClick = onPlay
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            LiquidGlassCircleButton(
-                icon = AuroraIcons.Settings,
-                contentDescription = "Edit Instance",
-                size = 34.dp,
-                onClick = onEdit
-            )
-        }
+        Text(
+            text = label,
+            color = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1
+        )
     }
 }

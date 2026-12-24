@@ -2,6 +2,7 @@ package git.artdeell.mojo.aerix.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,17 +14,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ComposeView
@@ -38,7 +40,10 @@ private data class HubTile(
     val subtitle: String,
     val badge: String,
     val icon: ImageVector,
-    val tint: Color
+    val darkBg: Color,
+    val darkFg: Color,
+    val lightBg: Color,
+    val lightFg: Color
 )
 
 object AuroraHubBridge {
@@ -59,29 +64,39 @@ object AuroraHubBridge {
 
 @Composable
 fun AuroraHubScreen(onOpenTool: (String) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
     val tiles = listOf(
-        HubTile("stats", "Playtime Stats", "Sessions, streaks & weekly chart", "Activity", AuroraIcons.Clock, Color(0xFF42A5F5)),
-        HubTile("updates", "Mod Updates", "Check, backup & rollback jars", "Mods", AuroraIcons.Refresh, Color(0xFF26C6A8)),
-        HubTile("cleaner", "Storage Cleaner", "Reclaim cache, logs & backups", "Disk", AuroraIcons.Trash, Color(0xFFF5A65B)),
-        HubTile("crosshair", "Crosshair Studio", "Custom PvP dot & reticle", "Overlay", AuroraIcons.Crosshair, Color(0xFF9C7AFF)),
-        HubTile("overlay", "Floating Overlay", "Customize dock & mini window", "HUD", AuroraIcons.Grid, Color(0xFF4DC3F7)),
-        HubTile("controls", "Control Layouts", "Presets & JSON layout import", "Touch", AuroraIcons.Gamepad, Color(0xFF66D17E)),
-        HubTile("macros", "Voice Macros", "Spoken hands-free commands", "Voice", AuroraIcons.Mic, Color(0xFFEC74A6)),
-        HubTile("quickapps", "Quick Apps", "Pin Discord, Wiki & web apps", "Dock", AuroraIcons.Layers, Color(0xFF7B8BFF)),
-        HubTile("ai_settings", "AI & Language", "Models, voice, keys & storage", "Aerix AI", AuroraIcons.Sparkle, Color(0xFFF39376))
+        HubTile("stats", "Playtime Stats", "Sessions & weekly chart", "Activity", AuroraIcons.Clock, Color(0xFF233856), Color(0xFF8EC0FF), Color(0xFFD6E6FB), Color(0xFF1D4F8C)),
+        HubTile("updates", "Mod Updates", "Check, backup & rollback", "Mods", AuroraIcons.Refresh, Color(0xFF1B403B), Color(0xFF7BE3CF), Color(0xFFCDEEE8), Color(0xFF115B4E)),
+        HubTile("cleaner", "Storage Cleaner", "Reclaim cache & logs", "Disk", AuroraIcons.Trash, Color(0xFF4B3818), Color(0xFFFFD07B), Color(0xFFFBE9C8), Color(0xFF6B480C)),
+        HubTile("crosshair", "Crosshair Studio", "Custom PvP reticle", "Overlay", AuroraIcons.Crosshair, Color(0xFF392B57), Color(0xFFCBB6FF), Color(0xFFE7DEFB), Color(0xFF4A3185)),
+        HubTile("overlay", "Floating Overlay", "Dock & mini window", "HUD", AuroraIcons.Grid, Color(0xFF193C4B), Color(0xFF7CD9F7), Color(0xFFCCEDF7), Color(0xFF0E536B)),
+        HubTile("controls", "Control Layouts", "Presets & JSON import", "Touch", AuroraIcons.Gamepad, Color(0xFF1F422D), Color(0xFF8EE5A8), Color(0xFFD4EEDB), Color(0xFF17552B)),
+        HubTile("macros", "Voice Macros", "Hands-free commands", "Voice", AuroraIcons.Mic, Color(0xFF4C283B), Color(0xFFFFB2D0), Color(0xFFFBE0EA), Color(0xFF6B2442)),
+        HubTile("quickapps", "Quick Apps", "Pin Discord & web apps", "Dock", AuroraIcons.Layers, Color(0xFF2A2F58), Color(0xFFADB8FF), Color(0xFFDDE1FC), Color(0xFF2F3A87)),
+        HubTile("ai_settings", "AI & Language", "Models, voice & keys", "Aerix AI", AuroraIcons.Sparkle, Color(0xFF4A2E23), Color(0xFFFFBA9B), Color(0xFFFCE3D7), Color(0xFF733519))
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 68.dp, start = 22.dp, end = 22.dp, bottom = 14.dp)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        GlassText(
-            text = "Tools & Utilities",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(12.dp))
+        Column {
+            Text(
+                text = "Tools",
+                color = cs.onSurface,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Utilities, overlays & maintenance",
+                color = cs.onSurfaceVariant,
+                fontSize = 12.5.sp
+            )
+        }
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -91,67 +106,69 @@ fun AuroraHubScreen(onOpenTool: (String) -> Unit) {
             modifier = Modifier.fillMaxSize()
         ) {
             items(tiles, key = { it.id }) { tile ->
-                LiquidGlassCard(
-                    cornerRadius = 22.dp,
-                    onClick = { onOpenTool(tile.id) },
-                    contentPadding = PaddingValues(14.dp)
+                val chipBg = if (isDark) tile.darkBg else tile.lightBg
+                val chipFg = if (isDark) tile.darkFg else tile.lightFg
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(cs.surfaceContainer)
+                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                        .clickable { onOpenTool(tile.id) }
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        0f to tile.tint.copy(alpha = 0.85f),
-                                        1f to tile.tint.copy(alpha = 0.45f)
-                                    ),
-                                    CircleShape
-                                )
-                                .border(1.2.dp, Color.White.copy(alpha = 0.78f), CircleShape),
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(chipBg),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = tile.icon,
                                 contentDescription = tile.title,
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
+                                tint = chipFg,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            GlassText(
-                                text = tile.title,
-                                fontSize = 14.5.sp,
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(chipBg.copy(alpha = 0.72f))
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = tile.badge,
+                                color = chipFg,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 1
                             )
-                            GlassText(
-                                text = tile.subtitle,
-                                fontSize = 11.sp,
-                                color = Color.White.copy(alpha = 0.80f),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(tile.tint.copy(alpha = 0.34f))
-                                    .border(0.7.dp, Color.White.copy(alpha = 0.55f), CircleShape)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                GlassText(
-                                    text = tile.badge,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
                         }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = tile.title,
+                            color = cs.onSurface,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = tile.subtitle,
+                            color = cs.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

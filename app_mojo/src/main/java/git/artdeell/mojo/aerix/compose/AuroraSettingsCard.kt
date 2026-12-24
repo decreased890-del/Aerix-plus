@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,13 +20,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ComposeView
@@ -35,7 +39,9 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /**
- * Full crystal-clear Liquid Glass Settings & Atmosphere screen matching aurora-glass-settings.png.
+ * Aerix Deck Material 3 Expressive Settings screen matching aerix-deck-settings-dark.png.
+ * Horizontal category pill tabs + 2-column Bento cards (Color Theme, Appearance Mode,
+ * Wallpaper & Opacity, Quick Jumps).
  */
 object AuroraSettingsBridge {
     interface CategoryListener { fun onOpen(categoryId: String) }
@@ -62,15 +68,10 @@ object AuroraSettingsBridge {
     }
 }
 
-private data class SettingsCat(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val pill: String,
-    val icon: ImageVector,
-    val tint: Color
-)
+private data class SettingsTabPill(val id: String, val label: String)
+private data class QuickJumpRow(val id: String, val title: String, val badge: String, val icon: ImageVector)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuroraSettingsScreen(
     context: Context,
@@ -79,241 +80,335 @@ fun AuroraSettingsScreen(
     onOpenCategory: (String) -> Unit,
     onThemeChanged: () -> Unit
 ) {
-    val glassPct = (AuroraState.glassOpacity * 100f).roundToInt()
+    val cs = MaterialTheme.colorScheme
+    val tabs = listOf(
+        SettingsTabPill("appearance_tab", "Appearance"),
+        SettingsTabPill("java", "Java & RAM"),
+        SettingsTabPill("video", "Renderer"),
+        SettingsTabPill("controls", "Controls"),
+        SettingsTabPill("ai", "Aerix AI"),
+        SettingsTabPill("misc", "Misc")
+    )
 
-    val categories = listOf(
-        SettingsCat("java", "Game & Java", "Java runtime, memory & launch flags", ramTag, AuroraIcons.Layers, Color(0xFF9E7BFF)),
-        SettingsCat("video", "Video & Renderer", "Graphics, shaders & scaling", rendererTag, AuroraIcons.Play, Color(0xFF3FD5E2)),
-        SettingsCat("controls", "Controls", "Touch buttons, mouse & gamepad", "Customize", AuroraIcons.Gamepad, Color(0xFFF39376)),
-        SettingsCat("appearance", "Backgrounds & Skins", "Live videos, images & 3D skin", "Open", AuroraIcons.Image, Color(0xFF5BA8FF)),
-        SettingsCat("ai", "Aerix AI", "Models, voice, keys & language", "Configure", AuroraIcons.Sparkle, Color(0xFFAC7BFF)),
-        SettingsCat("misc", "Misc & Updates", "Storage, experimental & about", "Glass $glassPct%", AuroraIcons.Settings, Color(0xFF66D17E))
+    val quickJumps = listOf(
+        QuickJumpRow("java", "Game & Java", ramTag, AuroraIcons.Layers),
+        QuickJumpRow("video", "Video & Renderer", rendererTag, AuroraIcons.Play),
+        QuickJumpRow("controls", "Controls & Gamepad", "Configure", AuroraIcons.Gamepad),
+        QuickJumpRow("appearance", "Wallpapers & 3D Skin", "Open", AuroraIcons.Image),
+        QuickJumpRow("ai", "Aerix AI & Language", "Configure", AuroraIcons.Sparkle),
+        QuickJumpRow("misc", "Misc & About", "System", AuroraIcons.Settings)
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 68.dp, start = 22.dp, end = 22.dp, bottom = 14.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Upper Atmosphere & Theme crystal-clear glass hero card
-        LiquidGlassCard(
-            cornerRadius = 26.dp,
-            contentPadding = PaddingValues(18.dp),
-            modifier = Modifier.fillMaxWidth()
+        Text(
+            text = "Settings",
+            color = cs.onSurface,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        // Horizontal category pill tabs
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            tabs.forEach { tab ->
+                val active = tab.id == "appearance_tab"
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (active) cs.primary else cs.surfaceContainerHigh)
+                        .clickable { if (tab.id != "appearance_tab") onOpenCategory(tab.id) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Column {
-                        GlassText(
-                            text = "Atmosphere & Theme",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        GlassText(
-                            text = "Choose your horizon and tune optical Liquid Glass.",
-                            fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.80f)
-                        )
-                    }
-                    LiquidGlassPill(
-                        text = "AURORA CONSOLE",
-                        icon = AuroraIcons.Sparkle
+                    Text(
+                        text = tab.label,
+                        color = if (active) cs.onPrimary else cs.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1
                     )
-                }
-
-                // 5 Circular Horizon Theme Orbs
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AuroraPreset.entries.forEach { p ->
-                        val selected = AuroraState.preset == p
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.clickable {
-                                AuroraState.preset = p
-                                AuroraState.persist(context)
-                                onThemeChanged()
-                            }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(if (selected) 58.dp else 52.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            0f to p.skyTop,
-                                            0.55f to p.skyMid,
-                                            0.8f to p.skyHorizon,
-                                            1f to p.waterDeep
-                                        ),
-                                        CircleShape
-                                    )
-                                    .border(
-                                        width = if (selected) 2.5.dp else 1.2.dp,
-                                        color = if (selected) p.accentPrimary else Color.White.copy(alpha = 0.72f),
-                                        shape = CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (selected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(p.accentPrimary, CircleShape)
-                                            .border(1.dp, Color.White, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = AuroraIcons.Check,
-                                            contentDescription = "Selected",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            GlassText(
-                                text = p.displayName,
-                                fontSize = 11.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) Color.White else Color.White.copy(alpha = 0.80f)
-                            )
-                        }
-                    }
-                }
-
-                // Glass Opacity slider + Toggles row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1.3f)
-                    ) {
-                        GlassText(text = "Glass", fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        LiquidGlassSlider(
-                            value = AuroraState.glassOpacity,
-                            valueRange = 0.08f..0.60f,
-                            onValueChange = { AuroraState.glassOpacity = it },
-                            onValueChangeFinished = {
-                                AuroraState.persist(context)
-                                onThemeChanged()
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        GlassText(text = "$glassPct%", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        GlassText(text = "Parallax", fontSize = 12.sp)
-                        LiquidGlassSwitch(
-                            checked = AuroraState.parallaxCarousel,
-                            onCheckedChange = {
-                                AuroraState.parallaxCarousel = it
-                                AuroraState.persist(context)
-                                onThemeChanged()
-                            }
-                        )
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        GlassText(text = "3D Skin", fontSize = 12.sp)
-                        LiquidGlassSwitch(
-                            checked = AuroraState.showSkinOnHome,
-                            onCheckedChange = {
-                                AuroraState.showSkinOnHome = it
-                                AuroraState.persist(context)
-                                onThemeChanged()
-                            }
-                        )
-                    }
                 }
             }
         }
 
-        // 2x3 translucent glass category tiles
-        for (rowIdx in 0..1) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+        // 2-column Bento layout
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            // LEFT COLUMN: Color Theme + Appearance Mode
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                for (colIdx in 0..2) {
-                    val cat = categories[rowIdx * 3 + colIdx]
-                    LiquidGlassCard(
-                        cornerRadius = 22.dp,
-                        onClick = { onOpenCategory(cat.id) },
-                        contentPadding = PaddingValues(14.dp),
-                        modifier = Modifier.weight(1f)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(cs.surfaceContainer)
+                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = "Color Theme",
+                            color = cs.onSurface,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Material 3 palette across all screens",
+                            color = cs.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        AuroraPreset.entries.forEach { preset ->
+                            val selected = AuroraState.preset == preset
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) cs.secondaryContainer else cs.surfaceContainerHigh)
+                                    .border(
+                                        width = if (selected) 1.5.dp else 0.75.dp,
+                                        color = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.45f),
+                                        shape = CircleShape
+                                    )
+                                    .clickable {
+                                        AuroraState.preset = preset
+                                        AuroraState.persist(context)
+                                        onThemeChanged()
+                                    }
+                                    .padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(13.dp)
+                                        .clip(CircleShape)
+                                        .background(preset.swatch)
+                                )
+                                Text(
+                                    text = preset.displayName,
+                                    color = if (selected) cs.onSecondaryContainer else cs.onSurface,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(cs.surfaceContainer)
+                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = "Appearance Mode",
+                            color = cs.onSurface,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Selected: ${AuroraState.themeMode.displayName}",
+                            color = cs.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(cs.surfaceContainerHigh)
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        ThemeMode.entries.forEach { mode ->
+                            val active = AuroraState.themeMode == mode
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.linearGradient(
-                                            0f to cat.tint.copy(alpha = 0.85f),
-                                            1f to cat.tint.copy(alpha = 0.45f)
-                                        ),
-                                        CircleShape
-                                    )
-                                    .border(1.1.dp, Color.White.copy(alpha = 0.78f), CircleShape),
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (active) cs.primary else Color.Transparent)
+                                    .clickable {
+                                        AuroraState.themeMode = mode
+                                        AuroraState.persist(context)
+                                        onThemeChanged()
+                                    }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (mode == ThemeMode.SYSTEM) "System" else mode.displayName,
+                                    color = if (active) cs.onPrimary else cs.onSurfaceVariant,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // RIGHT COLUMN: Wallpaper & Opacity + Quick Jumps
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(cs.surfaceContainer)
+                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Wallpaper & Opacity",
+                            color = cs.onSurface,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "${(AuroraState.glassOpacity * 100f).roundToInt()}%",
+                            color = cs.primary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Text(
+                        text = "Card readability over custom image or live video backgrounds",
+                        color = cs.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
+                    LiquidGlassSlider(
+                        value = AuroraState.glassOpacity,
+                        valueRange = 0.08f..0.65f,
+                        onValueChange = { AuroraState.glassOpacity = it },
+                        onValueChangeFinished = {
+                            AuroraState.persist(context)
+                            onThemeChanged()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(cs.surfaceContainerHigh)
+                            .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                            .clickable { onOpenCategory("appearance") }
+                            .padding(vertical = 9.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = AuroraIcons.Image,
+                            contentDescription = null,
+                            tint = cs.onSurface,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Browse Wallpapers & Skins",
+                            color = cs.onSurface,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(cs.surfaceContainer)
+                        .border(0.75.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Quick Jumps",
+                        color = cs.onSurface,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                    quickJumps.forEach { row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onOpenCategory(row.id) }
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(cs.secondaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = cat.icon,
-                                    contentDescription = cat.title,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    imageVector = row.icon,
+                                    contentDescription = null,
+                                    tint = cs.onSecondaryContainer,
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                GlassText(
-                                    text = cat.title,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                Text(
+                                    text = row.title,
+                                    color = cs.onSurface,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                GlassText(
-                                    text = cat.subtitle,
-                                    fontSize = 10.5.sp,
-                                    color = Color.White.copy(alpha = 0.80f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                Text(
+                                    text = row.badge,
+                                    color = cs.onSurfaceVariant,
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1
                                 )
-                                Spacer(modifier = Modifier.height(5.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.22f))
-                                        .border(0.7.dp, Color.White.copy(alpha = 0.55f), CircleShape)
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    GlassText(text = cat.pill, fontSize = 10.sp, fontWeight = FontWeight.Medium)
-                                }
                             }
+                            Icon(
+                                imageVector = AuroraIcons.ChevronRight,
+                                contentDescription = null,
+                                tint = cs.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
