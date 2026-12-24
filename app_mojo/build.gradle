@@ -1,5 +1,7 @@
 plugins {
     id 'com.android.application' version '8.11.1'
+    id 'org.jetbrains.kotlin.android' version '2.1.20'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.1.20'
     id 'de.undercouch.download' version '5.6.0'
     id 'org.ajoberstar.grgit' version '5.3.2'
 }
@@ -62,7 +64,7 @@ android {
         targetSdkVersion 36
         versionCode getDateSeconds()
         versionName getVersionName()
-        multiDexEnabled false //important
+        multiDexEnabled true
         resValue 'string', 'curseforge_api_key', getCFApiKey()
         resValue 'string', 'group_id', 'git.artdeell'
     }
@@ -124,6 +126,10 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
     bundle {
         language {
             enableSplit = false
@@ -139,6 +145,7 @@ android {
 
     buildFeatures {
         buildConfig true
+        compose true
     }
 }
 
@@ -308,6 +315,18 @@ dependencies {
 
     implementation project(":glfw:jni_bindings")
     implementation project(":sdl:jni_bindings")
+
+    // Jetpack Compose + Material 3 (Aurora Console Liquid Glass UI)
+    def composeBom = platform('androidx.compose:compose-bom:2025.05.00')
+    implementation composeBom
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.animation:animation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.0'
+
     // implementation 'net.sourceforge.streamsupport:streamsupport-cfuture:1.7.0'
 
     implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])

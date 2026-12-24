@@ -20,32 +20,34 @@ import android.widget.TextView;
 import androidx.appcompat.widget.SwitchCompat;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.aerix.compose.AuroraState;
 
 /**
- * Shared dark charcoal + warm cream UI builders matching the AERIX mockups across all feature tabs.
+ * Shared Aurora Console optical Liquid Glass UI builders for legacy Java/XML feature screens.
+ * Blends translucently over the animated Aurora horizon backdrop and live video wallpapers.
  */
 public final class AerixUi {
-    public static final int BG_DARK = 0xFF0D0D0F;
-    public static final int CARD_BG = 0xFF16161A;
-    public static final int CARD_ALT = 0xFF111114;
-    public static final int BORDER = 0xFF2A2A2F;
-    public static final int BORDER_STRONG = 0xFF42403C;
-    public static final int CREAM = 0xFFEDE8DF;
-    public static final int INK = 0xFF101012;
-    public static final int TEXT = 0xFFF1EDE6;
-    public static final int MUTED = 0xFF9C978E;
-    public static final int SUBTLE = 0xFF6B6862;
-    public static final int DANGER = 0xFFD9746D;
-    public static final int OK = 0xFF6FD08C;
+    public static final int BG_DARK = 0x00000000;
+    public static final int CARD_BG = 0x46102A36;
+    public static final int CARD_ALT = 0x380E222D;
+    public static final int BORDER = 0x80FFFFFF;
+    public static final int BORDER_STRONG = 0xB8FFFFFF;
+    public static final int CREAM = 0xFFF39376;
+    public static final int INK = 0xFFFFFFFF;
+    public static final int TEXT = 0xFFFFFFFF;
+    public static final int MUTED = 0xD8EEF6F9;
+    public static final int SUBTLE = 0xB0DCEAEF;
+    public static final int DANGER = 0xFFFF867A;
+    public static final int OK = 0xFF66E2A5;
 
     private AerixUi() {}
 
     public static int bgForTheme(Context c) {
-        return AerixStore.hasCustomBackground(c) ? 0x3808080A : BG_DARK;
+        return Color.TRANSPARENT;
     }
 
     public static int cardForTheme(Context c) {
-        return AerixStore.hasCustomBackground(c) ? 0x99121216 : CARD_BG;
+        return AuroraState.legacyGlassCardColor();
     }
 
     public static int dp(Context c, float v) {
@@ -60,10 +62,24 @@ public final class AerixUi {
         return gd;
     }
 
+    public static GradientDrawable glassGradient(int topColor, int bottomColor, int stroke, float radiusPx, int strokePx) {
+        GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{topColor, bottomColor});
+        gd.setCornerRadius(radiusPx);
+        if (strokePx > 0) gd.setStroke(strokePx, stroke);
+        return gd;
+    }
+
     public static LinearLayout card(Context c, int padDp) {
         LinearLayout ll = new LinearLayout(c);
         ll.setOrientation(LinearLayout.VERTICAL);
-        ll.setBackground(roundRect(CARD_BG, BORDER, dp(c, 12), Math.max(1, dp(c, 1))));
+        ll.setBackground(glassGradient(
+                AuroraState.legacyGlassCardColor(),
+                0x2E0B1D26,
+                AuroraState.legacyGlassStrokeColor(),
+                dp(c, 20),
+                Math.max(1, dp(c, 1))));
         int p = dp(c, padDp);
         ll.setPadding(p, p, p, p);
         return ll;
@@ -85,6 +101,7 @@ public final class AerixUi {
         tv.setText(text);
         tv.setTextColor(TEXT);
         tv.setTextSize(sp);
+        tv.setShadowLayer(6f, 0f, 1.5f, 0x55000000);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return tv;
     }
@@ -94,6 +111,7 @@ public final class AerixUi {
         tv.setText(text);
         tv.setTextColor(color);
         tv.setTextSize(sp);
+        tv.setShadowLayer(4f, 0f, 1f, 0x44000000);
         return tv;
     }
 
@@ -102,13 +120,13 @@ public final class AerixUi {
         b.setText(text);
         b.setAllCaps(true);
         b.setTextSize(11.5f);
-        b.setTextColor(INK);
+        b.setTextColor(Color.WHITE);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setLetterSpacing(0.08f);
-        b.setBackground(roundRect(CREAM, CREAM, dp(c, 9), 0));
-        b.setMinHeight(dp(c, 36));
-        b.setMinimumHeight(dp(c, 36));
-        b.setPadding(dp(c, 14), 0, dp(c, 14), 0);
+        b.setBackground(glassGradient(AuroraState.legacyAccentColor(), 0xEEFFC178, 0xE6FFFFFF, dp(c, 999), Math.max(1, dp(c, 1))));
+        b.setMinHeight(dp(c, 38));
+        b.setMinimumHeight(dp(c, 38));
+        b.setPadding(dp(c, 18), 0, dp(c, 18), 0);
         return b;
     }
 
@@ -120,17 +138,18 @@ public final class AerixUi {
         b.setTextColor(TEXT);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setLetterSpacing(0.08f);
-        b.setBackground(roundRect(CARD_ALT, BORDER_STRONG, dp(c, 9), Math.max(1, dp(c, 1))));
+        b.setBackground(roundRect(0x30FFFFFF, BORDER_STRONG, dp(c, 999), Math.max(1, dp(c, 1))));
         b.setMinHeight(dp(c, 36));
         b.setMinimumHeight(dp(c, 36));
-        b.setPadding(dp(c, 12), 0, dp(c, 12), 0);
+        b.setPadding(dp(c, 14), 0, dp(c, 14), 0);
         return b;
     }
 
     public static ImageButton iconButton(Context c, int resId) {
         ImageButton b = new ImageButton(c);
         b.setImageResource(resId);
-        b.setBackground(roundRect(CARD_ALT, BORDER, dp(c, 9), Math.max(1, dp(c, 1))));
+        b.setColorFilter(Color.WHITE);
+        b.setBackground(roundRect(0x32FFFFFF, BORDER, dp(c, 999), Math.max(1, dp(c, 1))));
         b.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int p = dp(c, 8);
         b.setPadding(p, p, p, p);
@@ -144,8 +163,8 @@ public final class AerixUi {
         et.setTextColor(TEXT);
         et.setHintTextColor(SUBTLE);
         et.setTextSize(13f);
-        et.setBackground(roundRect(CARD_ALT, BORDER, dp(c, 9), Math.max(1, dp(c, 1))));
-        et.setPadding(dp(c, 12), dp(c, 8), dp(c, 12), dp(c, 8));
+        et.setBackground(roundRect(0x2EFFFFFF, BORDER, dp(c, 999), Math.max(1, dp(c, 1))));
+        et.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
         et.setSingleLine(true);
         return et;
     }
@@ -157,8 +176,8 @@ public final class AerixUi {
         tv.setTextSize(10f);
         tv.setSingleLine(true);
         tv.setEllipsize(TextUtils.TruncateAt.END);
-        tv.setBackground(roundRect(bg, BORDER, dp(c, 6), Math.max(1, dp(c, 1))));
-        tv.setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3));
+        tv.setBackground(roundRect(bg, 0x80FFFFFF, dp(c, 999), Math.max(1, dp(c, 1))));
+        tv.setPadding(dp(c, 9), dp(c, 3), dp(c, 9), dp(c, 3));
         return tv;
     }
 

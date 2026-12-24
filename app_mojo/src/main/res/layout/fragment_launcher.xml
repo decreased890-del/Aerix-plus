@@ -1,125 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/fragment_menu_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent">
 
-    <!-- Interactive 3D 360-degree rotatable Minecraft character model (hidden by default for blank black dashboard) -->
+    <!-- Optional interactive 3D Minecraft character overlay (hidden by default; enable in Settings > 3D Skin) -->
     <git.artdeell.mojo.aerix.MinecraftSkin3DView
         android:id="@+id/hero_skin_3d"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="34dp"
-        android:layout_marginBottom="92dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_width="220dp"
+        android:layout_height="300dp"
+        android:layout_gravity="center_horizontal|top"
+        android:layout_marginTop="60dp"
+        android:visibility="gone" />
 
-    <!-- Subtle hint chip under character -->
-    <TextView
-        android:id="@+id/hero_rotate_hint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        android:fontFamily="sans-serif-medium"
-        android:letterSpacing="0.16"
-        android:text="DRAG TO ROTATE 360°"
-        android:textColor="#5E5B55"
-        android:textSize="9sp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/play_button"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+    <!-- Full-bleed Aurora Console Liquid Glass Compose dashboard (3D carousel + coral PLAY pill) -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/aurora_home_compose"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
-    <!-- Subtle bottom gradient scrim for pill contrast -->
-    <View
-        android:id="@+id/hero_bottom_scrim"
-        android:layout_width="0dp"
-        android:layout_height="112dp"
-        android:background="@drawable/aerix_hero_bottom_scrim"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
-
-    <!-- BOTTOM CENTER ACTION STACK: PLAY PILL + VERSION PILL -->
-    <LinearLayout
-        android:id="@+id/play_button"
-        android:layout_width="228dp"
-        android:layout_height="50dp"
-        android:layout_marginBottom="10dp"
-        android:background="@drawable/aerix_play_button"
-        android:clickable="true"
-        android:elevation="6dp"
-        android:focusable="true"
-        android:gravity="center"
-        android:orientation="horizontal"
-        app:layout_constraintBottom_toTopOf="@id/version_selector_pill"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_aerix_play" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.24"
-            android:text="@string/main_play"
-            android:textAllCaps="true"
-            android:textColor="@color/aerix_play_text"
-            android:textSize="16sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/version_selector_pill"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginBottom="14dp"
-        android:background="@drawable/aerix_version_pill"
-        android:clickable="true"
-        android:contentDescription="@string/aerix_select_version"
-        android:focusable="true"
-        android:gravity="center"
-        android:minWidth="160dp"
-        android:orientation="horizontal"
-        android:paddingStart="18dp"
-        android:paddingEnd="14dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <TextView
-            android:id="@+id/version_selector_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.14"
-            android:maxLines="1"
-            android:maxWidth="210dp"
-            android:textAllCaps="true"
-            android:textColor="#E8E3DA"
-            android:textSize="10.5sp"
-            tools:text="VANILLA 1.21.4" />
-
-        <ImageView
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:layout_marginStart="8dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_aerix_chevron_down" />
-    </LinearLayout>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

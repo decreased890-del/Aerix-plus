@@ -1,24 +1,38 @@
 package git.artdeell.mojo;
 
-import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import android.Manifest;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.SurfaceTexture;
+import android.graphics.drawable.ColorDrawable;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Bundle;
 import android.system.Os;
+import android.view.Gravity;
+import android.view.Surface;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.compose.ui.platform.ViewCompositionStrategy;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
@@ -27,23 +41,36 @@ import androidx.fragment.app.FragmentManager;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.mojo.authenticator.accounts.Accounts;
-import git.artdeell.mojo.extra.ExtraConstants;
-import git.artdeell.mojo.extra.ExtraCore;
-import git.artdeell.mojo.extra.ExtraListener;
+import java.io.File;
+import java.io.FileInputStream;
+
 import git.artdeell.mojo.aerix.AerixAiFragment;
 import git.artdeell.mojo.aerix.AerixAiSettingsFragment;
 import git.artdeell.mojo.aerix.AerixAiVoiceFragment;
 import git.artdeell.mojo.aerix.AerixHubFragment;
+import git.artdeell.mojo.aerix.AerixStore;
+import git.artdeell.mojo.aerix.AerixUi;
+import git.artdeell.mojo.aerix.BackgroundPickerFragment;
 import git.artdeell.mojo.aerix.ControlMarketplaceFragment;
 import git.artdeell.mojo.aerix.CrosshairSettingsFragment;
 import git.artdeell.mojo.aerix.FloatingOverlaySettingsFragment;
 import git.artdeell.mojo.aerix.ModUpdatesFragment;
 import git.artdeell.mojo.aerix.PlaytimeStatsFragment;
+import git.artdeell.mojo.aerix.ProjectDetailFragment;
+import git.artdeell.mojo.aerix.ProjectVersionsFragment;
 import git.artdeell.mojo.aerix.QuickAppsFragment;
 import git.artdeell.mojo.aerix.ServersFragment;
+import git.artdeell.mojo.aerix.SkinPickerFragment;
 import git.artdeell.mojo.aerix.StorageCleanerFragment;
 import git.artdeell.mojo.aerix.VoiceMacrosFragment;
+import git.artdeell.mojo.aerix.compose.AuroraBackdropBridge;
+import git.artdeell.mojo.aerix.compose.AuroraNavBridge;
+import git.artdeell.mojo.aerix.compose.AuroraState;
+import git.artdeell.mojo.authenticator.accounts.Account;
+import git.artdeell.mojo.authenticator.accounts.Accounts;
+import git.artdeell.mojo.extra.ExtraConstants;
+import git.artdeell.mojo.extra.ExtraCore;
+import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.mojo.fragments.InstanceEditorFragment;
 import git.artdeell.mojo.fragments.LibraryFragment;
 import git.artdeell.mojo.fragments.LocalLoginFragment;
@@ -56,43 +83,27 @@ import git.artdeell.mojo.fragments.WebViewCompletionFragment;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceInstaller;
 import git.artdeell.mojo.instances.Instances;
-import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
-import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
 import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 import git.artdeell.mojo.progresskeeper.TaskCountListener;
 import git.artdeell.mojo.services.ProgressServiceKeeper;
-import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Matrix;
-import android.graphics.SurfaceTexture;
-import android.media.MediaPlayer;
-import android.view.Gravity;
-import android.view.Surface;
-import android.view.TextureView;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.PopupWindow;
-import android.widget.TextView;
-import android.graphics.drawable.ColorDrawable;
-import java.io.File;
-import git.artdeell.mojo.aerix.AerixStore;
-import git.artdeell.mojo.aerix.AerixUi;
-import git.artdeell.mojo.aerix.BackgroundPickerFragment;
-import git.artdeell.mojo.aerix.ProjectDetailFragment;
-import git.artdeell.mojo.aerix.ProjectVersionsFragment;
-import git.artdeell.mojo.aerix.SkinPickerFragment;
 import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
+import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.mojo.utils.NotificationUtils;
+import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
+import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 
 public class LauncherActivity extends BaseActivity {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;
+    private ComposeView mAuroraBackdropView;
+    private ComposeView mAuroraTopNavView;
+    private View mTopLeftAnchor;
+    private View mTopRightAnchor;
     private ImageView mBgImageView;
     private TextureView mBgVideoView;
     private View mBgScrimView;
@@ -101,23 +112,12 @@ public class LauncherActivity extends BaseActivity {
     private String mActiveBgVideoPath = "";
     private String mTargetBgVideoPath = "";
     private boolean mBgVideoListenerAttached = false;
-    private ImageButton mHomeEditButton;
-    private View mTopBar;
-    private View mSidebarRail;
-    private ImageButton mNavHomeButton;
-    private ImageButton mNavInstancesButton;
-    private ImageButton mNavModsButton;
-    private ImageButton mNavQuickAppsButton;
-    private ImageButton mNavAiButton;
-    private ImageButton mNavServersButton;
-    private ImageButton mNavToolsButton;
-    private ImageButton mSettingsButton;
     private ProgressLayout mProgressLayout;
     private ProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
     private static ActivityResultLauncher<String> mRequestPermissionLauncher;
 
-    /* Updates active rail highlight and header layering per visible fragment */
+    /* Updates active top glass pill highlight & transparency per visible fragment */
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
@@ -127,116 +127,37 @@ public class LauncherActivity extends BaseActivity {
 
     /* Listener for the back button in settings */
     private final ExtraListener<String> mBackPreferenceListener = (key, value) -> {
-        if(value.equals("true")) onBackPressed();
+        if (value.equals("true")) onBackPressed();
         return false;
     };
 
     /* Listener for the auth method selection screen */
     private final ExtraListener<Boolean> mSelectAuthMethod = (key, value) -> {
-        // The "false" value is used to stop auth method selection
         FragmentManager manager = getSupportFragmentManager();
-        if(!value || manager.isStateSaved()) return false;
+        if (!value || manager.isStateSaved()) return false;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        // Allow starting the add account only from the main menu, should it be moved to fragment itself ?
-        if(!(fragment instanceof MainMenuFragment)) return false;
-
+        if (!(fragment instanceof MainMenuFragment)) return false;
         Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
         return false;
     };
 
-    private final View.OnClickListener mHomeButtonListener = v -> {
-        FragmentManager manager = getSupportFragmentManager();
-        if (manager.isStateSaved()) return;
-        Tools.backToMainMenu(this);
-    };
-
-    private final View.OnClickListener mInstancesButtonListener = v -> {
-        FragmentManager manager = getSupportFragmentManager();
-        if (manager.isStateSaved()) return;
-        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if (!(fragment instanceof LibraryFragment)) {
-            Tools.swapFragment(this, LibraryFragment.class, LibraryFragment.TAG, null);
-        }
-    };
-
-    private final View.OnClickListener mModsButtonListener = v -> {
-        FragmentManager manager = getSupportFragmentManager();
-        if (manager.isStateSaved()) return;
-        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if (!(fragment instanceof SearchModFragment)) {
-            Tools.swapFragment(this, SearchModFragment.class, SearchModFragment.TAG, null);
-        }
-    };
-
-    private final View.OnClickListener mQuickAppsButtonListener = v -> {
-        FragmentManager manager = getSupportFragmentManager();
-        if (manager.isStateSaved()) return;
-        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if (!(fragment instanceof QuickAppsFragment)) {
-            Tools.swapFragment(this, QuickAppsFragment.class, QuickAppsFragment.TAG, null);
-        }
-    };
-
-    private final View.OnClickListener mAiButtonListener = v -> {
-        FragmentManager manager = getSupportFragmentManager();
-        if (manager.isStateSaved()) return;
-        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if (!(fragment instanceof AerixAiFragment)) {
-            Tools.swapFragment(this, AerixAiFragment.class, AerixAiFragment.TAG, null);
-        }
-    };
-
-    private final View.OnClickListener mServersButtonListener = v -> {
-        FragmentManager manager = getSupportFragmentManager();
-        if (manager.isStateSaved()) return;
-        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if (!(fragment instanceof ServersFragment)) {
-            Tools.swapFragment(this, ServersFragment.class, ServersFragment.TAG, null);
-        }
-    };
-
-    private final View.OnClickListener mToolsButtonListener = v -> {
-        FragmentManager manager = getSupportFragmentManager();
-        if (manager.isStateSaved()) return;
-        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if (!(fragment instanceof AerixHubFragment)) {
-            Tools.swapFragment(this, AerixHubFragment.class, AerixHubFragment.TAG, null);
-        }
-    };
-
-    /* Listener for the settings fragment */
-    private final View.OnClickListener mSettingButtonListener = v -> {
-        FragmentManager manager = getSupportFragmentManager();
-        if(manager.isStateSaved()) return;
-        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if(fragment instanceof LauncherPreferenceFragment){
-            Tools.backToMainMenu(this);
-        } else {
-            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
-        }
-    };
-
     private final ExtraListener<Boolean> mLaunchGameListener = (key, value) -> {
-        if(!ProgressLayout.ensureNoOngoingTasks(this)) return false;
+        if (!ProgressLayout.ensureNoOngoingTasks(this)) return false;
 
         Instance selectedInstance = Instances.loadSelectedInstance();
-
-        if(selectedInstance == null) {
+        if (selectedInstance == null) {
             Toast.makeText(this, R.string.no_instance, Toast.LENGTH_LONG).show();
             return false;
         }
-
-        if(selectedInstance.installer != null) {
+        if (selectedInstance.installer != null) {
             selectedInstance.installer.start();
             return false;
         }
-
-        if (!Tools.isValidString(selectedInstance.versionId)){
+        if (!Tools.isValidString(selectedInstance.versionId)) {
             Toast.makeText(this, R.string.error_no_version, Toast.LENGTH_LONG).show();
             return false;
         }
-
-        if(Accounts.getCurrent() == null){
+        if (Accounts.getCurrent() == null) {
             Toast.makeText(this, R.string.no_saved_accounts, Toast.LENGTH_LONG).show();
             ExtraCore.setValue(ExtraConstants.SELECT_AUTH_METHOD, true);
             return false;
@@ -253,9 +174,7 @@ public class LauncherActivity extends BaseActivity {
     };
 
     private final TaskCountListener mDoubleLaunchPreventionListener = taskCount -> {
-        // Hide the notification that starts the game if there are tasks executing.
-        // Prevents the user from trying to launch the game with tasks ongoing.
-        if(taskCount > 0) {
+        if (taskCount > 0) {
             Tools.runOnUiThread(() ->
                     mNotificationManager.cancel(NotificationUtils.NOTIFICATION_ID_GAME_START)
             );
@@ -276,13 +195,13 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AuroraState.syncFromStore(this);
         setContentView(R.layout.activity_mojo_ui);
         MoJsonDownloader.prepareSubstitutionMap(getAssets());
 
         try {
             Os.setenv("TMPDIR", Tools.DIR_CACHE.getAbsolutePath(), true);
-         }
-        catch (Exception e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
 
@@ -290,37 +209,29 @@ public class LauncherActivity extends BaseActivity {
 
         getWindow().setBackgroundDrawable(null);
         bindViews();
-        if (mHomeEditButton != null) {
-            mHomeEditButton.setOnClickListener(this::showHomeEditMenu);
-        }
+        setupAuroraComposeShell();
         applyCustomBackgroundNow();
+
         mRequestPermissionLauncher = this.registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 isAllowed -> {
-                    if(!isAllowed) Tools.runOnUiThread(() -> Toast.makeText(this, R.string.notification_permission_toast, Toast.LENGTH_LONG).show());
+                    if (!isAllowed) {
+                        Tools.runOnUiThread(() -> Toast.makeText(this, R.string.notification_permission_toast, Toast.LENGTH_LONG).show());
+                    }
                 }
         );
         checkNotificationPermission();
-        if(LauncherPreferences.PREF_MIGRATION_NOTICE)
+        if (LauncherPreferences.PREF_MIGRATION_NOTICE) {
             MojoApplication.sExecutorService.submit(this::checkPreviousInstalls);
+        }
 
         mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         ProgressKeeper.addTaskCountListener(mDoubleLaunchPreventionListener);
         ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
 
-        mNavHomeButton.setOnClickListener(mHomeButtonListener);
-        mNavInstancesButton.setOnClickListener(mInstancesButtonListener);
-        mNavModsButton.setOnClickListener(mModsButtonListener);
-        mNavQuickAppsButton.setOnClickListener(mQuickAppsButtonListener);
-        mNavAiButton.setOnClickListener(mAiButtonListener);
-        mNavServersButton.setOnClickListener(mServersButtonListener);
-        mNavToolsButton.setOnClickListener(mToolsButtonListener);
-        mSettingsButton.setOnClickListener(mSettingButtonListener);
-
         ProgressKeeper.addTaskCountListener(mProgressLayout);
         ExtraCore.addExtraListener(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.addExtraListener(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
-
         ExtraCore.addExtraListener(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
 
         new AsyncVersionList().getVersionList(versions -> ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions));
@@ -337,57 +248,121 @@ public class LauncherActivity extends BaseActivity {
         if (initial != null) updateShellForFragment(initial);
     }
 
+    private void setupAuroraComposeShell() {
+        mAuroraBackdropView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraBackdropBridge.bindBackdrop(mAuroraBackdropView);
+
+        mAuroraTopNavView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraNavBridge.bindTopBar(
+                mAuroraTopNavView,
+                this::navigateToTab,
+                () -> {
+                    FragmentManager fm = getSupportFragmentManager();
+                    if (fm.isStateSaved()) return;
+                    Fragment cur = fm.findFragmentById(mFragmentView.getId());
+                    if (!(cur instanceof AerixHubFragment)) {
+                        Tools.swapFragment(this, AerixHubFragment.class, AerixHubFragment.TAG, null);
+                    }
+                },
+                () -> {
+                    FragmentManager fm = getSupportFragmentManager();
+                    if (fm.isStateSaved()) return;
+                    Fragment cur = fm.findFragmentById(mFragmentView.getId());
+                    if (cur instanceof LauncherPreferenceFragment && cur.getClass() == LauncherPreferenceFragment.class) {
+                        Tools.backToMainMenu(this);
+                    } else {
+                        Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+                    }
+                },
+                this::showAccountSwitcherMenu,
+                this::showHomeEditMenu,
+                this::getCurrentAccountAvatar
+        );
+    }
+
+    private void navigateToTab(String tabId) {
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.isStateSaved()) return;
+        Fragment cur = fm.findFragmentById(mFragmentView.getId());
+        switch (tabId) {
+            case "play":
+                if (!(cur instanceof MainMenuFragment)) Tools.backToMainMenu(this);
+                break;
+            case "library":
+                if (!(cur instanceof LibraryFragment)) {
+                    Tools.swapFragment(this, LibraryFragment.class, LibraryFragment.TAG, null);
+                }
+                break;
+            case "discover":
+                if (!(cur instanceof SearchModFragment)) {
+                    Tools.swapFragment(this, SearchModFragment.class, SearchModFragment.TAG, null);
+                }
+                break;
+            case "servers":
+                if (!(cur instanceof ServersFragment)) {
+                    Tools.swapFragment(this, ServersFragment.class, ServersFragment.TAG, null);
+                }
+                break;
+            case "ai":
+                if (!(cur instanceof AerixAiFragment)) {
+                    Tools.swapFragment(this, AerixAiFragment.class, AerixAiFragment.TAG, null);
+                }
+                break;
+        }
+    }
+
+    private Bitmap getCurrentAccountAvatar() {
+        try {
+            Account cur = Accounts.getCurrent();
+            if (cur != null) {
+                AuroraState.updateAccountName(cur.username);
+                return cur.getSkinFace();
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
     private void updateShellForFragment(@NonNull Fragment f) {
         boolean isHome = f instanceof MainMenuFragment;
+        boolean isComposeNative = isHome
+                || f instanceof LibraryFragment
+                || f instanceof AerixHubFragment
+                || (f.getClass() == LauncherPreferenceFragment.class);
         boolean isAuthFullscreen = f instanceof SelectAuthFragment
                 || f instanceof LocalLoginFragment
                 || f instanceof WebViewCompletionFragment;
         boolean isInstances = f instanceof LibraryFragment || f instanceof InstanceEditorFragment || f instanceof ProfileTypeSelectFragment;
         boolean isMods = f instanceof SearchModFragment || f instanceof ProjectDetailFragment || f instanceof ProjectVersionsFragment;
-        boolean isQuickApps = f instanceof QuickAppsFragment || f instanceof FloatingOverlaySettingsFragment;
         boolean isAi = f instanceof AerixAiFragment || f instanceof AerixAiVoiceFragment || f instanceof AerixAiSettingsFragment || f instanceof VoiceMacrosFragment;
         boolean isServers = f instanceof ServersFragment;
-        boolean isTools = f instanceof AerixHubFragment || f instanceof CrosshairSettingsFragment
+        boolean isTools = f instanceof AerixHubFragment || f instanceof QuickAppsFragment
+                || f instanceof FloatingOverlaySettingsFragment || f instanceof CrosshairSettingsFragment
                 || f instanceof ModUpdatesFragment || f instanceof ControlMarketplaceFragment
                 || f instanceof StorageCleanerFragment || f instanceof PlaytimeStatsFragment;
         boolean isSettings = f instanceof LauncherPreferenceFragment;
 
-        mSidebarRail.setVisibility(isAuthFullscreen ? View.GONE : View.VISIBLE);
-        mTopBar.setVisibility(isHome ? View.VISIBLE : View.GONE);
+        mAuroraTopNavView.setVisibility(isAuthFullscreen ? View.GONE : View.VISIBLE);
 
-        // Live transparency across ALL dark launcher surfaces when a custom background is active
-        boolean hasBg = AerixStore.hasCustomBackground(this);
-        mSidebarRail.setBackgroundColor(hasBg ? 0x800B0B0F : 0xFF0E0E11);
-        if (f.getView() != null && !isHome && !(f instanceof BackgroundPickerFragment) && !(f instanceof SkinPickerFragment)) {
-            applySurfaceTransparency(f.getView(), hasBg);
-        }
+        if (isHome) AuroraState.setTab("play");
+        else if (isInstances) AuroraState.setTab("library");
+        else if (isMods) AuroraState.setTab("discover");
+        else if (isServers) AuroraState.setTab("servers");
+        else if (isAi) AuroraState.setTab("ai");
+        else if (isTools) AuroraState.setTab("tools");
+        else if (isSettings) AuroraState.setTab("settings");
 
-        setRailItemActive(mNavHomeButton, isHome);
-        setRailItemActive(mNavInstancesButton, isInstances);
-        setRailItemActive(mNavModsButton, isMods);
-        setRailItemActive(mNavQuickAppsButton, isQuickApps);
-        setRailItemActive(mNavAiButton, isAi);
-        setRailItemActive(mNavServersButton, isServers);
-        setRailItemActive(mNavToolsButton, isTools);
-        setRailItemActive(mSettingsButton, isSettings);
-
-        ViewGroup.LayoutParams lp = mFragmentView.getLayoutParams();
-        if (lp instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-            if (mlp.topMargin != 0) {
-                mlp.topMargin = 0;
-                mFragmentView.setLayoutParams(mlp);
+        // Automatically soften opaque dark legacy backgrounds so Aurora Horizon / live video shines through
+        if (f.getView() != null && !isComposeNative && !isAuthFullscreen) {
+            applySurfaceTransparency(f.getView());
+            int topSafePx = dp(64);
+            if (f.getView().getPaddingTop() < topSafePx) {
+                f.getView().setPadding(
+                        f.getView().getPaddingLeft(),
+                        topSafePx,
+                        f.getView().getPaddingRight(),
+                        f.getView().getPaddingBottom()
+                );
             }
-        }
-        mTopBar.setBackgroundColor(Color.TRANSPARENT);
-    }
-
-    private void setRailItemActive(@NonNull ImageButton button, boolean active) {
-        button.setBackgroundResource(active ? R.drawable.aerix_rail_item_active : R.drawable.aerix_rail_item_ripple);
-        if (active) {
-            button.setColorFilter(Color.parseColor("#F1EDE6"));
-        } else {
-            button.setColorFilter(Color.parseColor("#9C978E"));
         }
     }
 
@@ -398,6 +373,7 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        AuroraState.syncFromStore(this);
         ContextExecutor.setActivity(this);
         InstanceInstaller.postInstallCheck(this);
         if (mBgMediaPlayer != null) {
@@ -442,75 +418,60 @@ public class LauncherActivity extends BaseActivity {
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
-
         getSupportFragmentManager().unregisterFragmentLifecycleCallbacks(mFragmentCallbackListener);
     }
 
-    /** Custom implementation to feel more natural when a backstack isn't present */
     @Override
     public void onBackPressed() {
         MicrosoftLoginFragment fragment = (MicrosoftLoginFragment) getVisibleFragment(MicrosoftLoginFragment.TAG);
-        if(fragment != null){
-            if(fragment.canGoBack()){
-                fragment.goBack();
-                return;
-            }
+        if (fragment != null && fragment.canGoBack()) {
+            fragment.goBack();
+            return;
         }
-
         super.onBackPressed();
     }
 
     @SuppressWarnings("SameParameterValue")
-    private Fragment getVisibleFragment(String tag){
+    private Fragment getVisibleFragment(String tag) {
         Fragment fragment = getSupportFragmentManager().findFragmentByTag(tag);
-        if(fragment != null && fragment.isVisible()) {
-            return fragment;
-        }
-        return null;
-    }
-
-    @SuppressWarnings("unused")
-    private Fragment getVisibleFragment(int id){
-        Fragment fragment = getSupportFragmentManager().findFragmentById(id);
-        if(fragment != null && fragment.isVisible()) {
-            return fragment;
-        }
+        if (fragment != null && fragment.isVisible()) return fragment;
         return null;
     }
 
     public void askForPermission(int minApi, final String permission) {
-        if(Build.VERSION.SDK_INT < minApi) return;
+        if (Build.VERSION.SDK_INT < minApi) return;
         mRequestPermissionLauncher.launch(permission);
     }
+
     public boolean checkForPermission(int minApi, final String permission) {
         return Build.VERSION.SDK_INT < minApi ||
                 ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_DENIED;
     }
+
     public boolean checkForPermissionRationale(int minApi, final String permission) {
         return checkForPermission(minApi, permission) || ActivityCompat.shouldShowRequestPermissionRationale(this, permission);
     }
 
     private void checkNotificationPermission() {
-        if(LauncherPreferences.PREF_SKIP_NOTIFICATION_PERMISSION_CHECK ||
-            this.checkForPermission(33, Manifest.permission.POST_NOTIFICATIONS)) {
+        if (LauncherPreferences.PREF_SKIP_NOTIFICATION_PERMISSION_CHECK ||
+                this.checkForPermission(33, Manifest.permission.POST_NOTIFICATIONS)) {
             return;
         }
         showNotificationPermissionReasoning();
     }
 
-    // Call async
-    private void checkPreviousInstalls(){
+    private void checkPreviousInstalls() {
         final String[] packages = {"git.artdeell.mjlaunch", "git.artdeell.mjlaunch.debug", "git.artdeell.mjlaunch.pub"};
-        for(String s : packages){
+        for (String s : packages) {
             Intent i = getPackageManager().getLaunchIntentForPackage(s);
-            if(i == null) continue;
+            if (i == null) continue;
             Tools.runOnUiThread(() ->
                     new AlertDialog.Builder(this)
-                        .setTitle(R.string.migration_progress_warning_title)
-                        .setMessage(R.string.migration_notice)
-                        .setPositiveButton(android.R.string.ok, (d, button) -> LauncherPreferences.DEFAULT_PREF.edit().putBoolean("migrationNotice", false).apply())
-                        .setOnDismissListener(d -> LauncherPreferences.PREF_MIGRATION_NOTICE = false)
-                        .show());
+                            .setTitle(R.string.migration_progress_warning_title)
+                            .setMessage(R.string.migration_notice)
+                            .setPositiveButton(android.R.string.ok, (d, button) -> LauncherPreferences.DEFAULT_PREF.edit().putBoolean("migrationNotice", false).apply())
+                            .setOnDismissListener(d -> LauncherPreferences.PREF_MIGRATION_NOTICE = false)
+                            .show());
             break;
         }
     }
@@ -521,7 +482,7 @@ public class LauncherActivity extends BaseActivity {
                 .setMessage(R.string.notification_permission_dialog_text)
                 .setPositiveButton(android.R.string.ok, (d, w) ->
                         askForPermission(33, Manifest.permission.POST_NOTIFICATIONS))
-                .setNegativeButton(android.R.string.cancel, (d, w)-> handleNoNotificationPermission())
+                .setNegativeButton(android.R.string.cancel, (d, w) -> handleNoNotificationPermission())
                 .show();
     }
 
@@ -532,64 +493,95 @@ public class LauncherActivity extends BaseActivity {
                 .apply();
     }
 
-    /** Stuff all the view boilerplate here */
-    private void bindViews(){
+    private void bindViews() {
         mFragmentView = findViewById(R.id.container_fragment);
+        mAuroraBackdropView = findViewById(R.id.aurora_backdrop_compose);
+        mAuroraTopNavView = findViewById(R.id.aurora_top_nav_compose);
+        mTopLeftAnchor = findViewById(R.id.aurora_top_left_anchor);
+        mTopRightAnchor = findViewById(R.id.aurora_top_right_anchor);
         mBgImageView = findViewById(R.id.aerix_bg_image);
         mBgVideoView = findViewById(R.id.aerix_bg_video);
         mBgScrimView = findViewById(R.id.aerix_bg_scrim);
-        mHomeEditButton = findViewById(R.id.aerix_home_edit_button);
-        mTopBar = findViewById(R.id.aerix_top_bar);
-        mSidebarRail = findViewById(R.id.aerix_sidebar_rail);
-        mNavHomeButton = findViewById(R.id.nav_home_button);
-        mNavInstancesButton = findViewById(R.id.nav_instances_button);
-        mNavModsButton = findViewById(R.id.nav_mods_button);
-        mNavQuickAppsButton = findViewById(R.id.nav_quick_apps_button);
-        mNavAiButton = findViewById(R.id.nav_ai_button);
-        mNavServersButton = findViewById(R.id.nav_servers_button);
-        mNavToolsButton = findViewById(R.id.nav_tools_button);
-        mSettingsButton = findViewById(R.id.setting_button);
         mProgressLayout = findViewById(R.id.progress_layout);
     }
 
-    private void showHomeEditMenu(View anchor) {
+    private void showHomeEditMenu() {
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setBackground(AerixUi.roundRect(0xEE16161A, 0xFF2E2E35, AerixUi.dp(this, 12), 1));
-        int p = AerixUi.dp(this, 6);
+        menu.setBackground(AerixUi.glassGradient(0x90122A36, 0x800B1C25, 0xB8FFFFFF, AerixUi.dp(this, 18), 1));
+        int p = AerixUi.dp(this, 8);
         menu.setPadding(p, p, p, p);
 
-        PopupWindow popup = new PopupWindow(menu, AerixUi.dp(this, 178), ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        PopupWindow popup = new PopupWindow(menu, AerixUi.dp(this, 196), ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popup.setOutsideTouchable(true);
-        popup.setElevation(AerixUi.dp(this, 12));
+        popup.setElevation(AerixUi.dp(this, 14));
 
-        menu.addView(buildEditOption(R.drawable.ic_aerix_image, "Background", () -> {
+        menu.addView(buildPopupOption(R.drawable.ic_aerix_image, "Backgrounds", () -> {
             popup.dismiss();
             Tools.swapFragment(this, BackgroundPickerFragment.class, BackgroundPickerFragment.TAG, null);
         }));
-        menu.addView(buildEditOption(R.drawable.ic_aerix_user, "Skins", () -> {
+        menu.addView(buildPopupOption(R.drawable.ic_aerix_user, "Skins & 3D", () -> {
             popup.dismiss();
             Tools.swapFragment(this, SkinPickerFragment.class, SkinPickerFragment.TAG, null);
         }));
-        popup.showAsDropDown(anchor, -AerixUi.dp(this, 120), AerixUi.dp(this, 8), Gravity.START);
+        menu.addView(buildPopupOption(R.drawable.ic_aerix_sliders, "Themes", () -> {
+            popup.dismiss();
+            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+        }));
+        popup.showAsDropDown(mTopLeftAnchor, 0, AerixUi.dp(this, 6), Gravity.START);
     }
 
-    private View buildEditOption(int iconRes, String label, Runnable action) {
+    private void showAccountSwitcherMenu() {
+        LinearLayout menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setBackground(AerixUi.glassGradient(0x98122A36, 0x880B1C25, 0xB8FFFFFF, AerixUi.dp(this, 18), 1));
+        int p = AerixUi.dp(this, 8);
+        menu.setPadding(p, p, p, p);
+
+        PopupWindow popup = new PopupWindow(menu, AerixUi.dp(this, 236), ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(AerixUi.dp(this, 14));
+
+        try {
+            Accounts loaded = Accounts.load();
+            for (int i = 0; i < loaded.accounts.size(); i++) {
+                final Account acc = loaded.accounts.get(i);
+                final boolean active = (i == loaded.selectionIndex);
+                String label = active ? "●  " + acc.username : acc.username;
+                menu.addView(buildPopupOption(R.drawable.ic_aerix_user, label, () -> {
+                    popup.dismiss();
+                    Accounts.setCurrent(acc);
+                    AuroraState.updateAccountName(acc.username);
+                    Toast.makeText(this, "Switched to " + acc.username, Toast.LENGTH_SHORT).show();
+                }));
+            }
+        } catch (Exception ignored) {}
+
+        menu.addView(buildPopupOption(R.drawable.ic_add, "Add / Manage Account", () -> {
+            popup.dismiss();
+            Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
+        }));
+
+        popup.showAsDropDown(mTopRightAnchor, -AerixUi.dp(this, 218), AerixUi.dp(this, 6), Gravity.START);
+    }
+
+    private View buildPopupOption(int iconRes, String label, Runnable action) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundResource(R.drawable.aerix_rail_item_ripple);
+        row.setBackground(AerixUi.roundRect(0x18FFFFFF, 0x00000000, AerixUi.dp(this, 12), 0));
         row.setPadding(AerixUi.dp(this, 12), AerixUi.dp(this, 10), AerixUi.dp(this, 12), AerixUi.dp(this, 10));
 
         ImageView ic = new ImageView(this);
         ic.setImageResource(iconRes);
-        ic.setColorFilter(AerixUi.CREAM);
+        ic.setColorFilter(Color.WHITE);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(AerixUi.dp(this, 18), AerixUi.dp(this, 18));
         ilp.setMarginEnd(AerixUi.dp(this, 10));
         row.addView(ic, ilp);
 
-        TextView tv = AerixUi.body(this, label, 13f, AerixUi.TEXT);
+        TextView tv = AerixUi.body(this, label, 13f, Color.WHITE);
         row.addView(tv);
         row.setOnClickListener(v -> action.run());
         return row;
@@ -600,14 +592,17 @@ public class LauncherActivity extends BaseActivity {
         AerixStore.ThemeSettings ts = AerixStore.loadTheme(this);
         File bgFile = (ts.bgPath != null && !ts.bgPath.isEmpty()) ? new File(ts.bgPath) : null;
         boolean exists = bgFile != null && bgFile.isFile() && bgFile.length() > 0;
+        AuroraState.setCustomBgActive(exists);
 
         if (!exists) {
             mTargetBgVideoPath = "";
             releaseBgVideo();
             if (mBgVideoView != null) mBgVideoView.setVisibility(View.GONE);
-            if (mBgImageView != null) { mBgImageView.setImageDrawable(null); mBgImageView.setVisibility(View.GONE); }
+            if (mBgImageView != null) {
+                mBgImageView.setImageDrawable(null);
+                mBgImageView.setVisibility(View.GONE);
+            }
             if (mBgScrimView != null) mBgScrimView.setVisibility(View.GONE);
-            if (mSidebarRail != null) mSidebarRail.setBackgroundResource(R.drawable.aerix_rail_bg);
             return;
         }
 
@@ -616,8 +611,12 @@ public class LauncherActivity extends BaseActivity {
         if ("html".equals(fmt)) {
             mTargetBgVideoPath = "";
             releaseBgVideo();
+            AuroraState.setCustomBgActive(false);
             if (mBgVideoView != null) mBgVideoView.setVisibility(View.GONE);
-            if (mBgImageView != null) { mBgImageView.setImageDrawable(null); mBgImageView.setVisibility(View.GONE); }
+            if (mBgImageView != null) {
+                mBgImageView.setImageDrawable(null);
+                mBgImageView.setVisibility(View.GONE);
+            }
             return;
         }
         boolean isVideo = "mp4".equals(fmt) || "webm".equals(fmt) || (fmt.isEmpty() && ts.bgIsVideo);
@@ -627,7 +626,6 @@ public class LauncherActivity extends BaseActivity {
         }
 
         if (mBgScrimView != null) mBgScrimView.setVisibility(View.VISIBLE);
-        if (mSidebarRail != null) mSidebarRail.setBackgroundColor(0x800B0B0F);
 
         if (isVideo) {
             mTargetBgVideoPath = bgFile.getAbsolutePath();
@@ -674,15 +672,18 @@ public class LauncherActivity extends BaseActivity {
                     startBgVideo(mTargetBgVideoPath, surface);
                 }
             }
+
             @Override
             public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surface, int width, int height) {
                 applyVideoCenterCrop();
             }
+
             @Override
             public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surface) {
                 releaseBgVideo();
                 return true;
             }
+
             @Override
             public void onSurfaceTextureUpdated(@NonNull SurfaceTexture surface) {}
         });
@@ -708,17 +709,16 @@ public class LauncherActivity extends BaseActivity {
             mBgSurface = surface;
             MediaPlayer mp = new MediaPlayer();
             mBgMediaPlayer = mp;
-            try (java.io.FileInputStream fis = new java.io.FileInputStream(videoFile)) {
+            try (FileInputStream fis = new FileInputStream(videoFile)) {
                 mp.setDataSource(fis.getFD());
             }
             mp.setSurface(surface);
             mp.setLooping(true);
             mp.setVolume(0f, 0f);
-            mp.setAudioAttributes(new android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
+            mp.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
                     .build());
-            // Let TextureView matrix perform exact lossless center-crop (avoids double-crop freeze on some GPUs)
             mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT);
             mp.setOnPreparedListener(player -> {
                 if (player != mBgMediaPlayer || isDestroyed()) {
@@ -754,7 +754,7 @@ public class LauncherActivity extends BaseActivity {
 
     private void applyVideoCenterCrop() {
         if (mBgMediaPlayer == null || mBgVideoView == null) return;
-        int vw = 0, vh = 0;
+        int vw, vh;
         try {
             vw = mBgMediaPlayer.getVideoWidth();
             vh = mBgMediaPlayer.getVideoHeight();
@@ -799,16 +799,16 @@ public class LauncherActivity extends BaseActivity {
         }
     }
 
-    /** Turns opaque dark/black root surfaces translucent so the live background shines through. */
-    private void applySurfaceTransparency(View root, boolean hasBg) {
-        if (!hasBg || root == null) return;
+    /** Turns opaque dark/black root surfaces translucent so the Aurora horizon / live video shines through. */
+    private void applySurfaceTransparency(View root) {
+        if (root == null) return;
         android.graphics.drawable.Drawable bg = root.getBackground();
         if (bg instanceof ColorDrawable) {
             int col = ((ColorDrawable) bg).getColor();
             int alpha = Color.alpha(col);
             int lum = (Color.red(col) + Color.green(col) + Color.blue(col)) / 3;
-            if (alpha > 200 && lum < 28) {
-                root.setBackgroundColor(Color.argb(115, Color.red(col), Color.green(col), Color.blue(col)));
+            if (alpha > 200 && lum < 36) {
+                root.setBackgroundColor(Color.TRANSPARENT);
             }
         }
     }

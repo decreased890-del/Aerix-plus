@@ -841,6 +841,10 @@ public final class AerixStore {
         public boolean showSkinOnHome = false; // Default pure blank black per user request
         public String skinUsername = "";
         public String skinLocalPath = "";
+        // Aurora Console Liquid Glass theme settings
+        public String auroraPreset = "daybreak"; // daybreak | midnight | sakura | forest | pure_black
+        public float glassOpacity = 0.28f;       // 0.08 .. 0.65
+        public boolean parallaxCarousel = true;
     }
 
     public static File getBackgroundsDir(Context ctx) {
@@ -868,6 +872,11 @@ public final class AerixStore {
             t.showSkinOnHome = j.optBoolean("showSkinOnHome", false);
             t.skinUsername = j.optString("skinUsername", "");
             t.skinLocalPath = j.optString("skinLocalPath", "");
+            t.auroraPreset = j.optString("auroraPreset", "daybreak");
+            t.glassOpacity = (float) j.optDouble("glassOpacity", 0.28);
+            if (t.glassOpacity < 0.08f) t.glassOpacity = 0.08f;
+            if (t.glassOpacity > 0.65f) t.glassOpacity = 0.65f;
+            t.parallaxCarousel = j.optBoolean("parallaxCarousel", true);
         } catch (Exception ignored) {}
         return t;
     }
@@ -880,6 +889,9 @@ public final class AerixStore {
             j.put("showSkinOnHome", t.showSkinOnHome);
             j.put("skinUsername", t.skinUsername == null ? "" : t.skinUsername);
             j.put("skinLocalPath", t.skinLocalPath == null ? "" : t.skinLocalPath);
+            j.put("auroraPreset", t.auroraPreset == null ? "daybreak" : t.auroraPreset);
+            j.put("glassOpacity", t.glassOpacity);
+            j.put("parallaxCarousel", t.parallaxCarousel);
             writeText(new File(getBaseDir(ctx), "theme.json"), j.toString());
         } catch (Exception ignored) {}
     }

@@ -29,11 +29,18 @@ import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.aerix.AerixUi;
+import android.graphics.Color;
+import androidx.compose.ui.platform.ComposeView;
+import androidx.compose.ui.platform.ViewCompositionStrategy;
+import git.artdeell.mojo.aerix.AerixAiSettingsFragment;
+import git.artdeell.mojo.aerix.BackgroundPickerFragment;
+import git.artdeell.mojo.aerix.compose.AuroraSettingsBridge;
+import git.artdeell.mojo.aerix.compose.AuroraState;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
 /**
- * Overhauled AERIX Settings dashboard (2-column card grid with live summary pills)
- * for the main Settings screen, while sub-screens inherit standard PreferenceFragmentCompat behavior.
+ * Aurora Console Liquid Glass Settings & Atmosphere dashboard (Jetpack Compose + Material 3),
+ * while sub-screens inherit PreferenceFragmentCompat with translucent glass backing.
  */
 public class LauncherPreferenceFragment extends PreferenceFragmentCompat implements SharedPreferences.OnSharedPreferenceChangeListener {
     protected Runnable mVisibilityUpdater = () -> {};
@@ -41,28 +48,78 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         if (getClass() == LauncherPreferenceFragment.class) {
-            return buildAerixSettingsDashboard(requireContext());
+            return buildAuroraSettingsCompose(requireContext());
         }
         return super.onCreateView(inflater, container, savedInstanceState);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        view.setBackgroundColor(getResources().getColor(R.color.background_app));
         if (getClass() != LauncherPreferenceFragment.class) {
+            view.setBackgroundColor(Color.argb(128, 12, 26, 36));
+            int padTop = (int) (68f * getResources().getDisplayMetrics().density);
+            view.setPadding(view.getPaddingLeft(), padTop, view.getPaddingRight(), view.getPaddingBottom());
             super.onViewCreated(view, savedInstanceState);
+        } else {
+            view.setBackgroundColor(Color.TRANSPARENT);
         }
     }
 
     @Override
     public void onCreatePreferences(Bundle b, String str) {
         if (getClass() == LauncherPreferenceFragment.class) {
-            // Main screen renders the custom AERIX 2-column card dashboard.
             return;
         }
         mVisibilityUpdater = this::updateVisibility;
         addPreferencesFromResource(R.xml.pref_main);
         setupNotificationRequestPreference();
+    }
+
+    private View buildAuroraSettingsCompose(Context c) {
+        AuroraState.syncFromStore(c);
+        String ramTag = LauncherPreferences.PREF_RAM_ALLOCATION > 0
+                ? (LauncherPreferences.PREF_RAM_ALLOCATION + " MB") : "Auto RAM";
+        String rendererTag = (LauncherPreferences.PREF_RENDERER != null && !LauncherPreferences.PREF_RENDERER.isEmpty())
+                ? LauncherPreferences.PREF_RENDERER.toUpperCase() : "AUTO";
+        if (rendererTag.length() > 14) rendererTag = rendererTag.substring(0, 14);
+
+        ComposeView cv = new ComposeView(c);
+        cv.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
+        AuroraSettingsBridge.bind(
+                cv,
+                ramTag,
+                rendererTag,
+                catId -> {
+                    if (!isAdded()) return;
+                    switch (catId) {
+                        case "java":
+                            openPrefSubscreen(LauncherPreferenceJavaFragment.class);
+                            break;
+                        case "video":
+                            openPrefSubscreen(LauncherPreferenceVideoFragment.class);
+                            break;
+                        case "controls":
+                            openPrefSubscreen(LauncherPreferenceControlFragment.class);
+                            break;
+                        case "appearance":
+                            Tools.swapFragment(requireActivity(), BackgroundPickerFragment.class, BackgroundPickerFragment.TAG, null);
+                            break;
+                        case "ai":
+                            Tools.swapFragment(requireActivity(), AerixAiSettingsFragment.class, AerixAiSettingsFragment.TAG, null);
+                            break;
+                        case "misc":
+                            openPrefSubscreen(LauncherPreferenceMiscellaneousFragment.class);
+                            break;
+                    }
+                },
+                () -> {
+                    Activity a = getActivity();
+                    if (a instanceof LauncherActivity) {
+                        ((LauncherActivity) a).applyCustomBackgroundNow();
+                    }
+                }
+        );
+        return cv;
     }
 
     private View buildAerixSettingsDashboard(Context c) {
