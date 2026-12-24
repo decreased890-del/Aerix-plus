@@ -81,19 +81,7 @@ jobs:
           max-size: 1G
 
       - name: Build full-runtime APK
-        run: |
-          set +e
-          gradle :app_mojo:assembleFullDebug 2>&1 | tee /tmp/build.log
-          RC=${PIPESTATUS[0]}
-          if [ "$RC" -ne 0 ]; then
-            grep -E "^e: " /tmp/build.log | head -n 10 | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
-            grep -A 6 "What went wrong:" /tmp/build.log | head -n 10 | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
-          fi
-          exit $RC
+        run: gradle :app_mojo:assembleFullDebug
 
       - name: Build no-runtime APK
         run: gradle :app_mojo:assembleNoruntimeDebug

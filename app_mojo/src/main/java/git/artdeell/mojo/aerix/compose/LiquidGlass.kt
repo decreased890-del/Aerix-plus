@@ -164,7 +164,7 @@ fun LiquidGlassCard(
         else -> cs.surfaceContainerLow
     }
     val clickMod = if (onClick != null) {
-        Modifier.clickable(interactionSource = interaction, onClick = onClick)
+        Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
     } else {
         Modifier
     }
