@@ -238,15 +238,16 @@ fun AuroraLibraryScreen(
                 columns = GridCells.Adaptive(minSize = 250.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 10.dp),
+                contentPadding = PaddingValues(bottom = 74.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(filtered, key = { it.id }) { item ->
                     Surface(
                         onClick = { onPlayItem(item.id) },
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (item.isSelected) cs.secondaryContainer.copy(alpha = 0.50f) else cs.surfaceContainer,
-                        border = if (item.isSelected) BorderStroke(1.5.dp, cs.primary) else null
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (item.isSelected) cs.secondaryContainer.copy(alpha = 0.78f) else cs.surfaceContainer.copy(alpha = AuroraState.glassOpacity.coerceIn(0.76f, 0.96f)),
+                        border = if (item.isSelected) BorderStroke(1.5.dp, cs.primary) else null,
+                        shadowElevation = if (item.isSelected) 6.dp else 4.dp
                     ) {
                         Column(
                             modifier = Modifier

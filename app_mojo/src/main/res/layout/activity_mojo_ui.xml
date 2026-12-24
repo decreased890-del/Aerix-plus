@@ -4,9 +4,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="#111610">
 
-    <!-- Full-bleed animated Aurora Console horizon backdrop (Compose) -->
+    <!-- Full-bleed animated Aurora backdrop (shown only if user clears wallpaper) -->
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/aurora_backdrop_compose"
         android:layout_width="0dp"
@@ -16,14 +16,15 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Full-bleed live custom background layers (image or smooth native video) -->
+    <!-- Full-bleed sunlit Minecraft forest cottage default wallpaper (or user custom image) -->
     <ImageView
         android:id="@+id/aerix_bg_image"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:contentDescription="@null"
         android:scaleType="centerCrop"
-        android:visibility="gone"
+        android:src="@drawable/aerix_default_wallpaper"
+        android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -39,29 +40,19 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Subtle scrim when custom background is active for crisp text legibility -->
+    <!-- Adaptive scrim: ultra-light on Home so cottage shines, soft olive dim on inner screens -->
     <View
         android:id="@+id/aerix_bg_scrim"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="#26000000"
-        android:visibility="gone"
+        android:background="#120E140B"
+        android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Slim 56dp vertical left icon rail (Aerix Deck Material 3 Expressive) -->
-    <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/aurora_top_nav_compose"
-        android:layout_width="56dp"
-        android:layout_height="0dp"
-        android:elevation="10dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Main fragment host occupying the full canvas beside the slim 64dp left rail -->
+    <!-- Full-bleed main fragment host (zero side rail eating landscape width!) -->
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/container_fragment"
         android:name="git.artdeell.mojo.fragments.MainMenuFragment"
@@ -69,17 +60,27 @@
         android:layout_height="0dp"
         app:layout_constraintBottom_toTopOf="@+id/progress_layout"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/aurora_top_nav_compose"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_goneMarginStart="0dp" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Invisible anchor for account switcher / customize popups -->
+    <!-- Floating bottom pill navigation dock (AERIX Material 3 Expressive) -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/aurora_top_nav_compose"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:elevation="14dp"
+        app:layout_constraintBottom_toTopOf="@+id/progress_layout"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Invisible anchors for account switcher / customize popups -->
     <View
         android:id="@+id/aurora_top_left_anchor"
         android:layout_width="1dp"
         android:layout_height="1dp"
-        android:layout_marginStart="72dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="52dp"
         android:visibility="invisible"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -88,8 +89,8 @@
         android:id="@+id/aurora_top_right_anchor"
         android:layout_width="1dp"
         android:layout_height="1dp"
-        android:layout_marginTop="56dp"
-        android:layout_marginEnd="20dp"
+        android:layout_marginTop="50dp"
+        android:layout_marginEnd="18dp"
         android:visibility="invisible"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -101,7 +102,6 @@
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/aurora_top_nav_compose"
-        app:layout_goneMarginStart="0dp" />
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -108,7 +108,7 @@ private fun AuroraProjectDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp)
+                .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 70.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

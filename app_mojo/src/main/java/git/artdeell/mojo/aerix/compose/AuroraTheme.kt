@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import git.artdeell.mojo.aerix.AerixStore
 
-val LocalIsDarkTheme = compositionLocalOf { false }
+val LocalIsDarkTheme = compositionLocalOf { true }
 
 /**
  * Appearance mode following genuine Material Design 3 conventions.
@@ -37,14 +37,14 @@ enum class ThemeMode(val id: String, val displayName: String) {
 
     companion object {
         fun fromId(id: String?): ThemeMode {
-            return entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: SYSTEM
+            return entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: DARK
         }
     }
 }
 
 /**
- * Material Design 3 color palettes for Aerix Plus (Zalith Launcher 2 inspired tonal aesthetics).
- * Legacy enum ids (daybreak, midnight, sakura, forest, pure_black) map gracefully.
+ * Material 3 Expressive color palettes for AERIX.
+ * Default is DYNAMIC_LIME — forest-tinted olive tonal surfaces with vibrant lime-green accent.
  */
 enum class AuroraPreset(
     val id: String,
@@ -52,69 +52,69 @@ enum class AuroraPreset(
     val swatch: Color,
     val accentPrimary: Color,
     val accentSecondary: Color,
-    val isDarkBase: Boolean = false
+    val isDarkBase: Boolean = true
 ) {
+    LIME(
+        id = "lime",
+        displayName = "Forest Lime",
+        swatch = Color(0xFFA8EA42),
+        accentPrimary = Color(0xFFA8EA42),
+        accentSecondary = Color(0xFF83B834)
+    ),
     DYNAMIC(
         id = "dynamic",
-        displayName = "Dynamic (Android 12+)",
-        swatch = Color(0xFF4A6591),
-        accentPrimary = Color(0xFF4A6591),
+        displayName = "System Dynamic",
+        swatch = Color(0xFF6B9AE8),
+        accentPrimary = Color(0xFF6B9AE8),
         accentSecondary = Color(0xFF5D6A8A)
-    ),
-    MISTWAVE(
-        id = "mistwave",
-        displayName = "Mistwave",
-        swatch = Color(0xFF3E638E),
-        accentPrimary = Color(0xFF3E638E),
-        accentSecondary = Color(0xFF535F70)
     ),
     EMBERMIRE(
         id = "embermire",
-        displayName = "Embermire",
-        swatch = Color(0xFF8B5035),
-        accentPrimary = Color(0xFF8B5035),
-        accentSecondary = Color(0xFF77574B)
+        displayName = "Amber",
+        swatch = Color(0xFFF5B13D),
+        accentPrimary = Color(0xFFF5B13D),
+        accentSecondary = Color(0xFFB3822E)
     ),
     VELVET_ROSE(
         id = "velvet_rose",
-        displayName = "Velvet Rose",
-        swatch = Color(0xFF8E4963),
-        accentPrimary = Color(0xFF8E4963),
-        accentSecondary = Color(0xFF74565F)
+        displayName = "Rose",
+        swatch = Color(0xFFE06B8E),
+        accentPrimary = Color(0xFFE06B8E),
+        accentSecondary = Color(0xFF9F4B66)
     ),
     GLACIER(
         id = "glacier",
-        displayName = "Glacier",
-        swatch = Color(0xFF1E6A75),
-        accentPrimary = Color(0xFF1E6A75),
-        accentSecondary = Color(0xFF4A6267)
+        displayName = "Teal",
+        swatch = Color(0xFF28B5A7),
+        accentPrimary = Color(0xFF28B5A7),
+        accentSecondary = Color(0xFF1F7C73)
     ),
-    VERDANT(
-        id = "verdant",
-        displayName = "Verdant",
-        swatch = Color(0xFF3B6940),
-        accentPrimary = Color(0xFF3B6940),
-        accentSecondary = Color(0xFF526350)
+    MISTWAVE(
+        id = "mistwave",
+        displayName = "Cobalt",
+        swatch = Color(0xFF6BA6FF),
+        accentPrimary = Color(0xFF6BA6FF),
+        accentSecondary = Color(0xFF496A9B)
     ),
     URBAN_ASH(
         id = "urban_ash",
-        displayName = "Urban Ash",
-        swatch = Color(0xFF545F6C),
-        accentPrimary = Color(0xFF545F6C),
-        accentSecondary = Color(0xFF5C6066)
+        displayName = "Slate",
+        swatch = Color(0xFF8A94A3),
+        accentPrimary = Color(0xFF8A94A3),
+        accentSecondary = Color(0xFF5E6673)
     );
 
     companion object {
         fun fromId(id: String?): AuroraPreset {
             return when (id?.lowercase()) {
+                "lime", "verdant", "forest" -> LIME
                 "dynamic" -> DYNAMIC
                 "mistwave", "daybreak" -> MISTWAVE
                 "embermire" -> EMBERMIRE
                 "velvet_rose", "sakura" -> VELVET_ROSE
                 "glacier" -> GLACIER
-                "verdant", "forest" -> VERDANT
                 "urban_ash", "midnight", "pure_black" -> URBAN_ASH
-                else -> DYNAMIC
+                else -> LIME
             }
         }
     }
@@ -122,92 +122,92 @@ enum class AuroraPreset(
 
 private fun buildLightScheme(preset: AuroraPreset): ColorScheme = when (preset) {
     AuroraPreset.EMBERMIRE -> lightColorScheme(
-        primary = Color(0xFF8B5035),
+        primary = Color(0xFFB87400),
         onPrimary = Color.White,
-        primaryContainer = Color(0xFFFFDBCB),
-        onPrimaryContainer = Color(0xFF351000),
-        secondary = Color(0xFF77574B),
+        primaryContainer = Color(0xFFFFE5B8),
+        onPrimaryContainer = Color(0xFF331D00),
+        secondary = Color(0xFF7B5D32),
         onSecondary = Color.White,
-        secondaryContainer = Color(0xFFF6DDD2),
-        onSecondaryContainer = Color(0xFF2C160E),
-        background = Color(0xFFFCF4F0),
-        onBackground = Color(0xFF231A16),
-        surface = Color(0xFFFCF4F0),
-        onSurface = Color(0xFF231A16),
-        onSurfaceVariant = Color(0xFF53433E),
+        secondaryContainer = Color(0xFFF8E7CB),
+        onSecondaryContainer = Color(0xFF2E1F09),
+        background = Color(0xFFFAF6EE),
+        onBackground = Color(0xFF221D14),
+        surface = Color(0xFFFAF6EE),
+        onSurface = Color(0xFF221D14),
+        onSurfaceVariant = Color(0xFF564D3E),
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF9EFEA),
-        surfaceContainer = Color(0xFFF3E8E3),
-        surfaceContainerHigh = Color(0xFFEDE2DC),
-        surfaceContainerHighest = Color(0xFFE7DBD5),
-        outline = Color(0xFF85736C),
-        outlineVariant = Color(0xFFD8C2BA)
+        surfaceContainerLow = Color(0xFFF5EFE4),
+        surfaceContainer = Color(0xFFEEE6D8),
+        surfaceContainerHigh = Color(0xFFE7DEC9),
+        surfaceContainerHighest = Color(0xFFDFD5BE),
+        outline = Color(0xFF847864),
+        outlineVariant = Color(0xFFD5C9B4)
     )
     AuroraPreset.VELVET_ROSE -> lightColorScheme(
-        primary = Color(0xFF8E4963),
+        primary = Color(0xFF9C3D5D),
         onPrimary = Color.White,
-        primaryContainer = Color(0xFFFFD9E3),
-        onPrimaryContainer = Color(0xFF3A071E),
-        secondary = Color(0xFF74565F),
+        primaryContainer = Color(0xFFFFD8E4),
+        onPrimaryContainer = Color(0xFF3B071C),
+        secondary = Color(0xFF765560),
         onSecondary = Color.White,
-        secondaryContainer = Color(0xFFF6DAE2),
-        onSecondaryContainer = Color(0xFF2B151D),
+        secondaryContainer = Color(0xFFF7DAE3),
+        onSecondaryContainer = Color(0xFF2C151D),
         background = Color(0xFFFDF3F6),
         onBackground = Color(0xFF22191C),
         surface = Color(0xFFFDF3F6),
         onSurface = Color(0xFF22191C),
-        onSurfaceVariant = Color(0xFF524347),
+        onSurfaceVariant = Color(0xFF534248),
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF9EEF1),
-        surfaceContainer = Color(0xFFF3E7EB),
-        surfaceContainerHigh = Color(0xFFECE0E4),
-        surfaceContainerHighest = Color(0xFFE6DAE0),
-        outline = Color(0xFF847277),
-        outlineVariant = Color(0xFFD5C2C7)
+        surfaceContainerLow = Color(0xFFF8ECF0),
+        surfaceContainer = Color(0xFFF2E5EA),
+        surfaceContainerHigh = Color(0xFFEBDEE3),
+        surfaceContainerHighest = Color(0xFFE4D6DC),
+        outline = Color(0xFF857278),
+        outlineVariant = Color(0xFFD5C2C8)
     )
     AuroraPreset.GLACIER -> lightColorScheme(
-        primary = Color(0xFF1E6A75),
+        primary = Color(0xFF0E766E),
         onPrimary = Color.White,
-        primaryContainer = Color(0xFFA9EEFA),
-        onPrimaryContainer = Color(0xFF002024),
-        secondary = Color(0xFF4A6267),
+        primaryContainer = Color(0xFFB3F0E9),
+        onPrimaryContainer = Color(0xFF00211D),
+        secondary = Color(0xFF456662),
         onSecondary = Color.White,
-        secondaryContainer = Color(0xFFCDE7ED),
-        onSecondaryContainer = Color(0xFF051F23),
-        background = Color(0xFFF2F8F9),
-        onBackground = Color(0xFF171D1E),
-        surface = Color(0xFFF2F8F9),
-        onSurface = Color(0xFF171D1E),
-        onSurfaceVariant = Color(0xFF3F484A),
+        secondaryContainer = Color(0xFFCDE9E5),
+        onSecondaryContainer = Color(0xFF04201D),
+        background = Color(0xFFF1F8F7),
+        onBackground = Color(0xFF161E1D),
+        surface = Color(0xFFF1F8F7),
+        onSurface = Color(0xFF161E1D),
+        onSurfaceVariant = Color(0xFF3E4B49),
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFEDF4F5),
-        surfaceContainer = Color(0xFFE7EFF0),
-        surfaceContainerHigh = Color(0xFFE1E9EA),
-        surfaceContainerHighest = Color(0xFFDBE3E4),
-        outline = Color(0xFF6F797B),
-        outlineVariant = Color(0xFFBFC8CA)
+        surfaceContainerLow = Color(0xFFEBF3F2),
+        surfaceContainer = Color(0xFFE4EDEC),
+        surfaceContainerHigh = Color(0xFFDDE7E5),
+        surfaceContainerHighest = Color(0xFFD6E0DE),
+        outline = Color(0xFF6E7B79),
+        outlineVariant = Color(0xFFBDC9C7)
     )
-    AuroraPreset.VERDANT -> lightColorScheme(
-        primary = Color(0xFF3B6940),
+    AuroraPreset.MISTWAVE -> lightColorScheme(
+        primary = Color(0xFF2D5D9F),
         onPrimary = Color.White,
-        primaryContainer = Color(0xFFBCEFBE),
-        onPrimaryContainer = Color(0xFF002109),
-        secondary = Color(0xFF526350),
+        primaryContainer = Color(0xFFD5E3FF),
+        onPrimaryContainer = Color(0xFF001C3A),
+        secondary = Color(0xFF545F70),
         onSecondary = Color.White,
-        secondaryContainer = Color(0xFFD4E8D0),
-        onSecondaryContainer = Color(0xFF101F10),
-        background = Color(0xFFF4F8F2),
-        onBackground = Color(0xFF181D18),
-        surface = Color(0xFFF4F8F2),
-        onSurface = Color(0xFF181D18),
-        onSurfaceVariant = Color(0xFF424940),
+        secondaryContainer = Color(0xFFD8E3F6),
+        onSecondaryContainer = Color(0xFF111C2B),
+        background = Color(0xFFF3F6FA),
+        onBackground = Color(0xFF191C20),
+        surface = Color(0xFFF3F6FA),
+        onSurface = Color(0xFF191C20),
+        onSurfaceVariant = Color(0xFF43474E),
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFEEF3EC),
-        surfaceContainer = Color(0xFFE8EDE6),
-        surfaceContainerHigh = Color(0xFFE2E7E0),
-        surfaceContainerHighest = Color(0xFFDCE2DA),
-        outline = Color(0xFF727970),
-        outlineVariant = Color(0xFFC2C9BE)
+        surfaceContainerLow = Color(0xFFEDF1F7),
+        surfaceContainer = Color(0xFFE7ECF3),
+        surfaceContainerHigh = Color(0xFFE1E6EE),
+        surfaceContainerHighest = Color(0xFFDBE0E8),
+        outline = Color(0xFF74777F),
+        outlineVariant = Color(0xFFC3C7CF)
     )
     AuroraPreset.URBAN_ASH -> lightColorScheme(
         primary = Color(0xFF4B5663),
@@ -231,118 +231,118 @@ private fun buildLightScheme(preset: AuroraPreset): ColorScheme = when (preset) 
         outline = Color(0xFF74777D),
         outlineVariant = Color(0xFFC4C7CE)
     )
-    else -> lightColorScheme( // MISTWAVE + fallback
-        primary = Color(0xFF3E638E),
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFD5E3FF),
-        onPrimaryContainer = Color(0xFF001C3A),
-        secondary = Color(0xFF545F70),
+    else -> lightColorScheme( // LIME (default sage-cream daylight palette!)
+        primary = Color(0xFF76C21A),
+        onPrimary = Color(0xFF122104),
+        primaryContainer = Color(0xFFD7F5A6),
+        onPrimaryContainer = Color(0xFF182906),
+        secondary = Color(0xFF4F6637),
         onSecondary = Color.White,
-        secondaryContainer = Color(0xFFD8E3F6),
-        onSecondaryContainer = Color(0xFF111C2B),
-        background = Color(0xFFF3F6FA),
-        onBackground = Color(0xFF191C20),
-        surface = Color(0xFFF3F6FA),
-        onSurface = Color(0xFF191C20),
-        onSurfaceVariant = Color(0xFF43474E),
+        secondaryContainer = Color(0xFFDCECC4),
+        onSecondaryContainer = Color(0xFF1A280C),
+        background = Color(0xFFF1F6EA),
+        onBackground = Color(0xFF1A2214),
+        surface = Color(0xFFF1F6EA),
+        onSurface = Color(0xFF1A2214),
+        onSurfaceVariant = Color(0xFF4B5741),
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFEDF1F7),
-        surfaceContainer = Color(0xFFE7ECF3),
-        surfaceContainerHigh = Color(0xFFE1E6EE),
-        surfaceContainerHighest = Color(0xFFDBE0E8),
-        outline = Color(0xFF74777F),
-        outlineVariant = Color(0xFFC3C7CF)
+        surfaceContainerLow = Color(0xFFEEF4E6),
+        surfaceContainer = Color(0xFFE6EEDD),
+        surfaceContainerHigh = Color(0xFFDEE7D3),
+        surfaceContainerHighest = Color(0xFFD6E0C9),
+        outline = Color(0xFF727E66),
+        outlineVariant = Color(0xFFC2CEB5)
     )
 }
 
 private fun buildDarkScheme(preset: AuroraPreset): ColorScheme = when (preset) {
     AuroraPreset.EMBERMIRE -> darkColorScheme(
-        primary = Color(0xFFFFB595),
-        onPrimary = Color(0xFF54210B),
-        primaryContainer = Color(0xFF6F3820),
-        onPrimaryContainer = Color(0xFFFFDBCB),
-        secondary = Color(0xFFE7BDB0),
-        onSecondary = Color(0xFF442A20),
-        secondaryContainer = Color(0xFF5D4035),
-        onSecondaryContainer = Color(0xFFFFDBCB),
-        background = Color(0xFF181210),
-        onBackground = Color(0xFFEDE0DB),
-        surface = Color(0xFF181210),
-        onSurface = Color(0xFFEDE0DB),
-        onSurfaceVariant = Color(0xFFD8C2BA),
-        surfaceContainerLowest = Color(0xFF130D0B),
-        surfaceContainerLow = Color(0xFF201A17),
-        surfaceContainer = Color(0xFF241E1B),
-        surfaceContainerHigh = Color(0xFF2F2825),
-        surfaceContainerHighest = Color(0xFF3A332F),
-        outline = Color(0xFFA08D86),
-        outlineVariant = Color(0xFF53433E)
+        primary = Color(0xFFF5B848),
+        onPrimary = Color(0xFF2B1800),
+        primaryContainer = Color(0xFF5A3908),
+        onPrimaryContainer = Color(0xFFFFE5B8),
+        secondary = Color(0xFFE2C38F),
+        onSecondary = Color(0xFF3E2C0B),
+        secondaryContainer = Color(0xFF4B3818),
+        onSecondaryContainer = Color(0xFFFFE5B8),
+        background = Color(0xFF16130E),
+        onBackground = Color(0xFFEDE6DA),
+        surface = Color(0xFF16130E),
+        onSurface = Color(0xFFEDE6DA),
+        onSurfaceVariant = Color(0xFFC6BBA8),
+        surfaceContainerLowest = Color(0xFF110E0A),
+        surfaceContainerLow = Color(0xFF1A1610),
+        surfaceContainer = Color(0xFF211C15),
+        surfaceContainerHigh = Color(0xFF2D261D),
+        surfaceContainerHighest = Color(0xFF383026),
+        outline = Color(0xFF8C816E),
+        outlineVariant = Color(0xFF433A2C)
     )
     AuroraPreset.VELVET_ROSE -> darkColorScheme(
-        primary = Color(0xFFFFB0CB),
-        onPrimary = Color(0xFF561D34),
-        primaryContainer = Color(0xFF72324B),
-        onPrimaryContainer = Color(0xFFFFD9E3),
-        secondary = Color(0xFFE2BDC6),
-        onSecondary = Color(0xFF422931),
-        secondaryContainer = Color(0xFF5A3F47),
-        onSecondaryContainer = Color(0xFFFFD9E3),
+        primary = Color(0xFFFF96B6),
+        onPrimary = Color(0xFF450F24),
+        primaryContainer = Color(0xFF6B2842),
+        onPrimaryContainer = Color(0xFFFFD8E4),
+        secondary = Color(0xFFE4BAC7),
+        onSecondary = Color(0xFF422731),
+        secondaryContainer = Color(0xFF52333F),
+        onSecondaryContainer = Color(0xFFFFD8E4),
         background = Color(0xFF171113),
         onBackground = Color(0xFFECDFE2),
         surface = Color(0xFF171113),
         onSurface = Color(0xFFECDFE2),
-        onSurfaceVariant = Color(0xFFD5C2C7),
+        onSurfaceVariant = Color(0xFFC8B6BC),
         surfaceContainerLowest = Color(0xFF120C0E),
-        surfaceContainerLow = Color(0xFF20191C),
-        surfaceContainer = Color(0xFF241D20),
-        surfaceContainerHigh = Color(0xFF2F272A),
-        surfaceContainerHighest = Color(0xFF3A3235),
-        outline = Color(0xFF9E8C91),
-        outlineVariant = Color(0xFF524347)
+        surfaceContainerLow = Color(0xFF1E1719),
+        surfaceContainer = Color(0xFF231B1E),
+        surfaceContainerHigh = Color(0xFF2F2529),
+        surfaceContainerHighest = Color(0xFF3B3034),
+        outline = Color(0xFF8F7D83),
+        outlineVariant = Color(0xFF483A3F)
     )
     AuroraPreset.GLACIER -> darkColorScheme(
-        primary = Color(0xFF8CD1DE),
-        onPrimary = Color(0xFF00363E),
-        primaryContainer = Color(0xFF004F58),
-        onPrimaryContainer = Color(0xFFA9EEFA),
-        secondary = Color(0xFFB1CBD0),
-        onSecondary = Color(0xFF1C3438),
-        secondaryContainer = Color(0xFF334B4F),
-        onSecondaryContainer = Color(0xFFCDE7ED),
-        background = Color(0xFF0E1415),
-        onBackground = Color(0xFFDEE3E4),
-        surface = Color(0xFF0E1415),
-        onSurface = Color(0xFFDEE3E4),
-        onSurfaceVariant = Color(0xFFBFC8CA),
-        surfaceContainerLowest = Color(0xFF090F10),
-        surfaceContainerLow = Color(0xFF171D1E),
-        surfaceContainer = Color(0xFF1B2122),
-        surfaceContainerHigh = Color(0xFF252B2C),
-        surfaceContainerHighest = Color(0xFF303637),
-        outline = Color(0xFF899294),
-        outlineVariant = Color(0xFF3F484A)
+        primary = Color(0xFF5EEAD4),
+        onPrimary = Color(0xFF00322C),
+        primaryContainer = Color(0xFF145049),
+        onPrimaryContainer = Color(0xFFB3F0E9),
+        secondary = Color(0xFFAAD2CD),
+        onSecondary = Color(0xFF173532),
+        secondaryContainer = Color(0xFF254541),
+        onSecondaryContainer = Color(0xFFCDE9E5),
+        background = Color(0xFF0E1413),
+        onBackground = Color(0xFFDDE5E4),
+        surface = Color(0xFF0E1413),
+        onSurface = Color(0xFFDDE5E4),
+        onSurfaceVariant = Color(0xFFB0C0BD),
+        surfaceContainerLowest = Color(0xFF0A0F0E),
+        surfaceContainerLow = Color(0xFF141B1A),
+        surfaceContainer = Color(0xFF192120),
+        surfaceContainerHigh = Color(0xFF232C2B),
+        surfaceContainerHighest = Color(0xFF2D3736),
+        outline = Color(0xFF7B8B89),
+        outlineVariant = Color(0xFF364240)
     )
-    AuroraPreset.VERDANT -> darkColorScheme(
-        primary = Color(0xFFA1D3A3),
-        onPrimary = Color(0xFF0B3917),
-        primaryContainer = Color(0xFF23502B),
-        onPrimaryContainer = Color(0xFFBCEFBE),
-        secondary = Color(0xFFB9CCB5),
-        onSecondary = Color(0xFF253424),
-        secondaryContainer = Color(0xFF3A4B39),
-        onSecondaryContainer = Color(0xFFD4E8D0),
-        background = Color(0xFF101510),
-        onBackground = Color(0xFFE0E4DC),
-        surface = Color(0xFF101510),
-        onSurface = Color(0xFFE0E4DC),
-        onSurfaceVariant = Color(0xFFC2C9BE),
-        surfaceContainerLowest = Color(0xFF0B100B),
-        surfaceContainerLow = Color(0xFF181D18),
-        surfaceContainer = Color(0xFF1C211C),
-        surfaceContainerHigh = Color(0xFF272C26),
-        surfaceContainerHighest = Color(0xFF313731),
-        outline = Color(0xFF8C9389),
-        outlineVariant = Color(0xFF424940)
+    AuroraPreset.MISTWAVE -> darkColorScheme(
+        primary = Color(0xFFA7C8FF),
+        onPrimary = Color(0xFF05315F),
+        primaryContainer = Color(0xFF244A75),
+        onPrimaryContainer = Color(0xFFD5E3FF),
+        secondary = Color(0xFFBCC7DC),
+        onSecondary = Color(0xFF263141),
+        secondaryContainer = Color(0xFF36455A),
+        onSecondaryContainer = Color(0xFFD8E3F6),
+        background = Color(0xFF111318),
+        onBackground = Color(0xFFE2E2E9),
+        surface = Color(0xFF111318),
+        onSurface = Color(0xFFE2E2E9),
+        onSurfaceVariant = Color(0xFFB8C0CE),
+        surfaceContainerLowest = Color(0xFF0C0E13),
+        surfaceContainerLow = Color(0xFF181B22),
+        surfaceContainer = Color(0xFF1D2027),
+        surfaceContainerHigh = Color(0xFF272B33),
+        surfaceContainerHighest = Color(0xFF32363F),
+        outline = Color(0xFF838994),
+        outlineVariant = Color(0xFF3B414C)
     )
     AuroraPreset.URBAN_ASH -> darkColorScheme(
         primary = Color(0xFFB6C6DC),
@@ -351,71 +351,76 @@ private fun buildDarkScheme(preset: AuroraPreset): ColorScheme = when (preset) {
         onPrimaryContainer = Color(0xFFDCE3ED),
         secondary = Color(0xFFC3C7CE),
         onSecondary = Color(0xFF2C3137),
-        secondaryContainer = Color(0xFF43484F),
+        secondaryContainer = Color(0xFF40464E),
         onSecondaryContainer = Color(0xFFDFE3E8),
         background = Color(0xFF121316),
         onBackground = Color(0xFFE2E2E6),
         surface = Color(0xFF121316),
         onSurface = Color(0xFFE2E2E6),
-        onSurfaceVariant = Color(0xFFC4C7CE),
+        onSurfaceVariant = Color(0xFFB8BDC5),
         surfaceContainerLowest = Color(0xFF0D0E11),
-        surfaceContainerLow = Color(0xFF1A1C1F),
-        surfaceContainer = Color(0xFF1E2024),
-        surfaceContainerHigh = Color(0xFF292B2F),
-        surfaceContainerHighest = Color(0xFF34363A),
-        outline = Color(0xFF8E9197),
-        outlineVariant = Color(0xFF44474D)
-    )
-    else -> darkColorScheme( // MISTWAVE + fallback
-        primary = Color(0xFFA7C8FF),
-        onPrimary = Color(0xFF05315F),
-        primaryContainer = Color(0xFF244A75),
-        onPrimaryContainer = Color(0xFFD5E3FF),
-        secondary = Color(0xFFBCC7DC),
-        onSecondary = Color(0xFF263141),
-        secondaryContainer = Color(0xFF3C4758),
-        onSecondaryContainer = Color(0xFFD8E3F6),
-        background = Color(0xFF111318),
-        onBackground = Color(0xFFE2E2E9),
-        surface = Color(0xFF111318),
-        onSurface = Color(0xFFE2E2E9),
-        onSurfaceVariant = Color(0xFFC3C7CF),
-        surfaceContainerLowest = Color(0xFF0C0E13),
-        surfaceContainerLow = Color(0xFF191C22),
-        surfaceContainer = Color(0xFF1D2026),
+        surfaceContainerLow = Color(0xFF191B1F),
+        surfaceContainer = Color(0xFF1E2025),
         surfaceContainerHigh = Color(0xFF282B31),
-        surfaceContainerHighest = Color(0xFF33363C),
-        outline = Color(0xFF8D9199),
-        outlineVariant = Color(0xFF43474E)
+        surfaceContainerHighest = Color(0xFF33363D),
+        outline = Color(0xFF858991),
+        outlineVariant = Color(0xFF3E424A)
+    )
+    else -> darkColorScheme( // LIME — SIGNATURE AERIX FOREST-LIME M3 EXPRESSIVE PALETTE!
+        primary = Color(0xFFA8EA42),
+        onPrimary = Color(0xFF142107),
+        primaryContainer = Color(0xFF334D14),
+        onPrimaryContainer = Color(0xFFD9F7A6),
+        secondary = Color(0xFFC1D4A5),
+        onSecondary = Color(0xFF263514),
+        secondaryContainer = Color(0xFF2B3820),
+        onSecondaryContainer = Color(0xFFDFECC8),
+        background = Color(0xFF111610),
+        onBackground = Color(0xFFECF2E6),
+        surface = Color(0xFF151A13),
+        onSurface = Color(0xFFECF2E6),
+        onSurfaceVariant = Color(0xFFA9B4A1),
+        surfaceContainerLowest = Color(0xFF0E120C),
+        surfaceContainerLow = Color(0xFF161C14),
+        surfaceContainer = Color(0xFF192017),
+        surfaceContainerHigh = Color(0xFF232B20),
+        surfaceContainerHighest = Color(0xFF2D3729),
+        outline = Color(0xFF7D8A75),
+        outlineVariant = Color(0xFF343F2F)
     )
 }
 
 /**
- * Process-wide observable Material 3 theme state synchronized with AerixStore.
+ * Process-wide observable Material 3 Expressive theme state synchronized with AerixStore.
  */
 object AuroraState {
-    var preset by mutableStateOf(AuroraPreset.DYNAMIC)
-    var themeMode by mutableStateOf(ThemeMode.SYSTEM)
-    var glassOpacity by mutableFloatStateOf(0.28f)
+    var preset by mutableStateOf(AuroraPreset.LIME)
+    var themeMode by mutableStateOf(ThemeMode.DARK)
+    var glassOpacity by mutableFloatStateOf(0.84f)
     var parallaxCarousel by mutableStateOf(true)
-    var hasCustomBackground by mutableStateOf(false)
+    var hasCustomBackground by mutableStateOf(true)
     var bgIsVideo by mutableStateOf(false)
     var showSkinOnHome by mutableStateOf(false)
     var activeNavTab by mutableStateOf("play")
-    var screenTitle by mutableStateOf("Aerix Plus")
+    var screenTitle by mutableStateOf("AERIX")
     var canGoBack by mutableStateOf(false)
     var accountName by mutableStateOf("Player")
 
     @JvmStatic
     fun syncFromStore(context: Context) {
         val ts = AerixStore.loadTheme(context)
-        preset = AuroraPreset.fromId(ts.auroraPreset)
-        themeMode = ThemeMode.fromId(ts.themeMode)
-        glassOpacity = ts.glassOpacity.coerceIn(0.08f, 0.65f)
+        preset = if (ts.auroraPreset.isNullOrBlank()) {
+            AuroraPreset.LIME
+        } else {
+            AuroraPreset.fromId(ts.auroraPreset)
+        }
+        themeMode = if (ts.themeMode.isNullOrBlank()) ThemeMode.DARK else ThemeMode.fromId(ts.themeMode)
+        glassOpacity = ts.glassOpacity.coerceIn(0.45f, 0.98f)
         parallaxCarousel = ts.parallaxCarousel
         bgIsVideo = ts.bgIsVideo
         showSkinOnHome = ts.showSkinOnHome
-        hasCustomBackground = AerixStore.hasCustomBackground(context)
+        // Built-in default wallpaper is applied in LauncherActivity
+        hasCustomBackground = true
     }
 
     @JvmStatic
@@ -423,7 +428,7 @@ object AuroraState {
         val ts = AerixStore.loadTheme(context)
         ts.auroraPreset = preset.id
         ts.themeMode = themeMode.id
-        ts.glassOpacity = glassOpacity.coerceIn(0.08f, 0.65f)
+        ts.glassOpacity = glassOpacity.coerceIn(0.45f, 0.98f)
         ts.parallaxCarousel = parallaxCarousel
         ts.showSkinOnHome = showSkinOnHome
         AerixStore.saveTheme(context, ts)
@@ -454,18 +459,18 @@ object AuroraState {
     @JvmStatic
     fun legacyGlassCardColor(): Int {
         return if (themeMode == ThemeMode.LIGHT) {
-            android.graphics.Color.argb(235, 237, 241, 247)
+            android.graphics.Color.argb(238, 241, 246, 234)
         } else {
-            android.graphics.Color.argb(225, 29, 32, 38)
+            android.graphics.Color.argb(232, 24, 31, 22)
         }
     }
 
     @JvmStatic
     fun legacyGlassStrokeColor(): Int {
         return if (themeMode == ThemeMode.LIGHT) {
-            android.graphics.Color.argb(90, 116, 119, 127)
+            android.graphics.Color.argb(85, 114, 126, 102)
         } else {
-            android.graphics.Color.argb(90, 141, 145, 153)
+            android.graphics.Color.argb(85, 125, 138, 117)
         }
     }
 
@@ -484,16 +489,16 @@ object AuroraState {
 private val AerixM3Typography = Typography(
     displaySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.25).sp
+        fontWeight = FontWeight.Bold,
+        fontSize = 26.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.3).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp,
-        lineHeight = 27.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 25.sp,
         letterSpacing = (-0.15).sp
     ),
     titleMedium = TextStyle(
@@ -523,7 +528,7 @@ private val AerixM3Typography = Typography(
     labelMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.5.sp,
+        fontSize = 11.sp,
         letterSpacing = 0.2.sp
     )
 )

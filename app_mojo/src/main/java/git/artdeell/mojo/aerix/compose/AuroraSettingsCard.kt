@@ -101,7 +101,7 @@ fun AuroraSettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 74.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
@@ -304,7 +304,7 @@ fun AuroraSettingsScreen(
                         }
                         LiquidGlassSlider(
                             value = AuroraState.glassOpacity,
-                            valueRange = 0.08f..0.65f,
+                            valueRange = 0.45f..0.98f,
                             onValueChange = { AuroraState.glassOpacity = it },
                             onValueChangeFinished = {
                                 AuroraState.persist(context)

@@ -842,9 +842,9 @@ public final class AerixStore {
         public String skinUsername = "";
         public String skinLocalPath = "";
         // Material 3 / Aerix Plus theme settings (Zalith-inspired tonal MD3)
-        public String auroraPreset = "dynamic"; // dynamic | mistwave | embermire | velvet_rose | glacier | verdant | urban_ash
-        public String themeMode = "system";     // system | light | dark
-        public float glassOpacity = 0.28f;      // wallpaper scrim opacity (0.08 .. 0.65)
+        public String auroraPreset = "lime";    // lime | dynamic | embermire | velvet_rose | glacier | mistwave | urban_ash
+        public String themeMode = "dark";       // system | light | dark
+        public float glassOpacity = 0.86f;      // M3 card surface opacity (0.45 .. 0.98)
         public boolean parallaxCarousel = true;
     }
 
@@ -873,11 +873,11 @@ public final class AerixStore {
             t.showSkinOnHome = j.optBoolean("showSkinOnHome", false);
             t.skinUsername = j.optString("skinUsername", "");
             t.skinLocalPath = j.optString("skinLocalPath", "");
-            t.auroraPreset = j.optString("auroraPreset", "dynamic");
-            t.themeMode = j.optString("themeMode", "system");
-            t.glassOpacity = (float) j.optDouble("glassOpacity", 0.28);
-            if (t.glassOpacity < 0.08f) t.glassOpacity = 0.08f;
-            if (t.glassOpacity > 0.65f) t.glassOpacity = 0.65f;
+            t.auroraPreset = j.optString("auroraPreset", "lime");
+            t.themeMode = j.optString("themeMode", "dark");
+            t.glassOpacity = (float) j.optDouble("glassOpacity", 0.86);
+            if (t.glassOpacity < 0.45f) t.glassOpacity = 0.86f;
+            if (t.glassOpacity > 0.98f) t.glassOpacity = 0.98f;
             t.parallaxCarousel = j.optBoolean("parallaxCarousel", true);
         } catch (Exception ignored) {}
         return t;

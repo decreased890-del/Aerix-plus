@@ -397,18 +397,27 @@ public class LauncherActivity extends BaseActivity {
         else if (f instanceof LauncherPreferenceFragment) barTitle = "Settings";
         AuroraState.updateTopBarMeta(barTitle, !isHome);
 
-        // Automatically soften opaque dark legacy backgrounds so M3 surface / live video shows cleanly
+        // Softly dim wallpaper on inner screens so M3 cards pop cleanly; stay bright on Home
+        if (mBgScrimView != null && mBgScrimView.getVisibility() == View.VISIBLE) {
+            boolean isDarkMode = AuroraState.INSTANCE.getThemeMode() != git.artdeell.mojo.aerix.compose.ThemeMode.LIGHT;
+            if (isHome) {
+                mBgScrimView.setBackgroundColor(isDarkMode ? 0x120E140B : 0x08FFFFFF);
+            } else {
+                mBgScrimView.setBackgroundColor(isDarkMode ? 0x9E10160D : 0x9CEEF4E6);
+            }
+        }
+
+        // Automatically soften opaque dark legacy backgrounds so M3 surface / wallpaper shows cleanly
         if (f.getView() != null && !isComposeNative && !isAuthFullscreen) {
             applySurfaceTransparency(f.getView());
             int topSafePx = dp(12);
-            if (f.getView().getPaddingTop() < topSafePx) {
-                f.getView().setPadding(
-                        f.getView().getPaddingLeft(),
-                        topSafePx,
-                        f.getView().getPaddingRight(),
-                        f.getView().getPaddingBottom()
-                );
-            }
+            int botSafePx = dp(68);
+            f.getView().setPadding(
+                    f.getView().getPaddingLeft(),
+                    Math.max(f.getView().getPaddingTop(), topSafePx),
+                    f.getView().getPaddingRight(),
+                    Math.max(f.getView().getPaddingBottom(), botSafePx)
+            );
         }
     }
 
@@ -554,7 +563,7 @@ public class LauncherActivity extends BaseActivity {
     private void showHomeEditMenu() {
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setBackground(AerixUi.glassGradient(0x90122A36, 0x800B1C25, 0xB8FFFFFF, AerixUi.dp(this, 18), 1));
+        menu.setBackground(AerixUi.glassGradient(0xF0181F16, 0xF0141A12, 0x33A8EA42, AerixUi.dp(this, 18), 1));
         int p = AerixUi.dp(this, 8);
         menu.setPadding(p, p, p, p);
 
@@ -581,7 +590,7 @@ public class LauncherActivity extends BaseActivity {
     private void showAccountSwitcherMenu() {
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setBackground(AerixUi.glassGradient(0x98122A36, 0x880B1C25, 0xB8FFFFFF, AerixUi.dp(this, 18), 1));
+        menu.setBackground(AerixUi.glassGradient(0xF2181F16, 0xF2141A12, 0x33A8EA42, AerixUi.dp(this, 18), 1));
         int p = AerixUi.dp(this, 8);
         menu.setPadding(p, p, p, p);
 
@@ -643,12 +652,21 @@ public class LauncherActivity extends BaseActivity {
         if (!exists) {
             mTargetBgVideoPath = "";
             releaseBgVideo();
+            AuroraState.setCustomBgActive(true);
             if (mBgVideoView != null) mBgVideoView.setVisibility(View.GONE);
             if (mBgImageView != null) {
-                mBgImageView.setImageDrawable(null);
-                mBgImageView.setVisibility(View.GONE);
+                mBgImageView.setImageResource(R.drawable.aerix_default_wallpaper);
+                mBgImageView.setVisibility(View.VISIBLE);
             }
-            if (mBgScrimView != null) mBgScrimView.setVisibility(View.GONE);
+            if (mBgScrimView != null) {
+                Fragment cur = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+                boolean isHome = cur == null || cur instanceof MainMenuFragment;
+                boolean isDarkMode = AuroraState.INSTANCE.getThemeMode() != git.artdeell.mojo.aerix.compose.ThemeMode.LIGHT;
+                mBgScrimView.setBackgroundColor(isHome
+                        ? (isDarkMode ? 0x120E140B : 0x08FFFFFF)
+                        : (isDarkMode ? 0x9E10160D : 0x9CEEF4E6));
+                mBgScrimView.setVisibility(View.VISIBLE);
+            }
             return;
         }
 
@@ -671,7 +689,15 @@ public class LauncherActivity extends BaseActivity {
             AerixStore.saveTheme(this, ts);
         }
 
-        if (mBgScrimView != null) mBgScrimView.setVisibility(View.VISIBLE);
+        if (mBgScrimView != null) {
+            Fragment cur = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+            boolean isHome = cur == null || cur instanceof MainMenuFragment;
+            boolean isDarkMode = AuroraState.INSTANCE.getThemeMode() != git.artdeell.mojo.aerix.compose.ThemeMode.LIGHT;
+            mBgScrimView.setBackgroundColor(isHome
+                    ? (isDarkMode ? 0x120E140B : 0x08FFFFFF)
+                    : (isDarkMode ? 0x9E10160D : 0x9CEEF4E6));
+            mBgScrimView.setVisibility(View.VISIBLE);
+        }
 
         if (isVideo) {
             mTargetBgVideoPath = bgFile.getAbsolutePath();

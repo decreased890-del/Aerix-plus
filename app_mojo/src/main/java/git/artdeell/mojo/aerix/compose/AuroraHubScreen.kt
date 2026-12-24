@@ -78,7 +78,7 @@ fun AuroraHubScreen(onOpenTool: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
@@ -90,9 +90,9 @@ fun AuroraHubScreen(onOpenTool: (String) -> Unit) {
 
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 185.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 72.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             items(tiles, key = { it.id }) { tile ->
@@ -100,8 +100,9 @@ fun AuroraHubScreen(onOpenTool: (String) -> Unit) {
                 val chipFg = if (isDark) tile.darkFg else tile.lightFg
                 Surface(
                     onClick = { onOpenTool(tile.id) },
-                    shape = RoundedCornerShape(18.dp),
-                    color = cs.surfaceContainer
+                    shape = RoundedCornerShape(20.dp),
+                    color = cs.surfaceContainer.copy(alpha = AuroraState.glassOpacity.coerceIn(0.76f, 0.96f)),
+                    shadowElevation = 4.dp
                 ) {
                     Column(
                         modifier = Modifier

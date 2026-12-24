@@ -8,9 +8,9 @@
         <item name="android:navigationBarColor">@color/background_app</item>
         <item name="android:windowBackground">@color/background_app</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="colorAccent">#A7C8FF</item>
-        <item name="colorControlActivated">#A7C8FF</item>
-        <item name="colorControlNormal">#6E7787</item>
+        <item name="colorAccent">#A8EA42</item>
+        <item name="colorControlActivated">#A8EA42</item>
+        <item name="colorControlNormal">#6E7B67</item>
         <item name="preferenceTheme">@style/AerixPreferenceTheme</item>
         <item name="alertDialogTheme">@style/AerixAlertDialogTheme</item>
         <item name="android:alertDialogTheme">@style/AerixAlertDialogTheme</item>
@@ -28,9 +28,9 @@
 
     <style name="AerixAlertDialogTheme" parent="Theme.AppCompat.Dialog.Alert">
         <item name="android:windowBackground">@drawable/aerix_dialog_bg</item>
-        <item name="colorAccent">#A7C8FF</item>
-        <item name="android:textColorPrimary">#E3E6EE</item>
-        <item name="android:textColorSecondary">#9BA3B4</item>
+        <item name="colorAccent">#A8EA42</item>
+        <item name="android:textColorPrimary">#ECF2E6</item>
+        <item name="android:textColorSecondary">#A5B09E</item>
         <item name="buttonBarPositiveButtonStyle">@style/AerixDialogButtonPositive</item>
         <item name="buttonBarNegativeButtonStyle">@style/AerixDialogButtonNeutral</item>
         <item name="buttonBarNeutralButtonStyle">@style/AerixDialogButtonNeutral</item>
@@ -38,13 +38,13 @@
     </style>
 
     <style name="AerixDialogButtonPositive" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
-        <item name="android:textColor">#A7C8FF</item>
+        <item name="android:textColor">#A8EA42</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textAllCaps">false</item>
     </style>
 
     <style name="AerixDialogButtonNeutral" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
-        <item name="android:textColor">#9BA3B4</item>
+        <item name="android:textColor">#A5B09E</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textAllCaps">false</item>
     </style>

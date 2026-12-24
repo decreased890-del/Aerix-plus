@@ -6,14 +6,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -35,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -48,83 +47,76 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Clean Material Design 3 Expressive surface backdrop.
- * Transparent automatically when a custom live video or image wallpaper is active.
+ * Clean full-bleed tonal backdrop shown only when user clears the built-in forest wallpaper.
  */
 @Composable
 fun AuroraHorizonBackdrop(
-    preset: AuroraPreset = AuroraState.preset,
+    preset: AuroraPreset,
     parallaxOffset: Float = 0f,
     modifier: Modifier = Modifier
 ) {
+    val cs = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
+    val baseBrush = Brush.verticalGradient(
+        colors = listOf(
+            cs.background,
+            if (isDark) cs.surfaceContainerLow else cs.surfaceContainer,
+            cs.background
+        )
+    )
     Box(
         modifier = modifier
-            .fillMaxSize()
-            .background(
-                if (AuroraState.hasCustomBackground) Color.Transparent
-                else MaterialTheme.colorScheme.background
-            )
+            .fillMaxWidth()
+            .background(baseBrush)
     )
 }
 
 /**
- * Borderless tonal Material 3 surface helper (highlights border only when selected).
+ * Tactile solid wallpaper-tinted M3 Expressive surface modifier (zero blur lag, zero wireframe clutter).
  */
 @Composable
-fun Modifier.m3Surface(
-    shape: Shape,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    highlightBorder: Boolean = false
-): Modifier {
-    val bg = if (AuroraState.hasCustomBackground) {
-        containerColor.copy(alpha = (AuroraState.glassOpacity + 0.56f).coerceIn(0.68f, 0.94f))
-    } else {
-        containerColor
-    }
-    return this
-        .clip(shape)
-        .background(color = bg, shape = shape)
-        .then(
-            if (highlightBorder) {
-                Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
-            } else {
-                Modifier
-            }
-        )
-}
-
-/**
- * Backward-compatible modifier redirecting legacy glass calls to clean borderless M3 tonal surfaces.
- */
 fun Modifier.liquidGlass(
-    shape: Shape,
+    shape: Shape = RoundedCornerShape(18.dp),
     opacity: Float = AuroraState.glassOpacity,
     tint: Color = Color.Unspecified,
-    borderAlpha: Float = 0.55f,
+    borderAlpha: Float = 0f,
     highlightBorder: Boolean = false
 ): Modifier {
-    val isLight = AuroraState.themeMode == ThemeMode.LIGHT
-    val fill = if (isLight) {
-        Color(0xFFE9EEF5).copy(alpha = if (AuroraState.hasCustomBackground) 0.86f else 1f)
-    } else {
-        Color(0xFF1E222A).copy(alpha = if (AuroraState.hasCustomBackground) 0.86f else 1f)
+    val cs = MaterialTheme.colorScheme
+    val alpha = opacity.coerceIn(0.68f, 0.96f)
+    val baseColor = when {
+        highlightBorder -> cs.primaryContainer.copy(alpha = alpha)
+        tint != Color.Unspecified && tint != Color.White -> {
+            val blend = if (LocalIsDarkTheme.current) 0.14f else 0.10f
+            Color(
+                red = cs.surfaceContainer.red * (1f - blend) + tint.red * blend,
+                green = cs.surfaceContainer.green * (1f - blend) + tint.green * blend,
+                blue = cs.surfaceContainer.blue * (1f - blend) + tint.blue * blend,
+                alpha = alpha
+            )
+        }
+        else -> cs.surfaceContainer.copy(alpha = alpha)
     }
-    return this
+
+    val mod = this
         .clip(shape)
-        .background(fill, shape)
-        .then(
-            if (highlightBorder) Modifier.border(1.5.dp, AuroraState.preset.accentPrimary, shape)
-            else Modifier
-        )
+        .background(baseColor, shape)
+
+    return if (highlightBorder) {
+        mod.border(width = 1.5.dp, color = cs.primary, shape = shape)
+    } else {
+        mod
+    }
 }
 
 /**
- * Native Material 3 Expressive tonal Surface card with silky ink ripple & zero wireframe borders.
+ * Tactile Material 3 Expressive Surface card with soft 3D elevation, solid forest-tinted fill,
+ * native ink ripples, and zero harsh wireframe borders.
  */
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 18.dp,
+    cornerRadius: Dp = 20.dp,
     opacity: Float = AuroraState.glassOpacity,
     tint: Color = Color.Unspecified,
     highlightBorder: Boolean = false,
@@ -134,33 +126,30 @@ fun LiquidGlassCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(cornerRadius)
+    val cardAlpha = AuroraState.glassOpacity.coerceIn(0.72f, 0.96f)
     val base = when {
-        highlightBorder -> cs.primaryContainer.copy(alpha = 0.42f)
         tint != Color.Unspecified && tint != Color.White -> {
             val blend = if (LocalIsDarkTheme.current) 0.14f else 0.10f
             Color(
                 red = cs.surfaceContainer.red * (1f - blend) + tint.red * blend,
                 green = cs.surfaceContainer.green * (1f - blend) + tint.green * blend,
                 blue = cs.surfaceContainer.blue * (1f - blend) + tint.blue * blend,
-                alpha = 1f
+                alpha = cardAlpha
             )
         }
-        else -> cs.surfaceContainer
-    }
-    val containerColor = if (AuroraState.hasCustomBackground) {
-        base.copy(alpha = (AuroraState.glassOpacity + 0.56f).coerceIn(0.68f, 0.94f))
-    } else {
-        base
+        else -> cs.surfaceContainer.copy(alpha = cardAlpha)
     }
     val border = if (highlightBorder) BorderStroke(1.5.dp, cs.primary) else null
+    val elev = if (highlightBorder) 6.dp else 4.dp
 
     if (onClick != null) {
         Surface(
             onClick = onClick,
             shape = shape,
-            color = containerColor,
+            color = base,
             contentColor = cs.onSurface,
             border = border,
+            shadowElevation = elev,
             modifier = modifier
         ) {
             Box(modifier = Modifier.padding(contentPadding), content = content)
@@ -168,9 +157,10 @@ fun LiquidGlassCard(
     } else {
         Surface(
             shape = shape,
-            color = containerColor,
+            color = base,
             contentColor = cs.onSurface,
             border = border,
+            shadowElevation = elev,
             modifier = modifier
         ) {
             Box(modifier = Modifier.padding(contentPadding), content = content)
@@ -179,7 +169,7 @@ fun LiquidGlassCard(
 }
 
 /**
- * Native Material 3 Expressive tonal pill with silky ink ripple.
+ * Tactile Material 3 Expressive tonal pill with silky spring color animation & ink ripple.
  */
 @Composable
 fun LiquidGlassPill(
@@ -193,14 +183,18 @@ fun LiquidGlassPill(
     val cs = MaterialTheme.colorScheme
     val bgColor by animateColorAsState(
         targetValue = when {
-            active -> cs.secondaryContainer
+            active -> cs.primary
             accentTint != null -> accentTint.copy(alpha = if (LocalIsDarkTheme.current) 0.24f else 0.16f)
             else -> cs.surfaceContainerHigh
         },
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "m3PillBg"
     )
-    val contentColor = if (active) cs.onSecondaryContainer else cs.onSurfaceVariant
+    val contentColor = when {
+        active -> cs.onPrimary
+        accentTint != null -> if (LocalIsDarkTheme.current) Color(0xFFFFB2AE) else accentTint
+        else -> cs.onSurfaceVariant
+    }
     val pillBody: @Composable () -> Unit = {
         Row(
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
@@ -220,7 +214,7 @@ fun LiquidGlassPill(
                 text = text,
                 color = contentColor,
                 fontSize = 12.sp,
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -233,22 +227,20 @@ fun LiquidGlassPill(
             shape = CircleShape,
             color = bgColor,
             contentColor = contentColor,
-            modifier = modifier,
-            content = pillBody
-        )
+            modifier = modifier
+        ) { pillBody() }
     } else {
         Surface(
             shape = CircleShape,
             color = bgColor,
             contentColor = contentColor,
-            modifier = modifier,
-            content = pillBody
-        )
+            modifier = modifier
+        ) { pillBody() }
     }
 }
 
 /**
- * Native Material 3 tonal circular IconButton with crisp ripple.
+ * Tactile Material 3 tonal circular IconButton with crisp ripple.
  */
 @Composable
 fun LiquidGlassCircleButton(
@@ -260,13 +252,14 @@ fun LiquidGlassCircleButton(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
-    val bg = if (active) cs.secondaryContainer else cs.surfaceContainerHigh
-    val tint = if (active) cs.onSecondaryContainer else cs.onSurface
+    val bg = if (active) cs.primary else cs.surfaceContainerHigh
+    val tint = if (active) cs.onPrimary else cs.onSurface
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = bg,
         contentColor = tint,
+        shadowElevation = 2.dp,
         modifier = modifier.size(size)
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -281,7 +274,7 @@ fun LiquidGlassCircleButton(
 }
 
 /**
- * Native Material 3 Primary Filled CTA button with silky ink ripple.
+ * Vibrant Material 3 Primary Filled CTA button (Forest Lime `#A8EA42` with crisp dark text!).
  */
 @Composable
 fun CoralGlassButton(
@@ -302,9 +295,10 @@ fun CoralGlassButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = bg,
         contentColor = fg,
+        shadowElevation = if (enabled) 4.dp else 0.dp,
         modifier = modifier.height(height)
     ) {
         Row(
@@ -325,8 +319,8 @@ fun CoralGlassButton(
                 text = text,
                 color = fg,
                 fontSize = fontSize,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.2.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.25.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -344,7 +338,7 @@ fun CoralGlassButton(
 }
 
 /**
- * Clean borderless Material 3 SearchBar field (surfaceContainerHigh).
+ * Clean borderless Material 3 SearchBar field.
  */
 @Composable
 fun LiquidGlassSearchBar(
@@ -356,9 +350,9 @@ fun LiquidGlassSearchBar(
     val cs = MaterialTheme.colorScheme
     Row(
         modifier = modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(cs.surfaceContainerHigh)
+            .height(38.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(cs.surfaceContainerHigh.copy(alpha = 0.94f))
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -396,7 +390,7 @@ fun LiquidGlassSearchBar(
 }
 
 /**
- * Native Material 3 Switch.
+ * Native Material 3 Switch (vibrant lime track!).
  */
 @Composable
 fun LiquidGlassSwitch(
@@ -420,7 +414,7 @@ fun LiquidGlassSwitch(
 }
 
 /**
- * Native Material 3 Slider.
+ * Native Material 3 Slider (vibrant lime fill!).
  */
 @Composable
 fun LiquidGlassSlider(
@@ -447,7 +441,7 @@ fun LiquidGlassSlider(
 
 /**
  * Clean, shadow-free Material 3 text component.
- * Automatically adapts hardcoded near-white colors to onSurface / onSurfaceVariant across all inner screens.
+ * Automatically adapts hardcoded near-white colors to onSurface / onSurfaceVariant across all screens.
  */
 @Composable
 fun GlassText(

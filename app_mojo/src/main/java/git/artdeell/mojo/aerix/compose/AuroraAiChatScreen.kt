@@ -174,7 +174,7 @@ private fun AuroraAiChatScreen(
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 70.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Collapsible Liquid Glass Thread Sidebar

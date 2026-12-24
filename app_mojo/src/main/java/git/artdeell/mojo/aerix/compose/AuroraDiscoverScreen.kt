@@ -250,7 +250,7 @@ fun AuroraDiscoverScreen(
                     columns = GridCells.Adaptive(minSize = 230.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 12.dp),
+                    contentPadding = PaddingValues(bottom = 74.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(items, key = { "${it.apiSource}_${it.id}" }) { item ->
