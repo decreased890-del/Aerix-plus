@@ -86,7 +86,7 @@ jobs:
           gradle :app_mojo:assembleFullDebug 2>&1 | tee /tmp/build.log
           RC=${PIPESTATUS[0]}
           if [ "$RC" -ne 0 ]; then
-            grep -E "e: |error:|FAILED|What went wrong" -A 2 /tmp/build.log | head -n 25 | while IFS= read -r line; do
+            grep -E "^e: |FAILURE:|What went wrong|^\* What went wrong|^> " /tmp/build.log | head -n 15 | while IFS= read -r line; do
               echo "::error::${line}"
             done
           fi
