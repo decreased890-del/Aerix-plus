@@ -84,7 +84,7 @@ jobs:
         run: |
           set -o pipefail
           gradle :app_mojo:assembleFullDebug 2>&1 | tee /tmp/build.log || {
-            grep -nE "^e: |error:|ERROR:|FAILURE:|What went wrong:|> |Exception" /tmp/build.log | head -n 25 | while IFS= read -r line; do
+            grep -nE "^e: |error:|ERROR:|FAILURE:|What went wrong:" /tmp/build.log | tail -n 10 | while IFS= read -r line; do
               echo "::error::${line}"
             done
             exit 1
