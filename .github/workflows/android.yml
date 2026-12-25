@@ -56,10 +56,25 @@ jobs:
       - name: Set up Android NDK 25.2.9519653
         run: |
           set -e
-          yes | sdkmanager --licenses >/dev/null || true
-          NDK_DIR="${ANDROID_HOME}/ndk/25.2.9519653"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="${SDK_ROOT}"
+          export ANDROID_SDK_ROOT="${SDK_ROOT}"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+
+          SDKMANAGER="$(command -v sdkmanager || ls "${SDK_ROOT}"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "${SDKMANAGER}" ]; then
+            echo "Using sdkmanager at ${SDKMANAGER}"
+            yes | "${SDKMANAGER}" --licenses >/dev/null || true
+          fi
+
+          NDK_DIR="${SDK_ROOT}/ndk/25.2.9519653"
           if [ ! -f "${NDK_DIR}/source.properties" ]; then
-            sdkmanager --install "ndk;25.2.9519653"
+            if [ -n "${SDKMANAGER}" ]; then
+              "${SDKMANAGER}" --install "ndk;25.2.9519653"
+            else
+              NDK_DIR="$(ls -d "${SDK_ROOT}"/ndk/* 2>/dev/null | sort -V | tail -1 || true)"
+            fi
           fi
           test -f "${NDK_DIR}/source.properties"
           echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "$GITHUB_ENV"
