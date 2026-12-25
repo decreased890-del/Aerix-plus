@@ -1,4 +1,4 @@
-name: Build Latest Zalith Launcher 2 (Artifacts Only)
+name: Build Aerix Launcher plus (Artifacts Only)
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       zl2_ref:
-        description: "Upstream ZalithLauncher2 branch or tag to build (default: main)"
+        description: "Upstream ZalithLauncher2 commit, branch, or tag (default: pinned verified commit)"
         required: false
-        default: "main"
+        default: "be191e5d7c318ce0d8bb99ece44e6d91d7dadd79"
         type: string
 
 permissions:
@@ -32,15 +32,27 @@ jobs:
             label: universal
 
     steps:
-      - name: Clone latest ZalithLauncher2 source
+      - name: Checkout Aerix Launcher plus overlay
+        uses: actions/checkout@v4
+
+      - name: Clone ZalithLauncher2 source
         env:
-          ZL2_REF: ${{ inputs.zl2_ref || 'main' }}
+          ZL2_REF: ${{ inputs.zl2_ref || 'be191e5d7c318ce0d8bb99ece44e6d91d7dadd79' }}
         run: |
           set -e
-          git clone --depth 1 --branch "${ZL2_REF}" --recurse-submodules --shallow-submodules \
-            https://github.com/ZalithLauncher/ZalithLauncher2.git zl2
+          mkdir -p zl2
+          git -C zl2 init
+          git -C zl2 remote add origin https://github.com/ZalithLauncher/ZalithLauncher2.git
+          git -C zl2 fetch --depth 1 origin "${ZL2_REF}"
+          git -C zl2 checkout --detach FETCH_HEAD
+          git -C zl2 submodule update --init --recursive --depth 1
           echo "ZL2_SHA=$(git -C zl2 rev-parse --short HEAD)" >> "$GITHUB_ENV"
           echo "Checked out ZalithLauncher/ZalithLauncher2@${ZL2_REF} ($(git -C zl2 rev-parse --short HEAD))"
+
+      - name: Apply Aerix Launcher plus rebrand and Modrinth-for-Android UI
+        run: |
+          set -e
+          python3 apply_aerix.py zl2
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -80,7 +92,7 @@ jobs:
           echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "$GITHUB_ENV"
           echo "Using NDK at ${NDK_DIR}"
 
-      - name: Build Zalith Launcher 2 APK (${{ matrix.label }})
+      - name: Build Aerix Launcher plus APK (${{ matrix.label }})
         working-directory: zl2
         run: |
           set -e
@@ -91,7 +103,7 @@ jobs:
       - name: Upload APK artifact (no releases or prereleases)
         uses: actions/upload-artifact@v4
         with:
-          name: zalith-launcher-2-${{ matrix.label }}-debug
+          name: aerix-launcher-plus-${{ matrix.label }}-debug
           path: zl2/ZalithLauncher/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30

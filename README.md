@@ -1,26 +1,24 @@
-# Aerix Plus (Zalith Launcher 2 Source Build)
+# Aerix Launcher plus
 
-All legacy Aerix Plus launcher code has been removed from this branch.
+Built directly from **[Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2)** source (GPL-3.0) with the **Aerix Launcher plus** rebrand and a **Modrinth-for-Android** dark-charcoal (`#16181C` / `#23262D` / `#32363E`) + emerald (`#1BD96A`) UI overlay — preserving Zalith Launcher 2's `MaterialExpressiveTheme`, `MotionScheme.expressive()`, and `MiuixOverscrollFactory` smoothness.
 
-This repository now serves as a clean, **artifacts-only** GitHub Actions build wrapper for the latest open-source **[Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2)** (GPL-3.0).
+## Key Details
+
+- **App Name:** `Aerix Launcher plus` (both debug & release builds)
+- **Package ID:** `as.aerixplus.net` (both debug & release builds)
+- **Icon / Brand:** Custom **A+ AERIX PLUS** adaptive, monochrome, round, legacy mipmap, and splash icons
+- **Pinned Upstream Base:** `ZalithLauncher/ZalithLauncher2` @ `be191e5d7c318ce0d8bb99ece44e6d91d7dadd79` (overridable via `zl2_ref`)
+- **Overlay Script:** `python3 apply_aerix.py <path-to-zl2>` applies all assets, UI overrides, package/app-name rebrands, and theme defaults
 
 ## Outputs (Workflow Artifacts Only — No Releases / No Prereleases)
 
-Every push and manual workflow run clones the latest `ZalithLauncher/ZalithLauncher2` source (default: `main`, or any branch/tag via `zl2_ref`) and builds 3 native standalone APKs:
+Every push and manual workflow run builds 3 native standalone APKs and uploads them as GitHub Actions artifacts only:
 
 | Target | Artifact Name |
 | --- | --- |
-| 64-bit ARM (`arm64-v8a`) | `zalith-launcher-2-arm64-v8a-64bit-debug` |
-| 32-bit ARM (`armeabi-v7a`) | `zalith-launcher-2-armeabi-v7a-32bit-debug` |
-| Universal (all ABIs) | `zalith-launcher-2-universal-debug` |
-
-Installing and opening any APK launches Zalith Launcher 2 directly — no wrapper, no extra installer prompt.
-
-## How to Build
-
-1. Go to **Actions → Build Latest Zalith Launcher 2 (Artifacts Only)**.
-2. Click **Run workflow** (optionally pass `zl2_ref`, e.g. `2.9.3` or `main`).
-3. Download the matching APK artifact from the completed run.
+| 64-bit ARM (`arm64-v8a`) | `aerix-launcher-plus-arm64-v8a-64bit-debug` |
+| 32-bit ARM (`armeabi-v7a`) | `aerix-launcher-plus-armeabi-v7a-32bit-debug` |
+| Universal (all ABIs) | `aerix-launcher-plus-universal-debug` |
 
 No GitHub Releases or prereleases are created by this workflow.
 
