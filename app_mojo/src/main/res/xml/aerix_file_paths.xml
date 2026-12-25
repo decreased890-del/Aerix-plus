@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<paths>
-    <files-path name="aerix_files" path="aerix/" />
-    <cache-path name="aerix_cache" path="." />
-</paths>

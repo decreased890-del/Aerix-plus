@@ -1,20 +1,29 @@
-## Design build (landscape)
+# Aerix Plus (Zalith Launcher 2 Source Build)
 
-`prototype/` holds the complete AERIX launcher redesign as a dependency-free, interactive
-landscape prototype — all 36 screens from the design set plus settings sub-pages, dialogs and
-flows, built on the same dark-graphite / cream token set the Android resources use.
+All legacy Aerix Plus launcher code has been removed from this branch.
 
-```sh
-cd prototype && python3 -m http.server 3000
-```
+This repository now serves as a clean, **artifacts-only** GitHub Actions build wrapper for the latest open-source **[Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2)** (GPL-3.0).
 
-Open `http://localhost:3000`, press **I** for the screen index, and **← / →** to step through the
-set. See [prototype/README.md](prototype/README.md) for the screen map, tokens and the mapping onto
-the existing Java fragments and preference screens.
+## Outputs (Workflow Artifacts Only — No Releases / No Prereleases)
 
-## APK
+Every push and manual workflow run clones the latest `ZalithLauncher/ZalithLauncher2` source (default: `main`, or any branch/tag via `zl2_ref`) and builds 3 native standalone APKs:
 
-The GitHub Actions workflow (`.github/workflows/android.yml`) builds debug APKs and publishes them
-to the `apk-latest` prerelease on this branch:
+| Target | Artifact Name |
+| --- | --- |
+| 64-bit ARM (`arm64-v8a`) | `zalith-launcher-2-arm64-v8a-64bit-debug` |
+| 32-bit ARM (`armeabi-v7a`) | `zalith-launcher-2-armeabi-v7a-32bit-debug` |
+| Universal (all ABIs) | `zalith-launcher-2-universal-debug` |
 
-https://github.com/decreased890-del/Aerix-plus/releases/tag/apk-latest
+Installing and opening any APK launches Zalith Launcher 2 directly — no wrapper, no extra installer prompt.
+
+## How to Build
+
+1. Go to **Actions → Build Latest Zalith Launcher 2 (Artifacts Only)**.
+2. Click **Run workflow** (optionally pass `zl2_ref`, e.g. `2.9.3` or `main`).
+3. Download the matching APK artifact from the completed run.
+
+No GitHub Releases or prereleases are created by this workflow.
+
+## License & Attribution
+
+Zalith Launcher 2 is developed by [ZalithLauncher](https://github.com/ZalithLauncher/ZalithLauncher2) and licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [`LICENSE`](./LICENSE).

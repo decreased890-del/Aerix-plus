@@ -1,130 +1,82 @@
-name: Aerix Plus Android CI
+name: Build Latest Zalith Launcher 2 (Artifacts Only)
 
 on:
   push:
-  pull_request:
-    types: [opened, synchronize, reopened]
+    branches:
+      - '**'
   workflow_dispatch:
     inputs:
-      publish_release:
-        description: "Publish APK to the apk-latest GitHub release (only when explicitly requested)"
-        type: boolean
-        default: false
+      zl2_ref:
+        description: "Upstream ZalithLauncher2 branch or tag to build (default: main)"
+        required: false
+        default: "main"
+        type: string
 
 permissions:
-  contents: write
-
-env:
-  CCACHE_NOHASHDIR: "true"
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    name: Build (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            label: arm64-v8a-64bit
+          - arch: arm
+            label: armeabi-v7a-32bit
+          - arch: all
+            label: universal
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Clone latest ZalithLauncher2 source
+        env:
+          ZL2_REF: ${{ inputs.zl2_ref || 'main' }}
+        run: |
+          set -e
+          git clone --depth 1 --branch "${ZL2_REF}" --recurse-submodules --shallow-submodules \
+            https://github.com/ZalithLauncher/ZalithLauncher2.git zl2
+          echo "ZL2_SHA=$(git -C zl2 rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          echo "Checked out ZalithLauncher/ZalithLauncher2@${ZL2_REF} ($(git -C zl2 rev-parse --short HEAD))"
 
-      - name: Get LTW dependency
-        uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
-          repo: MojoLauncher/LTW
-          workflow: android.yml
-          workflow_conclusion: success
-          name: output-aar
-          path: app_mojo/libs
-
-      - name: Get Mesa dependency
-        uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
-        with:
-          repo: MojoLauncher/mesa-unified2
-          workflow: android.yml
-          workflow_conclusion: success
-          branch: mojo/26.3
-          name: mesa-aar
-          path: app_mojo/libs
+          distribution: temurin
+          java-version: "21"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.14.5"
+          add-job-summary: on-failure
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Cache persistent debug keystore
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: aerix-plus-debug-keystore-v1
-
-      - name: Ensure debug keystore exists
-        run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -noprompt -storetype PKCS12 \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          ls -la "$HOME/.android/debug.keystore"
-
-      - name: Set up CCache
-        uses: jianmingyong/ccache-action@v1
-        with:
-          ccache-key-prefix: aerixplus_android
-          max-size: 1G
-
-      - name: Build full-runtime APK
-        run: gradle :app_mojo:assembleFullDebug
-
-      - name: Build no-runtime APK
-        run: gradle :app_mojo:assembleNoruntimeDebug
-
-      - name: Upload full-runtime APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: aerix-plus-full-debug-apk
-          path: app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
-          if-no-files-found: error
-
-      - name: Upload no-runtime APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: aerix-plus-noruntime-debug-apk
-          path: app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
-          if-no-files-found: error
-
-      - name: Publish APK release (manual opt-in only)
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Android NDK 25.2.9519653
         run: |
           set -e
-          SHORT_SHA="$(echo "${GITHUB_SHA}" | cut -c1-7)"
-          TAG="aerix-deck-${SHORT_SHA}"
-          FULL_APK="aerix-plus-deck-${SHORT_SHA}-full-debug.apk"
-          NORT_APK="aerix-plus-deck-${SHORT_SHA}-noruntime-debug.apk"
-          cp app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk "${FULL_APK}"
-          cp app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk "${NORT_APK}"
-          NOTES=$(cat <<NOTES
-          Aerix Plus — **Aerix Deck** Material 3 Expressive build (\`${SHORT_SHA}\`).
+          yes | sdkmanager --licenses >/dev/null || true
+          NDK_DIR="${ANDROID_HOME}/ndk/25.2.9519653"
+          if [ ! -f "${NDK_DIR}/source.properties" ]; then
+            sdkmanager --install "ndk;25.2.9519653"
+          fi
+          test -f "${NDK_DIR}/source.properties"
+          echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "$GITHUB_ENV"
+          echo "Using NDK at ${NDK_DIR}"
 
-          - \`${FULL_APK}\` — full runtime (recommended, includes bundled runtime support)
-          - \`${NORT_APK}\` — smaller build without the bundled runtime
+      - name: Build Zalith Launcher 2 APK (${{ matrix.label }})
+        working-directory: zl2
+        run: |
+          set -e
+          chmod +x gradlew
+          ./gradlew ZalithLauncher:assembleDebug -Darch=${{ matrix.arch }}
+          ls -lh ZalithLauncher/build/outputs/apk/debug/*.apk
 
-          Uniquely versioned tag & filenames so Android / browsers never install a cached older APK.
-          Signed with the cached Android debug keystore for in-place updates between CI builds.
-          NOTES
-          )
-          gh release view "${TAG}" >/dev/null 2>&1 || \
-            gh release create "${TAG}" --title "Aerix Plus — Aerix Deck (${SHORT_SHA})" --notes "${NOTES}" --target "${GITHUB_SHA}" --prerelease
-          gh release upload "${TAG}" "${FULL_APK}" "${NORT_APK}" --clobber
-          gh release view apk-latest >/dev/null 2>&1 || \
-            gh release create apk-latest --title "Aerix Plus — Latest APK (${SHORT_SHA})" --notes "${NOTES}" --target "${GITHUB_SHA}" --prerelease
-          gh release upload apk-latest "${FULL_APK}" "${NORT_APK}" --clobber
+      - name: Upload APK artifact (no releases or prereleases)
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalith-launcher-2-${{ matrix.label }}-debug
+          path: zl2/ZalithLauncher/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
