@@ -1,5 +1,5 @@
 /*
- * Zalith Launcher 2 — Aerix Launcher plus (reference-matched shell)
+ * Zalith Launcher 2 — Aerix Launcher plus (radial light shell)
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
  * This program is free software: you can redistribute it and/or modify
@@ -8,7 +8,7 @@
  * (at your option) any later version.
  */
 
-package com.movtery.zalithlauncher.ui.aerix
+package com.movtery.zalithlauncher.ui.radial
 
 import com.movtery.zalithlauncher.game.version.installed.Version
 import java.io.File
@@ -17,12 +17,12 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Tiny read-only data adapters that feed the Aerix shell with real launcher state.
- * Everything degrades gracefully when an instance is missing.
+ * Read-only adapters that feed the radial shell with real launcher state.
+ * Everything degrades gracefully when an instance or folder is missing.
  */
-object AerixData {
+object RadialData {
 
-    fun versionName(version: Version?): String = version?.getVersionName() ?: "Aerix Launcher plus"
+    fun versionName(version: Version?): String = version?.getVersionName() ?: "No instance yet"
 
     fun minecraftVersion(version: Version?): String =
         version?.getVersionInfo()?.minecraftVersion ?: "—"
@@ -45,13 +45,11 @@ object AerixData {
         val info = version?.getVersionInfo() ?: return "—"
         val loader = info.primaryLoader
         return if (loader == null) {
-            "${info.minecraftVersion}-vanilla"
+            "${info.minecraftVersion} · vanilla"
         } else {
-            "${info.minecraftVersion}-${loader.loader.name.lowercase(Locale.ROOT)}-${loader.version}"
+            "${info.minecraftVersion} · ${loader.loader.name.lowercase(Locale.ROOT)} ${loader.version}"
         }
     }
-
-    fun playtime(version: Version?): String = "—"
 
     fun lastPlayed(version: Version?): String = try {
         val folder = version?.getVersionPath() ?: return "Never"
@@ -60,14 +58,20 @@ object AerixData {
         "Never"
     }
 
+    fun lastPlayedMillis(version: Version?): Long = try {
+        version?.getVersionPath()?.lastModified() ?: 0L
+    } catch (throwable: Throwable) {
+        0L
+    }
+
     fun formatDate(millis: Long): String {
         if (millis <= 0L) return "Never"
-        return SimpleDateFormat("yyyy/M/d", Locale.ROOT).format(Date(millis))
+        return SimpleDateFormat("MMM d, yyyy", Locale.ROOT).format(Date(millis))
     }
 
     fun formatSize(bytes: Long): String {
         if (bytes <= 0L) return "0 B"
-        val units = listOf("B", "KB", "MB", "GB")
+        val units = listOf("B", "KB", "MB", "GB", "TB")
         var value = bytes.toDouble()
         var unit = 0
         while (value >= 1024.0 && unit < units.lastIndex) {
@@ -76,6 +80,19 @@ object AerixData {
         }
         return if (unit == 0) "${value.toInt()} ${units[unit]}"
         else String.format(Locale.ROOT, "%.1f %s", value, units[unit])
+    }
+
+    /** Bounded recursive size so the UI thread never walks a huge tree. */
+    fun dirSize(file: File?, limit: Int = 4000): Long {
+        val root = file ?: return 0L
+        return try {
+            root.walkTopDown()
+                .take(limit)
+                .filter { it.isFile }
+                .sumOf { it.length() }
+        } catch (throwable: Throwable) {
+            0L
+        }
     }
 
     fun gameDir(version: Version?): File? = try {
@@ -94,12 +111,18 @@ object AerixData {
 
     fun screenshotsDir(version: Version?): File? = gameDir(version)?.let { File(it, "screenshots") }
 
-    /** Installed addon archives (jar / zip), newest first. */
-    fun addons(dir: File?, extension: String): List<File> {
+    fun logsDir(version: Version?): File? = try {
+        version?.getZalithVersionPath()?.let { File(it, "logs") }
+    } catch (throwable: Throwable) {
+        null
+    }
+
+    fun addons(dir: File?, extension: String, limit: Int = 60): List<File> {
         val files = dir?.listFiles() ?: return emptyList()
         return files
             .filter { it.isFile && it.name.endsWith(extension, ignoreCase = true) }
             .sortedByDescending { it.lastModified() }
+            .take(limit)
     }
 
     fun addonName(file: File): String = file.name
@@ -107,8 +130,8 @@ object AerixData {
         .removeSuffix(".JAR")
         .removeSuffix(".zip")
         .removeSuffix(".ZIP")
+        .removeSuffix(".disabled")
 
-    /** World folders inside the saves directory. */
     fun worlds(version: Version?): List<File> {
         val dir = savesDir(version) ?: return emptyList()
         return dir.listFiles()
@@ -117,13 +140,12 @@ object AerixData {
             ?: emptyList()
     }
 
-    fun screenshots(version: Version?): List<File> {
+    fun screenshots(version: Version?, limit: Int = 40): List<File> {
         val dir = screenshotsDir(version) ?: return emptyList()
         return dir.listFiles()
-            ?.filter {
-                it.isFile && (it.name.endsWith(".png", true) || it.name.endsWith(".jpg", true))
-            }
+            ?.filter { it.isFile && (it.name.endsWith(".png", true) || it.name.endsWith(".jpg", true)) }
             ?.sortedByDescending { it.lastModified() }
+            ?.take(limit)
             ?: emptyList()
     }
 
@@ -136,4 +158,20 @@ object AerixData {
 
     fun countAddons(version: Version?, extension: String, dir: (Version?) -> File?): Int =
         addons(dir(version), extension).size
+
+    fun latestLog(version: Version?): File? = try {
+        version?.getLatestLog()?.takeIf { it.isFile }
+    } catch (throwable: Throwable) {
+        null
+    }
+
+    fun tail(file: File?, lines: Int = 220): String {
+        val target = file ?: return ""
+        return try {
+            val all = target.readLines()
+            all.takeLast(lines).joinToString("\n")
+        } catch (throwable: Throwable) {
+            ""
+        }
+    }
 }

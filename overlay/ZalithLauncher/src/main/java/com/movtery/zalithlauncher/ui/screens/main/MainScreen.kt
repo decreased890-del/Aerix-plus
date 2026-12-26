@@ -21,6 +21,8 @@ package com.movtery.zalithlauncher.ui.screens.main
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -93,22 +95,21 @@ import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.AndroidStringText
-import com.movtery.zalithlauncher.ui.aerix.AerixActions
-import com.movtery.zalithlauncher.ui.aerix.AerixBackdrop
-import com.movtery.zalithlauncher.ui.aerix.AerixBottomBar
-import com.movtery.zalithlauncher.ui.aerix.AerixData
-import com.movtery.zalithlauncher.ui.aerix.AerixHeader
-import com.movtery.zalithlauncher.ui.aerix.AerixRoute
-import com.movtery.zalithlauncher.ui.aerix.AerixScale
-import com.movtery.zalithlauncher.ui.aerix.AerixSession
-import com.movtery.zalithlauncher.ui.aerix.AerixScreen
-import com.movtery.zalithlauncher.ui.aerix.AerixSideRail
-import com.movtery.zalithlauncher.ui.aerix.AerixSplash
-import com.movtery.zalithlauncher.ui.aerix.LocalAerixScale
-import com.movtery.zalithlauncher.ui.aerix.primaryTab
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
+import com.movtery.zalithlauncher.ui.radial.LocalRadialScale
+import com.movtery.zalithlauncher.ui.radial.LocalRadialSound
+import com.movtery.zalithlauncher.ui.radial.RadialActions
+import com.movtery.zalithlauncher.ui.radial.RadialBackground
+import com.movtery.zalithlauncher.ui.radial.RadialHome
+import com.movtery.zalithlauncher.ui.radial.RadialMoreSheet
+import com.movtery.zalithlauncher.ui.radial.RadialRoute
+import com.movtery.zalithlauncher.ui.radial.RadialScale
+import com.movtery.zalithlauncher.ui.radial.RadialScreen
+import com.movtery.zalithlauncher.ui.radial.RadialSession
+import com.movtery.zalithlauncher.ui.radial.RadialSplash
+import com.movtery.zalithlauncher.ui.radial.rememberRadialSound
 import com.movtery.zalithlauncher.ui.guide.sendStartGuideOnce
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NavStateHost
@@ -179,9 +180,6 @@ fun MainScreen(
     val toDiscoverScreen: () -> Unit = {
         screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModPackScreen)
     }
-    val toCreateInstanceScreen: () -> Unit = {
-        screenBackStackModel.navigateToDownload(screenBackStackModel.downloadGameScreen)
-    }
     val toLibraryScreen: () -> Unit = {
         screenBackStackModel.mainScreen.removeAndNavigateTo(
             removes = screenBackStackModel.clearBeforeNavKeys,
@@ -220,39 +218,76 @@ fun MainScreen(
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
 
-    val routeStack = remember {
-        mutableStateListOf(if (AerixSession.splashShown) AerixRoute.HOME else AerixRoute.SPLASH)
+    // Tactile UI sound engine (taps, page whooshes, launch chime)
+    val sound = rememberRadialSound()
+    LaunchedEffect(RadialSession.soundEnabled) {
+        sound.enabled = RadialSession.soundEnabled
     }
-    val route = routeStack.lastOrNull() ?: AerixRoute.HOME
 
-    val switchTab: (AerixRoute) -> Unit = { target ->
+    val routeStack = remember {
+        mutableStateListOf(if (RadialSession.splashShown) RadialRoute.HOME else RadialRoute.SPLASH)
+    }
+    val route = routeStack.lastOrNull() ?: RadialRoute.HOME
+    var moreOpen by remember { mutableStateOf(false) }
+
+    // A quiet whoosh on every page change keeps navigation feeling physical.
+    LaunchedEffect(route) {
+        if (route != RadialRoute.SPLASH) sound.whoosh()
+    }
+
+    fun switchTab(target: RadialRoute) {
+        moreOpen = false
         routeStack.clear()
         routeStack.add(target)
         if (inUpstreamScreen) toMainScreen()
     }
 
-    BackHandler(enabled = routeStack.size > 1) {
-        routeStack.removeAt(routeStack.lastIndex)
-    }
-
-    val actions = AerixActions(
+    val actions = RadialActions(
         launch = { version ->
             eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(version))
         },
-        selectVersion = { version -> VersionsManager.saveVersion(version) },
-        openInstances = { switchTab(AerixRoute.INSTANCES) },
-        openStore = { switchTab(AerixRoute.DISCOVER) },
-        openAccounts = { toSkinsScreen() },
-        openMultiplayer = { toMultiplayerScreen() },
-        openSettings = { toSettingsScreen() },
-        openFiles = { openFileManager() },
-        openLogs = {
+        select = { version -> VersionsManager.saveVersion(version) },
+        navigate = { target -> switchTab(target) },
+        back = {
+            when {
+                moreOpen -> moreOpen = false
+                routeStack.size > 1 -> routeStack.removeAt(routeStack.lastIndex)
+                inUpstreamScreen -> screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+            }
+        },
+        openDownload = {
+            moreOpen = false
+            toDiscoverScreen()
+        },
+        openVersions = {
+            moreOpen = false
+            toLibraryScreen()
+        },
+        openAccounts = {
+            moreOpen = false
+            toSkinsScreen()
+        },
+        openMultiplayer = {
+            moreOpen = false
+            toMultiplayerScreen()
+        },
+        openSettings = {
+            moreOpen = false
+            toSettingsScreen()
+        },
+        openLogView = {
             val logPath = currentVersion?.getLatestLog()?.absolutePath
             if (logPath != null) {
                 screenBackStackModel.mainScreen.navigateTo(NormalNavKey.LogView(logPath))
             } else {
                 eventViewModel.sendToast(androidText("No log file yet - start the game once"))
             }
+        },
+        openInstanceSettings = { version ->
+            screenBackStackModel.mainScreen.navigateTo(
+                screenKey = NestedNavKey.VersionSettings(version),
+                useClassEquality = true
+            )
         },
         openExport = { version ->
             screenBackStackModel.mainScreen.removeAndNavigateTo(
@@ -261,130 +296,126 @@ fun MainScreen(
                 useClassEquality = true
             )
         },
-        openInstanceConfig = { version ->
-            screenBackStackModel.mainScreen.navigateTo(
-                screenKey = NestedNavKey.VersionSettings(version),
-                useClassEquality = true
+        openFolder = { file ->
+            eventViewModel.sendEvent(
+                EventViewModel.Event.OpenFileManager(rootPath = file.absolutePath)
             )
         },
-        navigate = { target -> routeStack.add(target) },
-        switchTab = switchTab,
-        back = {
-            when {
-                routeStack.size > 1 -> routeStack.removeAt(routeStack.lastIndex)
-                inUpstreamScreen -> screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+        openFiles = openFileManager,
+        playServer = { address ->
+            val target = currentVersion?.takeIf { it.isValid() }
+            if (target != null) {
+                eventViewModel.sendEvent(
+                    EventViewModel.Event.Launch.PlayServer(target, address)
+                )
+            } else {
+                eventViewModel.sendToast(androidText("No instance selected"))
             }
         },
         notify = { message -> eventViewModel.sendToast(androidText(message)) }
     )
 
+    BackHandler(enabled = true) {
+        when {
+            moreOpen -> moreOpen = false
+            routeStack.size > 1 -> routeStack.removeAt(routeStack.lastIndex)
+            inUpstreamScreen -> screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+        }
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val scale = remember(maxWidth) {
-            AerixScale(maxWidth.value / 910f)
+        val scale = remember(maxWidth, maxHeight) {
+            RadialScale(
+                minOf(
+                    maxWidth.value / 910f,
+                    maxHeight.value / 505f
+                )
+            )
         }
 
-        CompositionLocalProvider(LocalAerixScale provides scale) {
-            val sc = scale
-
-            AerixBackdrop(modifier = Modifier.fillMaxSize()) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    AerixSideRail(
-                        versions = versions,
-                        currentVersion = currentVersion,
+        CompositionLocalProvider(
+            LocalRadialScale provides scale,
+            LocalRadialSound provides sound
+        ) {
+            RadialBackground(modifier = Modifier.fillMaxSize()) {
+                if (inUpstreamScreen) {
+                    Box(
                         modifier = Modifier
-                            .padding(start = sc.d(6), top = sc.d(4), bottom = sc.d(4))
-                            .width(sc.d(50))
-                            .fillMaxHeight(),
-                        onBack = { actions.back() },
-                        onOpenInstances = { switchTab(AerixRoute.INSTANCES) },
-                        onSelectVersion = { version -> VersionsManager.saveVersion(version) },
-                        onOpenScreenshots = { switchTab(AerixRoute.WALLPAPERS) }
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
+                            .fillMaxSize()
+                            .padding(horizontal = scale.d(18), vertical = scale.d(12))
                     ) {
-                        AerixHeader(
-                            title = AerixData.versionName(currentVersion),
-                            minecraft = AerixData.minecraftVersion(currentVersion),
-                            loaderLabel = AerixData.loaderLabel(currentVersion),
-                            loaderVersion = AerixData.loaderVersion(currentVersion),
-                            playtime = AerixData.playtime(currentVersion),
-                            lastPlayed = AerixData.lastPlayed(currentVersion),
-                            versionsValue = AerixData.loadedText(currentVersion),
-                            currentVersion = currentVersion,
-                            versions = versions,
-                            modifier = Modifier.padding(
-                                start = sc.d(20),
-                                end = sc.d(18),
-                                top = sc.d(6)
-                            ),
-                            onLaunch = { version -> actions.launch(version) },
-                            onVersionsMenu = { switchTab(AerixRoute.INSTANCES) }
-                        )
-
-                        Spacer(Modifier.height(sc.d(9)))
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .padding(
-                                    start = sc.d(20),
-                                    end = sc.d(18),
-                                    bottom = sc.d(64)
-                                )
-                        ) {
-                            if (inUpstreamScreen) {
-                                NavStateHost(rootKey = screenBackStackModel.mainScreen) {
-                                    NavigationUI(
-                                        modifier = Modifier.fillMaxSize(),
-                                        screenBackStackModel = screenBackStackModel,
-                                        toMainScreen = toMainScreen,
-                                        eventViewModel = eventViewModel,
-                                        modpackImportViewModel = modpackImportViewModel,
-                                        modifyVersionViewModel = modifyVersionViewModel,
-                                        submitError = submitError
-                                    )
-                                }
-                            } else if (route == AerixRoute.SPLASH) {
-                                AerixSplash {
-                                    AerixSession.splashShown = true
-                                    switchTab(AerixRoute.HOME)
-                                }
-                            } else {
-                                AerixScreen(
-                                    route = route,
-                                    currentVersion = currentVersion,
-                                    versions = versions,
-                                    actions = actions
-                                )
+                        NavStateHost(rootKey = screenBackStackModel.mainScreen) {
+                            NavigationUI(
+                                modifier = Modifier.fillMaxSize(),
+                                screenBackStackModel = screenBackStackModel,
+                                toMainScreen = toMainScreen,
+                                eventViewModel = eventViewModel,
+                                modpackImportViewModel = modpackImportViewModel,
+                                modifyVersionViewModel = modifyVersionViewModel,
+                                submitError = submitError
+                            )
+                        }
+                    }
+                } else {
+                    AnimatedContent(
+                        targetState = route,
+                        transitionSpec = {
+                            val forward = targetState.ordinal >= initialState.ordinal
+                            (
+                                slideInHorizontally(tween(320)) { width ->
+                                    if (forward) width / 3 else -(width / 3)
+                                } + fadeIn(tween(240))
+                            ) togetherWith (
+                                slideOutHorizontally(tween(260)) { width ->
+                                    if (forward) -(width / 4) else width / 4
+                                } + fadeOut(tween(180))
+                            )
+                        },
+                        label = "radial-route"
+                    ) { target ->
+                        when (target) {
+                            RadialRoute.SPLASH -> RadialSplash {
+                                RadialSession.splashShown = true
+                                routeStack.clear()
+                                routeStack.add(RadialRoute.HOME)
                             }
 
-                            TaskMenu(
-                                isExpanded = isTaskMenuExpanded,
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .fillMaxWidth(0.34f)
-                                    .align(Alignment.CenterStart)
-                                    .padding(all = 8.dp)
-                            ) {
-                                changeTasksExpandedState()
-                            }
+                            RadialRoute.HOME -> RadialHome(
+                                versions = versions,
+                                currentVersion = currentVersion,
+                                actions = actions,
+                                moreVisible = moreOpen,
+                                onMore = { moreOpen = !moreOpen }
+                            )
+
+                            else -> RadialScreen(
+                                route = target,
+                                versions = versions,
+                                currentVersion = currentVersion,
+                                actions = actions,
+                                moreVisible = moreOpen,
+                                onMore = { moreOpen = !moreOpen }
+                            )
                         }
                     }
                 }
 
-                AerixBottomBar(
-                    selected = primaryTab(route),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = sc.d(5))
-                        .fillMaxWidth(0.78f),
-                    onSelect = { target -> switchTab(target) }
+                RadialMoreSheet(
+                    visible = moreOpen,
+                    onDismiss = { moreOpen = false },
+                    actions = actions
                 )
+
+                TaskMenu(
+                    isExpanded = isTaskMenuExpanded,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.34f)
+                        .align(Alignment.CenterStart)
+                        .padding(all = 8.dp)
+                ) {
+                    changeTasksExpandedState()
+                }
             }
         }
     }
