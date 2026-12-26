@@ -1,5 +1,5 @@
 /*
- * Aerix Launcher plus — Modrinth-inspired Android design tokens
+ * Aerix Launcher plus — reference-matched Android design tokens
  * Built on Zalith Launcher 2 (GPL-3.0)
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
@@ -45,4 +45,64 @@ object AerixColors {
     val CardRadius = 14.dp
     val TopBarHeight = 46.dp
     val RailWidth = 64.dp
+}
+
+/**
+ * Exact tokens sampled from the supplied reference dashboard.
+ *
+ * The launcher draws dark frosted-glass surfaces on top of a full-bleed
+ * Minecraft scene, so every surface colour carries an alpha channel.
+ */
+object AerixSkin {
+    /** Dark glass body of a dashboard / list card. */
+    val Glass = Color(0xB2121610)
+    val GlassStrong = Color(0xD60E120C)
+    val GlassSoft = Color(0x99101410)
+
+    /** 1px light border used by every glass card. */
+    val GlassBorder = Color(0x2EFFFFFF)
+    val GlassBorderSoft = Color(0x1FFFFFFF)
+
+    /** Left icon rail. */
+    val RailFill = Color(0xC910130B)
+    val RailBorder = Color(0x24FFFFFF)
+    val RailItem = Color(0x33FFFFFF)
+    val RailItemSelected = Color(0x59FFFFFF)
+
+    /** Bottom navigation pill bar. */
+    val BottomFill = Color(0xC00B0E09)
+    val BottomBorder = Color(0x1FFFFFFF)
+    val BottomItemSelected = Color(0xD93A3B22)
+    val BottomItemSelectedBorder = Color(0x26FFFFFF)
+
+    /** Emerald launch action, sampled at rgb(101,199,99). */
+    val Launch = Color(0xFF65C763)
+    val LaunchPressed = Color(0xFF57B257)
+    val LaunchContent = Color(0xFF0D1509)
+
+    /** Teal "MANAGE ..." action links. */
+    val Manage = Color(0xFF38C7AA)
+
+    val TextPrimary = Color(0xFFF4F7F1)
+    val TextSecondary = Color(0xFFCFD8CB)
+    val TextMuted = Color(0xFFA6B2A2)
+
+    val MetaIcon = Color(0xFFE7EDE3)
+    val Divider = Color(0x26FFFFFF)
+
+    val ChipFill = Color(0x6610140C)
+    val ChipBorder = Color(0x24FFFFFF)
+
+    /** Mod badge palette taken from the reference "231 Mods enabled" row. */
+    val ModBadges = listOf(
+        Color(0xFFDCE35B),
+        Color(0xFFB15BDC),
+        Color(0xFF8ED4C9),
+        Color(0xFF6FCF4E),
+        Color(0xFFD65B8F),
+        Color(0xFFE76F51),
+        Color(0xFFE9A23B),
+        Color(0xFFE9C93B),
+        Color(0xFF9AA0A6)
+    )
 }
