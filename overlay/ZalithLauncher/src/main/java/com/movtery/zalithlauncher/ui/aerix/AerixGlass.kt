@@ -1,0 +1,613 @@
+/*
+ * Zalith Launcher 2 — Aerix Launcher plus (liquid glass shell)
+ * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+package com.movtery.zalithlauncher.ui.aerix
+
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.version.installed.Version
+import java.io.File
+
+/**
+ * The shared glass vocabulary: backdrop, panels, capsules, the bottom rail and
+ * the page frame. Every screen in the shell is built from these pieces and the
+ * palette it reads from [LocalAerixPalette].
+ */
+
+fun decodeSampled(file: File?, maxSide: Int = 512): ImageBitmap? = runCatching {
+    if (file == null || !file.isFile) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    var sample = 1
+    while (bounds.outWidth / sample > maxSide || bounds.outHeight / sample > maxSide) sample *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+    BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
+}.getOrNull()
+
+/** The instance icon, decoded once. Used for both the blurred backdrop and the small logos. */
+@Composable
+fun rememberVersionArt(version: Version?): ImageBitmap? = remember(version) {
+    runCatching { decodeSampled(version?.getVersionIconFile(), 384) }.getOrNull()
+}
+
+@Composable
+fun VersionLogo(version: Version?, size: Dp, modifier: Modifier = Modifier) {
+    val palette = LocalAerixPalette.current
+    val shape = RoundedCornerShape(size * 0.3f)
+    val art = rememberVersionArt(version)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(palette.primary.copy(alpha = 0.55f), palette.primaryAlt.copy(alpha = 0.35f))
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.25f), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (art != null) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = (version?.getVersionName() ?: "?").take(1).uppercase(),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.42f).sp
+            )
+        }
+    }
+}
+
+@Composable
+fun PlayGlyph(size: Dp, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val path = Path().apply {
+            moveTo(w * 0.16f, 0f)
+            lineTo(w, h / 2f)
+            lineTo(w * 0.16f, h)
+            close()
+        }
+        drawPath(path, color)
+    }
+}
+
+@Composable
+fun Chevron(color: Color, modifier: Modifier = Modifier, size: Dp = 13.dp) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        drawLine(
+            color = color,
+            start = Offset(w * 0.28f, h * 0.12f),
+            end = Offset(w * 0.74f, h * 0.5f),
+            strokeWidth = w * 0.16f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+        drawLine(
+            color = color,
+            start = Offset(w * 0.74f, h * 0.5f),
+            end = Offset(w * 0.28f, h * 0.88f),
+            strokeWidth = w * 0.16f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+    }
+}
+
+/** Blurred instance art + colour washes. Everything else floats on top of this. */
+@Composable
+fun AerixBackdrop(
+    version: Version?,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val palette = LocalAerixPalette.current
+    val art = rememberVersionArt(version)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.linearGradient(
+                    listOf(palette.background, palette.backgroundAlt, palette.background)
+                )
+            )
+    ) {
+        if (art != null) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.45f
+                        scaleY = 1.45f
+                    }
+                    .blur(
+                        radius = (8f + 46f * AerixSession.blurStrength).dp,
+                        edgeTreatment = BlurredEdgeTreatment.Unbounded
+                    )
+                    .graphicsLayer { alpha = 0.62f }
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(620.dp)
+                .offset(x = (-220).dp, y = (-300).dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(palette.primary.copy(alpha = 0.30f), Color.Transparent)
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .size(560.dp)
+                .offset(x = 300.dp, y = 260.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(palette.primaryAlt.copy(alpha = 0.22f), Color.Transparent)
+                    )
+                )
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.08f),
+                            Color.Black.copy(alpha = 0.22f),
+                            Color.Black.copy(alpha = 0.42f)
+                        )
+                    )
+                )
+        )
+
+        content()
+    }
+}
+
+@Composable
+fun GlassPanel(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(28.dp),
+    strong: Boolean = false,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .shadow(
+                elevation = if (strong) 26.dp else 16.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.5f),
+                spotColor = Color.Black.copy(alpha = 0.55f)
+            )
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (strong) 0.26f else 0.18f),
+                        Color.White.copy(alpha = if (strong) 0.13f else 0.07f)
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))
+                ),
+                shape = shape
+            ),
+        content = content
+    )
+}
+
+/** Press feedback + tap sound, shared by every interactive surface. */
+@Composable
+fun Modifier.aerixClickable(
+    enabled: Boolean = true,
+    onClick: () -> Unit
+): Modifier {
+    val sound = LocalAerixSound.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled && AerixSession.animationsEnabled) 0.955f else 1f,
+        animationSpec = AerixMotion.press,
+        label = "aerix-press"
+    )
+    return this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .clickable(
+            enabled = enabled,
+            interactionSource = interaction,
+            indication = null
+        ) {
+            sound?.tap()
+            onClick()
+        }
+}
+
+@Composable
+fun GlassChip(
+    text: String,
+    modifier: Modifier = Modifier,
+    iconRes: Int? = null,
+    onClick: (() -> Unit)? = null
+) {
+    val palette = LocalAerixPalette.current
+    val shape = RoundedCornerShape(50)
+    GlassPanel(
+        modifier = modifier
+            .height(44.dp)
+            .then(if (onClick != null) Modifier.aerixClickable(onClick = onClick) else Modifier),
+        shape = shape
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (iconRes != null) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = palette.text,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Text(
+                text = text,
+                color = palette.text,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun GlassCapsule(
+    text: String,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    iconRes: Int? = null,
+    trailingArrow: Boolean = false,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val palette = LocalAerixPalette.current
+    val shape = RoundedCornerShape(50)
+    val contentColor = when {
+        !enabled -> palette.textMuted.copy(alpha = 0.65f)
+        primary -> palette.onPrimary
+        else -> palette.text
+    }
+    val fill = if (primary) {
+        Brush.horizontalGradient(listOf(palette.primary, palette.primaryAlt))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f)))
+    }
+    Row(
+        modifier = modifier
+            .height(58.dp)
+            .shadow(
+                elevation = if (primary) 20.dp else 12.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.45f),
+                spotColor = Color.Black.copy(alpha = 0.5f)
+            )
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, Color.White.copy(alpha = if (primary) 0.42f else 0.24f), shape)
+            .aerixClickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        leading?.invoke()
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Text(
+            text = text,
+            color = contentColor,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (trailingArrow) {
+            Spacer(Modifier.weight(1f))
+            Chevron(color = contentColor.copy(alpha = 0.85f))
+        }
+    }
+}
+
+@Composable
+fun AerixRail(
+    selected: AerixRoute?,
+    onSelect: (AerixRoute) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalAerixPalette.current
+    GlassPanel(modifier = modifier.height(62.dp), shape = RoundedCornerShape(50)) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            AerixTab.entries.forEach { tab ->
+                val active = selected == tab.route
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (active) {
+                                Modifier.background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            palette.primary.copy(alpha = 0.55f),
+                                            palette.primaryAlt.copy(alpha = 0.28f)
+                                        )
+                                    )
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .aerixClickable { onSelect(tab.route) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(tab.icon),
+                        contentDescription = tab.label,
+                        tint = if (active) palette.text else palette.textMuted,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AerixTopBar(
+    title: String,
+    onBack: (() -> Unit)?,
+    topTrailing: @Composable RowScope.() -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        GlassChip(
+            text = title,
+            iconRes = if (onBack != null) R.drawable.ic_arrow_left_rounded else null,
+            onClick = onBack
+        )
+        Spacer(Modifier.weight(1f))
+        topTrailing()
+    }
+}
+
+/**
+ * Standard page: glass top bar, page body, the bottom-left rail and a single
+ * play capsule in the bottom-right.
+ */
+@Composable
+fun AerixFrame(
+    version: Version?,
+    title: String,
+    onBack: (() -> Unit)?,
+    selected: AerixRoute?,
+    onSelectTab: (AerixRoute) -> Unit,
+    playLabel: String,
+    playEnabled: Boolean,
+    onPlay: () -> Unit,
+    modifier: Modifier = Modifier,
+    topTrailing: @Composable RowScope.() -> Unit = {},
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(modifier.fillMaxSize()) {
+        AerixBackdrop(version) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
+            ) {
+                AerixTopBar(title = title, onBack = onBack, topTrailing = topTrailing)
+                Box(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp)) {
+                    content()
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    AerixRail(selected = selected, onSelect = onSelectTab)
+                    Spacer(Modifier.weight(1f))
+                    GlassCapsule(
+                        text = playLabel,
+                        primary = true,
+                        enabled = playEnabled,
+                        onClick = onPlay,
+                        leading = { PlayGlyph(size = 15.dp, color = LocalAerixPalette.current.onPrimary) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A glass list row: leading slot, title + caption, trailing slot. */
+@Composable
+fun GlassRow(
+    modifier: Modifier = Modifier,
+    title: String,
+    caption: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    onClick: (() -> Unit)? = null
+) {
+    val palette = LocalAerixPalette.current
+    GlassPanel(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.aerixClickable(onClick = onClick) else Modifier),
+        shape = RoundedCornerShape(20.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            leading?.invoke()
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = palette.text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (caption != null) {
+                    Text(
+                        text = caption,
+                        color = palette.textMuted,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            trailing?.invoke(this)
+        }
+    }
+}
+
+@Composable
+fun EmptyGlassPanel(
+    title: String,
+    caption: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null
+) {
+    val palette = LocalAerixPalette.current
+    GlassPanel(modifier = modifier.fillMaxWidth(), strong = true) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.aerix_ic_block),
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(34.dp)
+            )
+            Text(
+                text = title,
+                color = palette.text,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = caption,
+                color = palette.textMuted,
+                fontSize = 12.sp
+            )
+            action?.invoke()
+        }
+    }
+}

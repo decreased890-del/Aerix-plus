@@ -1,4 +1,4 @@
-name: Build Aerix Launcher plus (APK release)
+name: Build Aerix Launcher plus (artifacts only, no releases)
 
 on:
   push:
@@ -139,31 +139,3 @@ jobs:
             -d @payload.json
           echo
 
-  publish:
-    name: Publish APK release
-    needs: build
-    if: success()
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download APK artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-
-      - name: Create prerelease with all APKs
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          mkdir -p upload
-          find dist -name '*.apk' -exec cp {} upload/ \;
-          ls -lh upload
-          TAG="aerix-build-${{ github.run_number }}"
-          gh release create "$TAG" upload/*.apk \
-            --repo "${GITHUB_REPOSITORY}" \
-            --title "Aerix Launcher plus — build ${{ github.run_number }}" \
-            --notes "Reference-matched Aerix shell UI. Source commit \`${GITHUB_SHA}\`. Debug-signed installable APKs (arm64, armeabi-v7a, universal)." \
-            --prerelease
-          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
