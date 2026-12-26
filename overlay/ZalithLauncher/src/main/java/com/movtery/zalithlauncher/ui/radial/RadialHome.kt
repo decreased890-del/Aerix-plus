@@ -114,7 +114,12 @@ fun RadialHome(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(sc.d(10))
         ) {
-            RadialBackCircle(onClick = actions.back, size = sc.d(36))
+            RadialIconCircle(
+                iconRes = R.drawable.ic_dashboard_outlined,
+                size = sc.d(36),
+                tint = RadialPalette.TextPrimary,
+                onClick = actions.openVersions
+            )
             Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
                     text = "Play Minecraft",

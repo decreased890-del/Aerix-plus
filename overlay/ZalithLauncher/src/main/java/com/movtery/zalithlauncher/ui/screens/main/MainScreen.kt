@@ -333,6 +333,9 @@ fun MainScreen(
             )
         }
 
+        // The canvas keeps a 910 x 505 aspect; centre it when the phone is wider.
+        val sideGap = ((maxWidth - scale.d(910)) / 2f).coerceAtLeast(0.dp)
+
         CompositionLocalProvider(
             LocalRadialScale provides scale,
             LocalRadialSound provides sound
@@ -357,7 +360,12 @@ fun MainScreen(
                         }
                     }
                 } else {
-                    AnimatedContent(
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = sideGap)
+                    ) {
+                        AnimatedContent(
                         targetState = route,
                         transitionSpec = {
                             val forward = targetState.ordinal >= initialState.ordinal
@@ -396,6 +404,7 @@ fun MainScreen(
                                 moreVisible = moreOpen,
                                 onMore = { moreOpen = !moreOpen }
                             )
+                        }
                         }
                     }
                 }
