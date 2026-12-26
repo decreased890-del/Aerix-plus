@@ -245,7 +245,8 @@ private fun AerixInstancesScreen(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight(),
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(sc.d(8))
                         ) {
                             columnVersions.forEach { version ->

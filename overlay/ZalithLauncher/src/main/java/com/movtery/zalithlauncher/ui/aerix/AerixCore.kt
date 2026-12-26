@@ -586,6 +586,7 @@ fun AerixHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
+                modifier = Modifier.weight(1f, fill = false),
                 text = title,
                 color = AerixSkin.TextPrimary,
                 fontSize = sc.d(25).value.sp,
