@@ -1,105 +1,109 @@
-name: Aerix Plus Android CI
+name: Build Aerix Launcher plus (Artifacts Only)
 
 on:
   push:
+    branches:
+      - '**'
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened]
+    inputs:
+      zl2_ref:
+        description: "Upstream ZalithLauncher2 commit, branch, or tag (default: pinned verified commit)"
+        required: false
+        default: "be191e5d7c318ce0d8bb99ece44e6d91d7dadd79"
+        type: string
 
 permissions:
-  contents: write
-
-env:
-  CCACHE_NOHASHDIR: "true"
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    name: Build (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            label: arm64-v8a-64bit
+          - arch: arm
+            label: armeabi-v7a-32bit
+          - arch: all
+            label: universal
+
     steps:
-      - name: Checkout
+      - name: Checkout Aerix Launcher plus overlay
         uses: actions/checkout@v4
 
-      - name: Get LTW dependency
-        uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
-        with:
-          repo: MojoLauncher/LTW
-          workflow: android.yml
-          workflow_conclusion: success
-          name: output-aar
-          path: app_mojo/libs
+      - name: Clone ZalithLauncher2 source
+        env:
+          ZL2_REF: ${{ inputs.zl2_ref || 'be191e5d7c318ce0d8bb99ece44e6d91d7dadd79' }}
+        run: |
+          set -e
+          mkdir -p zl2
+          git -C zl2 init
+          git -C zl2 remote add origin https://github.com/ZalithLauncher/ZalithLauncher2.git
+          git -C zl2 fetch --depth 1 origin "${ZL2_REF}"
+          git -C zl2 checkout --detach FETCH_HEAD
+          git -C zl2 submodule update --init --recursive --depth 1
+          echo "ZL2_SHA=$(git -C zl2 rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          echo "Checked out ZalithLauncher/ZalithLauncher2@${ZL2_REF} ($(git -C zl2 rev-parse --short HEAD))"
 
-      - name: Get Mesa dependency
-        uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
+      - name: Apply Aerix Launcher plus rebrand and Modrinth-for-Android UI
+        run: |
+          set -e
+          python3 apply_aerix.py zl2
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
-          repo: MojoLauncher/mesa-unified2
-          workflow: android.yml
-          workflow_conclusion: success
-          branch: mojo/26.3
-          name: mesa-aar
-          path: app_mojo/libs
+          distribution: temurin
+          java-version: "21"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.14.5"
+          add-job-summary: on-failure
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up CCache
-        uses: jianmingyong/ccache-action@v1
-        with:
-          ccache-key-prefix: aerixplus_android
-          max-size: 1G
-
-      - name: Build full-runtime APK
-        run: gradle :app_mojo:assembleFullDebug
-
-      - name: Build no-runtime APK
-        run: gradle :app_mojo:assembleNoruntimeDebug
-
-      - name: Upload full-runtime APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: aerix-plus-full-debug-apk
-          path: app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
-          if-no-files-found: error
-
-      - name: Upload no-runtime APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: aerix-plus-noruntime-debug-apk
-          path: app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
-          if-no-files-found: error
-
-      - name: Publish APK release
-        if: github.ref == 'refs/heads/arena/9db84683-aerix-plus'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Android NDK 25.2.9519653
         run: |
           set -e
-          NOTES=$(cat <<'NOTES'
-          Debug-signed AERIX launcher builds, rebuilt automatically from this branch.
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="${SDK_ROOT}"
+          export ANDROID_SDK_ROOT="${SDK_ROOT}"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
 
-          - `app_mojo-full-debug.apk` — full runtime (recommended, includes the bundled runtime support)
-          - `app_mojo-noruntime-debug.apk` — smaller build without the bundled runtime
+          SDKMANAGER="$(command -v sdkmanager || ls "${SDK_ROOT}"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "${SDKMANAGER}" ]; then
+            echo "Using sdkmanager at ${SDKMANAGER}"
+            yes | "${SDKMANAGER}" --licenses >/dev/null || true
+          fi
 
-          Install on Android 8+ (allow "install unknown apps" for your file manager/browser).
-          Signed with the Android debug key: not a store build.
+          NDK_DIR="${SDK_ROOT}/ndk/25.2.9519653"
+          if [ ! -f "${NDK_DIR}/source.properties" ]; then
+            if [ -n "${SDKMANAGER}" ]; then
+              "${SDKMANAGER}" --install "ndk;25.2.9519653"
+            else
+              NDK_DIR="$(ls -d "${SDK_ROOT}"/ndk/* 2>/dev/null | sort -V | tail -1 || true)"
+            fi
+          fi
+          test -f "${NDK_DIR}/source.properties"
+          echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "$GITHUB_ENV"
+          echo "Using NDK at ${NDK_DIR}"
 
-          This APK carries the AERIX palette and the landscape launcher lock. The complete
-          redesigned launcher UI in the design set is built in `prototype/` (open it in a browser);
-          the Android screen-by-screen port is in progress.
-          NOTES
-          )
-          gh release view apk-latest >/dev/null 2>&1 || \
-            gh release create apk-latest --title "AERIX launcher — latest APK" --notes "$NOTES" --prerelease
-          gh release upload apk-latest \
-            app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk \
-            app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk \
-            --clobber
+      - name: Build Aerix Launcher plus APK (${{ matrix.label }})
+        working-directory: zl2
+        run: |
+          set -e
+          chmod +x gradlew
+          ./gradlew ZalithLauncher:assembleDebug -Darch=${{ matrix.arch }}
+          ls -lh ZalithLauncher/build/outputs/apk/debug/*.apk
+
+      - name: Upload APK artifact (no releases or prereleases)
+        uses: actions/upload-artifact@v4
+        with:
+          name: aerix-launcher-plus-${{ matrix.label }}-debug
+          path: zl2/ZalithLauncher/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
