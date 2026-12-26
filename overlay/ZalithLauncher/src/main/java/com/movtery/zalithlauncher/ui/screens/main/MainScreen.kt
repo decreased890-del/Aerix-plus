@@ -279,10 +279,8 @@ fun MainScreen(
     )
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val scale = remember(maxWidth, maxHeight) {
-            val byHeight = maxHeight.value / 495f
-            val byWidth = maxWidth.value / 910f
-            AerixScale(minOf(byHeight, byWidth))
+        val scale = remember(maxWidth) {
+            AerixScale(maxWidth.value / 910f)
         }
 
         CompositionLocalProvider(LocalAerixScale provides scale) {

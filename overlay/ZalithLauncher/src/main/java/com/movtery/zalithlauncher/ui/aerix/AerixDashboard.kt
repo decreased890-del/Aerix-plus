@@ -79,7 +79,7 @@ fun AerixDashboard(
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(sc.d(176))
+                    .weight(176f)
             ) {
                 Column(
                     modifier = Modifier
@@ -103,7 +103,7 @@ fun AerixDashboard(
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(sc.d(96))
+                    .weight(96f)
             ) {
                 Column(
                     modifier = Modifier
@@ -134,7 +134,7 @@ fun AerixDashboard(
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(sc.d(109))
+                    .weight(109f)
             ) {
                 Column(
                     modifier = Modifier
@@ -154,7 +154,7 @@ fun AerixDashboard(
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(sc.d(112))
+                    .weight(111f)
             ) {
                 Column(
                     modifier = Modifier
@@ -172,6 +172,8 @@ fun AerixDashboard(
                         actions.navigate(AerixRoute.SHADERS)
                     }
                 }
+
+                Spacer(Modifier.weight(33f))
             }
         }
 
