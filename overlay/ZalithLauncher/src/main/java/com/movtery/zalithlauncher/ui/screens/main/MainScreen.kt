@@ -366,6 +366,7 @@ fun MainScreen(
     }
 }
 
+@Composable
 private fun NavigationUI(
     modifier: Modifier = Modifier,
     screenBackStackModel: ScreenBackStackViewModel,
