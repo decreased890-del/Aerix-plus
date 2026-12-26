@@ -95,10 +95,19 @@ jobs:
       - name: Build Aerix Launcher plus APK (${{ matrix.label }})
         working-directory: zl2
         run: |
-          set -e
+          set -eo pipefail
           chmod +x gradlew
-          ./gradlew ZalithLauncher:assembleDebug -Darch=${{ matrix.arch }}
+          ./gradlew ZalithLauncher:assembleDebug -Darch=${{ matrix.arch }} --console=plain 2>&1 | tee ../build-${{ matrix.label }}.log
           ls -lh ZalithLauncher/build/outputs/apk/debug/*.apk
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ matrix.label }}
+          path: build-${{ matrix.label }}.log
+          if-no-files-found: warn
+          retention-days: 5
 
       - name: Upload APK artifact (no releases or prereleases)
         uses: actions/upload-artifact@v4
