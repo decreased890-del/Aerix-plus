@@ -74,6 +74,7 @@ fun AerixScreen(
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         when (route) {
+            AerixRoute.SPLASH -> Unit
             AerixRoute.HOME -> AerixDashboard(
                 currentVersion = currentVersion,
                 actions = actions
