@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aerix Launcher — Mobile Screen Concepts</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px 80px;
+    background: #101418; color: #e8eef2;
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Inter, sans-serif;
+  }
+  header { max-width: 1080px; margin: 0 auto 32px; }
+  h1 { margin: 0 0 8px; font-weight: 700; letter-spacing: -0.02em; }
+  p { margin: 0; color: #93a4b2; line-height: 1.6; }
+  .grid {
+    max-width: 1080px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 24px;
+  }
+  figure { margin: 0; }
+  figure img {
+    width: 100%; display: block; border-radius: 14px;
+    aspect-ratio: 16 / 9; object-fit: cover;
+    background: #000; box-shadow: 0 8px 30px rgba(0,0,0,.5);
+  }
+  figcaption { margin-top: 10px; font-size: 14px; color: #c6d3dc; }
+  figcaption b { color: #fff; }
+  .pending {
+    max-width: 1080px; margin: 48px auto 0;
+    padding: 16px 20px; border-radius: 12px;
+    border: 1px dashed #3c4a55; background: #161c21;
+    color: #8fa3af; font-size: 14px; line-height: 1.7;
+  }
+  .pending b { color: #c6d3dc; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Aerix Launcher — Mobile Screen Concepts</h1>
+    <p>Direction: <b>16:9 landscape</b>, mobile device. The dashboard (01) is reproduced
+       1:1 from the supplied reference image; every other screen reuses that exact shell —
+       full-width dark frosted-glass top header, narrow left icon rail, bottom tab rail,
+       green launch action top-right, and dark glass cards over a darkened Minecraft scene.</p>
+  </header>
+
+  <div class="grid">
+    <figure><img src="01-dashboard.jpg" alt="Dashboard"><figcaption><b>01 · Dashboard</b> — instance header, launch action, mods / resource packs / shaders / saves / screenshots</figcaption></figure>
+    <figure><img src="02-versions.jpg" alt="Versions"><figcaption><b>02 · Versions</b> — instance list and add-version flow</figcaption></figure>
+    <figure><img src="03-mods.jpg" alt="Mods"><figcaption><b>03 · Mods</b> — search, filters and enabled-mod grid</figcaption></figure>
+    <figure><img src="04-resource-packs.jpg" alt="Resource packs"><figcaption><b>04 · Resource Packs</b> — pack list with covers and enable switches</figcaption></figure>
+    <figure><img src="05-shader-packs.jpg" alt="Shader packs"><figcaption><b>05 · Shader Packs</b> — shader grid with previews</figcaption></figure>
+    <figure><img src="06-saves.jpg" alt="Saves"><figcaption><b>06 · Saves</b> — world saves with thumbnails and metadata</figcaption></figure>
+    <figure><img src="07-screenshots.jpg" alt="Screenshots"><figcaption><b>07 · Screenshots</b> — full-screen gallery grid</figcaption></figure>
+    <figure><img src="08-download.jpg" alt="Download store"><figcaption><b>08 · Download</b> — store categories and addon cards</figcaption></figure>
+    <figure><img src="09-multiplayer.jpg" alt="Multiplayer"><figcaption><b>09 · Multiplayer</b> — host card and server list</figcaption></figure>
+    <figure><img src="10-settings.jpg" alt="Settings"><figcaption><b>10 · Settings</b> — profile and sectioned settings list</figcaption></figure>
+    <figure><img src="11-account.jpg" alt="Account manager"><figcaption><b>11 · Account Manager</b> — current account, account list, add account</figcaption></figure>
+    <figure><img src="12-wardrobe.jpg" alt="Wardrobe"><figcaption><b>12 · Wardrobe</b> — skin &amp; cape slots with in-use selection</figcaption></figure>
+    <figure><img src="13-version-settings.jpg" alt="Instance settings"><figcaption><b>13 · Instance Settings</b> — overview banner and quick actions</figcaption></figure>
+    <figure><img src="14-export.jpg" alt="Export"><figcaption><b>14 · Export / Share</b> — pack-type selector and info form</figcaption></figure>
+    <figure><img src="15-file-manager.jpg" alt="File manager"><figcaption><b>15 · File Manager</b> — breadcrumb, file/folder grid, selection</figcaption></figure>
+    <figure><img src="16-splash.jpg" alt="Splash"><figcaption><b>16 · Splash</b> — centered launcher emblem and Start</figcaption></figure>
+  </div>
+</body>
+</html>

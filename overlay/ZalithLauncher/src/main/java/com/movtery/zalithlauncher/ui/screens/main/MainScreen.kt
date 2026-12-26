@@ -294,6 +294,95 @@ fun MainScreen(
                     }
                 }
             }
+
+            // Bottom tab rail — reference shell's lower navigation bar
+            AerixBottomRail(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AerixColors.BottomRailHeight),
+                mainScreenKey = mainScreenKey,
+                onHome = toMainScreen,
+                onDiscover = toDiscoverScreen,
+                onLibrary = toLibraryScreen,
+                onSkins = toSkinsScreen,
+                onMultiplayer = toMultiplayerScreen,
+                onSettings = toSettingsScreen,
+            )
+        }
+    }
+}
+
+/**
+ * Bottom tab rail matching the reference shell: a full-width dark glass bar with
+ * the primary navigation icons, sitting beneath the active screen content.
+ */
+@Composable
+private fun AerixBottomRail(
+    mainScreenKey: TitledNavKey?,
+    onHome: () -> Unit,
+    onDiscover: () -> Unit,
+    onLibrary: () -> Unit,
+    onSkins: () -> Unit,
+    onMultiplayer: () -> Unit,
+    onSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val inHome = mainScreenKey == null || mainScreenKey is NormalNavKey.LauncherMain
+    val inDiscover = mainScreenKey is NestedNavKey.Download || mainScreenKey is NestedNavKey.AddonInfo
+    val inLibrary = mainScreenKey is NormalNavKey.VersionsManager || mainScreenKey is NestedNavKey.VersionSettings
+    val inSkins = mainScreenKey is NestedNavKey.AccountManager
+    val inMP = mainScreenKey is NormalNavKey.Multiplayer
+    val inSettings = mainScreenKey is NestedNavKey.Settings
+
+    Surface(
+        modifier = modifier,
+        color = AerixColors.Rail,
+        contentColor = AerixColors.TextSecondary
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            RailIconButton(
+                painter = painterResource(R.drawable.ic_home_filled),
+                label = "Home",
+                selected = inHome,
+                useFilledCircle = inHome,
+                onClick = onHome
+            )
+            RailIconButton(
+                painter = painterResource(R.drawable.ic_search),
+                label = "Discover",
+                selected = inDiscover,
+                onClick = onDiscover
+            )
+            RailIconButton(
+                painter = painterResource(R.drawable.ic_dashboard_outlined),
+                label = "Library",
+                selected = inLibrary,
+                onClick = onLibrary
+            )
+            RailIconButton(
+                painter = painterResource(R.drawable.ic_person_outlined),
+                label = "Skins",
+                selected = inSkins,
+                onClick = onSkins
+            )
+            RailIconButton(
+                painter = painterResource(R.drawable.ic_group_filled),
+                label = "Multiplayer",
+                selected = inMP,
+                onClick = onMultiplayer
+            )
+            RailIconButton(
+                painter = painterResource(R.drawable.ic_settings_filled),
+                label = "Settings",
+                selected = inSettings,
+                onClick = onSettings
+            )
         }
     }
 }
