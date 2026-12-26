@@ -53,9 +53,11 @@ object AerixData {
 
     fun playtime(version: Version?): String = "—"
 
-    fun lastPlayed(version: Version?): String {
+    fun lastPlayed(version: Version?): String = try {
         val folder = version?.getVersionPath() ?: return "Never"
-        return formatDate(folder.lastModified())
+        formatDate(folder.lastModified())
+    } catch (throwable: Throwable) {
+        "Never"
     }
 
     fun formatDate(millis: Long): String {

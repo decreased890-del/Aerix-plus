@@ -90,6 +90,7 @@ object AerixSkin {
     val MetaIcon = Color(0xFFE7EDE3)
     val Divider = Color(0x26FFFFFF)
 
+    val Warning = Color(0xFFF59E0B)
     val ChipFill = Color(0x6610140C)
     val ChipBorder = Color(0x24FFFFFF)
 

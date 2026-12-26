@@ -76,6 +76,7 @@ val LocalAerixScale = staticCompositionLocalOf { AerixScale(1f) }
 
 /** All destinations that the Aerix shell can show. */
 enum class AerixRoute(val label: String) {
+    SPLASH("Splash"),
     HOME("Home"),
     DISCOVER("Discover"),
     INSTANCES("Instances"),
