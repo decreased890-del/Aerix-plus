@@ -71,8 +71,8 @@ object RadialPalette {
  * on any landscape phone or tablet.
  */
 data class RadialScale(val factor: Float) {
-    fun d(value: Float): Dp = (value * factor).dp
-    fun d(value: Int): Dp = (value * factor).dp
+    /** Accepts Int, Float and Double design units so call sites stay terse. */
+    fun d(value: Number): Dp = (value.toFloat() * factor).dp
 }
 
 val LocalRadialScale = staticCompositionLocalOf { RadialScale(1f) }
