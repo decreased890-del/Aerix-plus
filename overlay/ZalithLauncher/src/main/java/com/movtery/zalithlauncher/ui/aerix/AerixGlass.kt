@@ -58,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -181,6 +182,9 @@ fun AerixBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val palette = LocalAerixPalette.current
+    // Light palettes (sunset default) must never get the black dim wash: cream stays cream
+    // and only a soft warm veil sits over the art.
+    val light = palette.background.luminance() > 0.55f
     val art = rememberVersionArt(version)
     val wallpaperPath = AerixSession.wallpaperPath
     val wallpaper = rememberWallpaperImage(wallpaperPath, AerixSession.wallpaperIsVideo)
@@ -229,7 +233,10 @@ fun AerixBackdrop(
                 .offset(x = (-220).dp, y = (-300).dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(palette.primary.copy(alpha = 0.30f), Color.Transparent)
+                        listOf(
+                            palette.primary.copy(alpha = if (light) 0.16f else 0.30f),
+                            Color.Transparent
+                        )
                     )
                 )
         )
@@ -239,7 +246,10 @@ fun AerixBackdrop(
                 .offset(x = 300.dp, y = 260.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(palette.primaryAlt.copy(alpha = 0.22f), Color.Transparent)
+                        listOf(
+                            palette.primaryAlt.copy(alpha = if (light) 0.14f else 0.22f),
+                            Color.Transparent
+                        )
                     )
                 )
         )
@@ -248,13 +258,22 @@ fun AerixBackdrop(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.Black.copy(alpha = AerixSession.backgroundDim * 0.3f),
-                            Color.Black.copy(alpha = AerixSession.backgroundDim * 0.7f),
-                            Color.Black.copy(alpha = AerixSession.backgroundDim)
+                    if (light) {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.10f + AerixSession.backgroundDim * 0.25f),
+                                Color.White.copy(alpha = 0.04f + AerixSession.backgroundDim * 0.18f)
+                            )
                         )
-                    )
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = AerixSession.backgroundDim * 0.3f),
+                                Color.Black.copy(alpha = AerixSession.backgroundDim * 0.7f),
+                                Color.Black.copy(alpha = AerixSession.backgroundDim)
+                            )
+                        )
+                    }
                 )
         )
 
@@ -269,31 +288,49 @@ fun GlassPanel(
     strong: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val palette = LocalAerixPalette.current
+    val light = palette.background.luminance() > 0.55f
+    // Sunset direction: near-opaque white cards on cream (the approved mockups). Dark palettes
+    // keep the original translucent glass.
+    val fill = if (light) {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFFFFFEFB).copy(alpha = if (strong) 0.99f else 0.96f),
+                Color(0xFFFFF6EA).copy(alpha = if (strong) 0.96f else 0.90f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = if (strong) 0.26f else 0.18f),
+                Color.White.copy(alpha = if (strong) 0.13f else 0.07f)
+            )
+        )
+    }
+    val border = if (light) {
+        Brush.verticalGradient(
+            listOf(
+                palette.primary.copy(alpha = 0.20f),
+                palette.primary.copy(alpha = 0.07f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))
+        )
+    }
     Box(
         modifier = modifier
             .shadow(
                 elevation = if (strong) 26.dp else 16.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.5f),
-                spotColor = Color.Black.copy(alpha = 0.55f)
+                ambientColor = Color.Black.copy(alpha = if (light) 0.16f else 0.5f),
+                spotColor = Color.Black.copy(alpha = if (light) 0.20f else 0.55f)
             )
             .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = if (strong) 0.26f else 0.18f),
-                        Color.White.copy(alpha = if (strong) 0.13f else 0.07f)
-                    )
-                )
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))
-                ),
-                shape = shape
-            ),
+            .background(fill)
+            .border(width = 1.dp, brush = border, shape = shape),
         content = content
     )
 }
@@ -388,8 +425,11 @@ fun GlassCapsule(
         primary -> palette.onPrimary
         else -> palette.text
     }
+    val light = palette.background.luminance() > 0.55f
     val fill = if (primary) {
         Brush.horizontalGradient(listOf(palette.primary, palette.primaryAlt))
+    } else if (light) {
+        Brush.verticalGradient(listOf(Color(0xFFFFFEFB), Color(0xFFFFF1DF)))
     } else {
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f)))
     }
@@ -405,7 +445,15 @@ fun GlassCapsule(
             )
             .clip(shape)
             .background(fill)
-            .border(1.dp, Color.White.copy(alpha = if (primary) 0.42f else 0.24f), shape)
+            .border(
+                1.dp,
+                when {
+                    primary -> Color.White.copy(alpha = 0.42f)
+                    light -> palette.primary.copy(alpha = 0.24f)
+                    else -> Color.White.copy(alpha = 0.24f)
+                },
+                shape
+            )
             .aerixClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -463,11 +511,8 @@ fun AerixRail(
                         .then(
                             if (active) {
                                 Modifier.background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            palette.primary.copy(alpha = 0.55f),
-                                            palette.primaryAlt.copy(alpha = 0.28f)
-                                        )
+                                    Brush.horizontalGradient(
+                                        listOf(palette.primary, palette.primaryAlt)
                                     )
                                 )
                             } else {
@@ -480,10 +525,136 @@ fun AerixRail(
                     Icon(
                         painter = painterResource(tab.icon),
                         contentDescription = tab.label,
-                        tint = if (active) palette.text else palette.textMuted,
+                        tint = if (active) palette.onPrimary else palette.textMuted,
                         modifier = Modifier.size(slot * 0.46f)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SunsetTabItem(
+    tab: AerixTab,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalAerixPalette.current
+    Column(
+        modifier = modifier.fillMaxHeight().aerixClickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            painter = painterResource(tab.icon),
+            contentDescription = tab.label,
+            tint = if (active) palette.primary else palette.textMuted,
+            modifier = Modifier.size(23.dp)
+        )
+        Text(
+            text = tab.label,
+            color = if (active) palette.primary else palette.textMuted,
+            fontSize = 10.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1
+        )
+    }
+}
+
+/**
+ * Approved-mockup bottom bar: cream bar, icon+label tabs, and the raised orange
+ * circular Play button overlapping the centre. Pages that pass showPlay = false
+ * (the AI screens) get the same bar without the centre button.
+ */
+@Composable
+fun SunsetBottomBar(
+    selected: AerixRoute?,
+    onSelect: (AerixRoute) -> Unit,
+    playEnabled: Boolean,
+    onPlay: () -> Unit,
+    modifier: Modifier = Modifier,
+    showCenterPlay: Boolean = true
+) {
+    val palette = LocalAerixPalette.current
+    val light = palette.background.luminance() > 0.55f
+    val tabs = AerixTab.entries
+    val split = (tabs.size + 1) / 2
+    Box(modifier = modifier.fillMaxWidth().height(80.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 12.dp)
+                .shadow(
+                    elevation = 18.dp,
+                    shape = RoundedCornerShape(26.dp),
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = if (light) 0.14f else 0.5f),
+                    spotColor = Color.Black.copy(alpha = if (light) 0.18f else 0.55f)
+                )
+                .clip(RoundedCornerShape(26.dp))
+                .background(
+                    if (light) {
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFFFFEFB), Color(0xFFFFF6EA))
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.20f),
+                                Color.White.copy(alpha = 0.08f)
+                            )
+                        )
+                    }
+                )
+                .border(1.dp, palette.primary.copy(alpha = 0.18f), RoundedCornerShape(26.dp))
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.take(split).forEach { tab ->
+                    SunsetTabItem(
+                        tab = tab,
+                        active = selected == tab.route,
+                        onClick = { onSelect(tab.route) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (showCenterPlay) Spacer(Modifier.width(78.dp))
+                tabs.drop(split).forEach { tab ->
+                    SunsetTabItem(
+                        tab = tab,
+                        active = selected == tab.route,
+                        onClick = { onSelect(tab.route) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+        if (showCenterPlay) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = 2.dp)
+                    .size(62.dp)
+                    .shadow(
+                        elevation = 20.dp,
+                        shape = CircleShape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = 0.35f),
+                        spotColor = Color.Black.copy(alpha = 0.4f)
+                    )
+                    .clip(CircleShape)
+                    .background(
+                        Brush.horizontalGradient(listOf(palette.primary, palette.primaryAlt))
+                    )
+                    .border(2.dp, Color.White.copy(alpha = 0.75f), CircleShape)
+                    .aerixClickable(enabled = playEnabled, onClick = onPlay),
+                contentAlignment = Alignment.Center
+            ) {
+                PlayGlyph(size = 24.dp, color = palette.onPrimary)
             }
         }
     }
@@ -539,23 +710,17 @@ fun AerixFrame(
                 Box(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp)) {
                     content()
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    AerixRail(selected = selected, onSelect = onSelectTab)
-                    Spacer(Modifier.weight(1f))
-                    if (showPlay) {
-                        GlassCapsule(
-                            text = playLabel,
-                            primary = true,
-                            enabled = playEnabled,
-                            onClick = onPlay,
-                            leading = {
-                                PlayGlyph(size = 15.dp, color = LocalAerixPalette.current.onPrimary)
-                            }
-                        )
-                    }
+                // Approved-mockup bottom bar (cream bar + raised centre Play). playLabel is kept
+                // in the signature for callers; the centre button is icon-only like the mockups.
+                if (AerixSession.showRail) {
+                    SunsetBottomBar(
+                        selected = selected,
+                        onSelect = onSelectTab,
+                        playEnabled = playEnabled,
+                        onPlay = onPlay,
+                        modifier = Modifier.padding(top = 10.dp),
+                        showCenterPlay = showPlay
+                    )
                 }
             }
         }

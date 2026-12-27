@@ -16,9 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
@@ -36,52 +38,94 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AerixSurfaceTheme(content: @Composable () -> Unit) {
     val palette = LocalAerixPalette.current
+    // The black halo exists only to keep light text readable over a wallpaper. On the light
+    // sunset palettes it would just fuzz the ink, so light themes get no outline at all.
+    val shadow = if (palette.background.luminance() > 0.55f) AERIX_TEXT_NONE else AERIX_TEXT_OUTLINE
     MaterialTheme(
         colorScheme = aerixColorScheme(palette),
         shapes = aerixShapes(),
-        typography = MaterialTheme.typography.outlined()
+        typography = MaterialTheme.typography.outlined(shadow)
     ) {
         CompositionLocalProvider(
-            LocalTextStyle provides LocalTextStyle.current.copy(shadow = AERIX_TEXT_OUTLINE)
+            LocalTextStyle provides LocalTextStyle.current.copy(shadow = shadow)
         ) {
             content()
         }
     }
 }
 
-/** Tight black halo used as the text outline everywhere. */
+/** Tight black halo used as the text outline everywhere (dark palettes only). */
 val AERIX_TEXT_OUTLINE = Shadow(
     color = Color.Black.copy(alpha = 0.90f),
     offset = Offset(0f, 0f),
     blurRadius = 2.2f
 )
 
-private fun aerixColorScheme(palette: AerixPalette) = darkColorScheme(
-    primary = palette.primary,
-    onPrimary = palette.onPrimary,
-    primaryContainer = palette.primary.copy(alpha = 0.32f),
-    onPrimaryContainer = palette.text,
-    secondary = palette.primaryAlt,
-    onSecondary = palette.onPrimary,
-    secondaryContainer = palette.primaryAlt.copy(alpha = 0.24f),
-    onSecondaryContainer = palette.text,
-    tertiary = palette.primaryAlt,
-    onTertiary = palette.onPrimary,
-    background = palette.background,
-    onBackground = palette.text,
-    surface = palette.backgroundAlt,
-    onSurface = palette.text,
-    surfaceTint = palette.primary,
-    inverseSurface = palette.text,
-    inverseOnSurface = palette.background,
-    error = Color(0xFFFF6B81),
-    onError = Color.White,
-    errorContainer = Color(0xFF5A1B26),
-    onErrorContainer = Color(0xFFFFD7DD),
-    outline = Color.White.copy(alpha = 0.26f),
-    outlineVariant = Color.White.copy(alpha = 0.12f),
-    scrim = Color.Black
+/** Invisible shadow used in place of the halo on light palettes. */
+val AERIX_TEXT_NONE = Shadow(
+    color = Color.Transparent,
+    offset = Offset(0f, 0f),
+    blurRadius = 0f
 )
+
+private fun aerixColorScheme(palette: AerixPalette) =
+    if (palette.background.luminance() > 0.55f) {
+        lightColorScheme(
+            primary = palette.primary,
+            onPrimary = palette.onPrimary,
+            primaryContainer = palette.primary.copy(alpha = 0.16f),
+            onPrimaryContainer = palette.text,
+            secondary = palette.primaryAlt,
+            onSecondary = palette.onPrimary,
+            secondaryContainer = palette.primaryAlt.copy(alpha = 0.18f),
+            onSecondaryContainer = palette.text,
+            tertiary = palette.primaryAlt,
+            onTertiary = palette.onPrimary,
+            background = palette.background,
+            onBackground = palette.text,
+            surface = Color(0xFFFFFBF5),
+            onSurface = palette.text,
+            surfaceVariant = palette.backgroundAlt,
+            onSurfaceVariant = palette.textMuted,
+            surfaceTint = palette.primary,
+            inverseSurface = palette.text,
+            inverseOnSurface = palette.background,
+            error = Color(0xFFB3261E),
+            onError = Color.White,
+            errorContainer = Color(0xFFFFDAD6),
+            onErrorContainer = Color(0xFF410002),
+            outline = palette.textMuted.copy(alpha = 0.55f),
+            outlineVariant = palette.textMuted.copy(alpha = 0.28f),
+            scrim = Color.Black
+        )
+    } else {
+        darkColorScheme(
+            primary = palette.primary,
+            onPrimary = palette.onPrimary,
+            primaryContainer = palette.primary.copy(alpha = 0.32f),
+            onPrimaryContainer = palette.text,
+            secondary = palette.primaryAlt,
+            onSecondary = palette.onPrimary,
+            secondaryContainer = palette.primaryAlt.copy(alpha = 0.24f),
+            onSecondaryContainer = palette.text,
+            tertiary = palette.primaryAlt,
+            onTertiary = palette.onPrimary,
+            background = palette.background,
+            onBackground = palette.text,
+            surface = palette.backgroundAlt,
+            onSurface = palette.text,
+            surfaceTint = palette.primary,
+            inverseSurface = palette.text,
+            inverseOnSurface = palette.background,
+            error = Color(0xFFFF6B81),
+            onError = Color.White,
+            errorContainer = Color(0xFF5A1B26),
+            onErrorContainer = Color(0xFFFFD7DD),
+            outline = Color.White.copy(alpha = 0.26f),
+            outlineVariant = Color.White.copy(alpha = 0.12f),
+            scrim = Color.Black
+        )
+    }
 
 private fun aerixShapes() = Shapes(
     extraSmall = RoundedCornerShape(12.dp),
@@ -91,21 +135,21 @@ private fun aerixShapes() = Shapes(
     extraLarge = RoundedCornerShape(32.dp)
 )
 
-/** Same type ramp, every style carrying the outline. */
-private fun Typography.outlined(): Typography = copy(
-    displayLarge = displayLarge.copy(shadow = AERIX_TEXT_OUTLINE),
-    displayMedium = displayMedium.copy(shadow = AERIX_TEXT_OUTLINE),
-    displaySmall = displaySmall.copy(shadow = AERIX_TEXT_OUTLINE),
-    headlineLarge = headlineLarge.copy(shadow = AERIX_TEXT_OUTLINE),
-    headlineMedium = headlineMedium.copy(shadow = AERIX_TEXT_OUTLINE),
-    headlineSmall = headlineSmall.copy(shadow = AERIX_TEXT_OUTLINE),
-    titleLarge = titleLarge.copy(shadow = AERIX_TEXT_OUTLINE),
-    titleMedium = titleMedium.copy(shadow = AERIX_TEXT_OUTLINE),
-    titleSmall = titleSmall.copy(shadow = AERIX_TEXT_OUTLINE),
-    bodyLarge = bodyLarge.copy(shadow = AERIX_TEXT_OUTLINE),
-    bodyMedium = bodyMedium.copy(shadow = AERIX_TEXT_OUTLINE),
-    bodySmall = bodySmall.copy(shadow = AERIX_TEXT_OUTLINE),
-    labelLarge = labelLarge.copy(shadow = AERIX_TEXT_OUTLINE),
-    labelMedium = labelMedium.copy(shadow = AERIX_TEXT_OUTLINE),
-    labelSmall = labelSmall.copy(shadow = AERIX_TEXT_OUTLINE)
+/** Same type ramp, every style carrying the given text shadow (halo on dark, none on light). */
+private fun Typography.outlined(shadow: Shadow): Typography = copy(
+    displayLarge = displayLarge.copy(shadow = shadow),
+    displayMedium = displayMedium.copy(shadow = shadow),
+    displaySmall = displaySmall.copy(shadow = shadow),
+    headlineLarge = headlineLarge.copy(shadow = shadow),
+    headlineMedium = headlineMedium.copy(shadow = shadow),
+    headlineSmall = headlineSmall.copy(shadow = shadow),
+    titleLarge = titleLarge.copy(shadow = shadow),
+    titleMedium = titleMedium.copy(shadow = shadow),
+    titleSmall = titleSmall.copy(shadow = shadow),
+    bodyLarge = bodyLarge.copy(shadow = shadow),
+    bodyMedium = bodyMedium.copy(shadow = shadow),
+    bodySmall = bodySmall.copy(shadow = shadow),
+    labelLarge = labelLarge.copy(shadow = shadow),
+    labelMedium = labelMedium.copy(shadow = shadow),
+    labelSmall = labelSmall.copy(shadow = shadow)
 )
