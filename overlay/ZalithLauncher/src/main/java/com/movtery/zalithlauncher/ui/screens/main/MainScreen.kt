@@ -185,9 +185,6 @@ fun MainScreen(
     val toMainScreen: () -> Unit = {
         screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
     }
-    val toDiscoverScreen: () -> Unit = {
-        screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModPackScreen)
-    }
     val toLibraryScreen: () -> Unit = {
         screenBackStackModel.mainScreen.removeAndNavigateTo(
             removes = screenBackStackModel.clearBeforeNavKeys,
@@ -200,12 +197,6 @@ fun MainScreen(
             useClassEquality = true
         )
     }
-    val toSettingsScreen: () -> Unit = {
-        screenBackStackModel.mainScreen.removeAndNavigateTo(
-            removes = screenBackStackModel.clearBeforeNavKeys,
-            screenKey = screenBackStackModel.settingsScreen
-        )
-    }
     val openFileManager: () -> Unit = {
         eventViewModel.sendEvent(
             EventViewModel.Event.OpenFileManager(
@@ -214,8 +205,15 @@ fun MainScreen(
         )
     }
 
-    val mainScreenKey = screenBackStackModel.mainScreen.currentKey
+    // Read the live back stack (not the cached currentKey): currentKey is only
+    // synced by NavigationUI, which is only composed while an upstream screen is
+    // already showing, so deriving this from currentKey deadlocks and taps that
+    // push an upstream screen never switch the shell over to it.
+    val mainScreenKey = screenBackStackModel.mainScreen.backStack.lastOrNull()
     val inUpstreamScreen = mainScreenKey != null && mainScreenKey !is NormalNavKey.LauncherMain
+    LaunchedEffect(mainScreenKey) {
+        screenBackStackModel.mainScreen.currentKey = mainScreenKey
+    }
 
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
@@ -233,13 +231,6 @@ fun MainScreen(
         sound.whoosh()
     }
 
-    fun navigate(target: AerixRoute) {
-        if (target == route) return
-        forward = true
-        routeStack.add(target)
-        if (inUpstreamScreen) toMainScreen()
-    }
-
     fun openTab(target: AerixRoute) {
         forward = true
         routeStack.clear()
@@ -254,7 +245,7 @@ fun MainScreen(
                 forward = false
                 routeStack.removeAt(routeStack.lastIndex)
             }
-            inUpstreamScreen -> screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+            inUpstreamScreen -> screenBackStackModel.mainScreen.backStack.removeLastOrNull()
         }
     }
 
@@ -362,7 +353,7 @@ fun MainScreen(
         notify = { message -> eventViewModel.sendToast(androidText(message)) }
     )
 
-    BackHandler(enabled = true) { goBack() }
+    BackHandler(enabled = routeStack.size > 1 || inUpstreamScreen) { goBack() }
 
     CompositionLocalProvider(
         LocalAerixPalette provides AerixSession.palette,
@@ -371,7 +362,7 @@ fun MainScreen(
         if (inUpstreamScreen) {
             AerixGlassHost(
                 palette = AerixSession.palette,
-                onBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() }
+                onBack = { screenBackStackModel.mainScreen.backStack.removeLastOrNull() }
             ) {
                 NavStateHost(rootKey = screenBackStackModel.mainScreen) {
                     NavigationUI(
