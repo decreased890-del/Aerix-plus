@@ -52,6 +52,24 @@ Mobile rules applied here (and worth applying to the port):
 | `gen/26-storage.jpg` | storage page | Usage bar, per-folder breakdown |
 | `gen/27-screenshots.jpg` | screenshots page | Gallery grid with selection |
 
+## AI tab
+
+The shell has no AI area at all right now (nothing in `AerixTheme.kt`, `AerixPages.kt` or the rail).
+These mockups define the tab, its screens and its settings so it can be built as a sixth rail slot:
+
+| Image | Screen | Shows |
+| --- | --- | --- |
+| `gen/28-ai-assistant.jpg` | Aerix AI chat | Assistant/user bubbles, inline action card ("Install Sodium?" → Install / Not now), suggestion chips, mic + send input bar |
+| `gen/29-ai-settings.jpg` | AI settings | Provider, model, API key (masked, eye toggle), endpoint; toggles for streaming, letting the AI run actions, confirm-before-install, sending crash logs; creativity/reply-length sliders; clear history |
+| `gen/30-ai-history.jpg` | AI history | Search, conversation rows with relative dates, floating new-chat button |
+| `gen/31-ai-setup.jpg` | First-run setup | Bring-your-own AI: provider tiles (OpenAI / OpenRouter / Local Ollama), API key + model fields, connection test, save/skip |
+| `gen/32-ai-tab-home.jpg` | Home with the AI entry | Sixth rail slot plus an "Aerix AI" dashboard widget with quick chips |
+
+Design rules that keep it consistent: AI is the sixth round slot in the same rail (four-point
+sparkle glyph), it never gets the Play capsule, chat bubbles reuse the glass panel gradient (assistant)
+and the accent gradient (user), and destructive actions ("install", "delete", "raise RAM") always come
+back as an inline confirm card rather than running immediately.
+
 `gen/overview.jpg` is a contact sheet of every screen. Covering this list means every page that the
 Aerix shell still delegates to stock Compose now has a themed reference.
 
