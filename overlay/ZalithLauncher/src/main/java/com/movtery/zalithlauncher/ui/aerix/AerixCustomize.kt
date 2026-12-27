@@ -258,7 +258,7 @@ fun EditDashboardPage(
                         value = iconSize,
                         onValueChange = {
                             iconSize = it
-                            AerixSession.setRailIconSize(it)
+                            AerixSession.updateRailIconSize(it)
                         },
                         valueRange = 36f..64f
                     )
@@ -269,7 +269,7 @@ fun EditDashboardPage(
                         onClick = {
                             AerixSession.setDim(0.30f)
                             AerixSession.setBlur(0.7f)
-                            AerixSession.setRailIconSize(46f)
+                            AerixSession.updateRailIconSize(46f)
                             dim = 0.30f
                             blur = 0.7f
                             iconSize = 46f

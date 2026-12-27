@@ -239,7 +239,7 @@ object AerixSession {
         prefs?.edit()?.putFloat("dim", backgroundDim)?.apply()
     }
 
-    fun setRailIconSize(value: Float) {
+    fun updateRailIconSize(value: Float) {
         railIconSize = value.coerceIn(36f, 64f)
     }
 
