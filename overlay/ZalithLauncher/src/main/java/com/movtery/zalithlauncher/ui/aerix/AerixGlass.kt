@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -170,6 +172,8 @@ fun AerixBackdrop(
 ) {
     val palette = LocalAerixPalette.current
     val art = rememberVersionArt(version)
+    val wallpaperPath = AerixSession.wallpaperPath
+    val wallpaper = rememberWallpaperImage(wallpaperPath, AerixSession.wallpaperIsVideo)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -179,8 +183,18 @@ fun AerixBackdrop(
                 )
             )
     ) {
-        if (art != null) {
-            Image(
+        when {
+            wallpaper != null -> Image(
+                bitmap = wallpaper,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            AerixSession.wallpaperIsVideo && wallpaperPath != null -> VideoWallpaper(path = wallpaperPath)
+
+            art != null -> {
+                Image(
                 bitmap = art,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
@@ -195,7 +209,8 @@ fun AerixBackdrop(
                         edgeTreatment = BlurredEdgeTreatment.Unbounded
                     )
                     .graphicsLayer { alpha = 0.62f }
-            )
+                )
+            }
         }
 
         Box(
@@ -225,9 +240,9 @@ fun AerixBackdrop(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.Black.copy(alpha = 0.08f),
-                            Color.Black.copy(alpha = 0.22f),
-                            Color.Black.copy(alpha = 0.42f)
+                            Color.Black.copy(alpha = AerixSession.backgroundDim * 0.3f),
+                            Color.Black.copy(alpha = AerixSession.backgroundDim * 0.7f),
+                            Color.Black.copy(alpha = AerixSession.backgroundDim)
                         )
                     )
                 )
@@ -295,10 +310,10 @@ fun Modifier.aerixClickable(
         .clickable(
             enabled = enabled,
             interactionSource = interaction,
-            indication = null
+            indication = androidx.compose.foundation.LocalIndication.current
         ) {
-            sound?.tap()
             onClick()
+            sound?.tap()
         }
 }
 
@@ -319,7 +334,8 @@ fun GlassChip(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxHeight()
+                .wrapContentWidth()
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -416,10 +432,12 @@ fun AerixRail(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalAerixPalette.current
-    GlassPanel(modifier = modifier.height(62.dp), shape = RoundedCornerShape(50)) {
+    val slot = AerixSession.railIconSize.dp
+    GlassPanel(modifier = modifier.height(slot + 16.dp), shape = RoundedCornerShape(50)) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxHeight()
+                .wrapContentWidth()
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -428,7 +446,7 @@ fun AerixRail(
                 val active = selected == tab.route
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(slot)
                         .clip(CircleShape)
                         .then(
                             if (active) {
@@ -451,7 +469,7 @@ fun AerixRail(
                         painter = painterResource(tab.icon),
                         contentDescription = tab.label,
                         tint = if (active) palette.text else palette.textMuted,
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(slot * 0.46f)
                     )
                 }
             }
@@ -674,4 +692,28 @@ fun AerixGlassHost(
             }
         }
     }
+}
+
+/** Decodes an applied wallpaper at full quality (capped at 2048px to stay smooth). */
+@Composable
+fun rememberWallpaperImage(path: String?, isVideo: Boolean): ImageBitmap? = remember(path, isVideo) {
+    if (path == null || isVideo) null else runCatching { decodeSampled(File(path), 2048) }.getOrNull()
+}
+
+/** Looping, muted video wallpaper rendered behind the glass. */
+@Composable
+fun VideoWallpaper(path: String) {
+    androidx.compose.ui.viewinterop.AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            android.widget.VideoView(context).apply {
+                setVideoURI(android.net.Uri.fromFile(File(path)))
+                setOnPreparedListener { player ->
+                    player.isLooping = true
+                    player.setVolume(0f, 0f)
+                    start()
+                }
+            }
+        }
+    )
 }

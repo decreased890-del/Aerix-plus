@@ -338,6 +338,9 @@ fun MainScreen(
         openVersionsUpstream = toLibraryScreen,
         openVersionPage = openVersionPage,
         openLogView = openLogView,
+        openWeb = { url ->
+            screenBackStackModel.mainScreen.navigateTo(NormalNavKey.WebScreen(url))
+        },
         openFolder = { file ->
             eventViewModel.sendEvent(
                 EventViewModel.Event.OpenFileManager(rootPath = file.absolutePath)

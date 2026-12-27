@@ -12,6 +12,7 @@ package com.movtery.zalithlauncher.ui.aerix
 
 import android.content.Context
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -21,11 +22,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.movtery.zalithlauncher.R
 
-/**
- * A colour set for the glass shell. Every screen reads these from
- * [LocalAerixPalette], so switching the palette in Settings repaints the whole
- * launcher instantly without a restart.
- */
+/** A colour set for the glass shell. */
 data class AerixPalette(
     val id: String,
     val label: String,
@@ -109,6 +106,46 @@ object AerixPalettes {
     )
 
     fun byId(id: String): AerixPalette = all.firstOrNull { it.id == id } ?: all.first()
+
+    /** Builds a palette around a wallpaper colour, so the theme follows the background. */
+    fun fromTint(tint: Color): AerixPalette {
+        val background = Color(
+            red = tint.red * 0.16f + 0.03f,
+            green = tint.green * 0.16f + 0.03f,
+            blue = tint.blue * 0.16f + 0.05f
+        )
+        val alt = Color(
+            red = tint.red * 0.26f + 0.05f,
+            green = tint.green * 0.26f + 0.05f,
+            blue = tint.blue * 0.28f + 0.07f
+        )
+        val primary = if (tint.luminance() < 0.28f) {
+            Color(
+                red = (tint.red + 0.35f).coerceAtMost(1f),
+                green = (tint.green + 0.30f).coerceAtMost(1f),
+                blue = (tint.blue + 0.38f).coerceAtMost(1f)
+            )
+        } else {
+            tint
+        }
+        return AerixPalette(
+            id = "wallpaper",
+            label = "Wallpaper",
+            background = background,
+            backgroundAlt = alt,
+            primary = primary,
+            primaryAlt = Color(
+                red = (primary.red * 0.7f + 0.3f).coerceAtMost(1f),
+                green = (primary.green * 0.7f + 0.3f).coerceAtMost(1f),
+                blue = (primary.blue * 0.7f + 0.3f).coerceAtMost(1f)
+            ),
+            onPrimary = if (primary.luminance() > 0.6f) Color(0xFF14151A) else Color.White,
+            text = Color(0xFFF6F4FA),
+            textMuted = Color(0xFFB3AEC2)
+        )
+    }
+
+    private fun Color.luminance(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
 }
 
 /** Everything the shell remembers between launches. */
@@ -125,9 +162,41 @@ object AerixSession {
     var blurStrength by mutableFloatStateOf(0.7f)
         private set
 
+    /** Applied wallpaper. */
+    var wallpaperPath by mutableStateOf<String?>(null)
+        private set
+    var wallpaperIsVideo by mutableStateOf(false)
+        private set
+    var wallpaperTint by mutableStateOf<Int?>(null)
+        private set
+    var followWallpaperTint by mutableStateOf(true)
+        private set
+
+    /** Dashboard tuning. */
+    var backgroundDim by mutableFloatStateOf(0.30f)
+        private set
+    var railIconSize by mutableFloatStateOf(46f)
+        private set
+    var showWordmark by mutableStateOf(true)
+        private set
+    var showRail by mutableStateOf(true)
+        private set
+    var showVersionChip by mutableStateOf(true)
+        private set
+    var showPlay by mutableStateOf(true)
+        private set
+
     var splashShown = false
 
-    val palette: AerixPalette get() = AerixPalettes.byId(paletteId)
+    val palette: AerixPalette
+        get() {
+            val tint = wallpaperTint
+            return if (followWallpaperTint && tint != null) {
+                AerixPalettes.fromTint(Color(tint))
+            } else {
+                AerixPalettes.byId(paletteId)
+            }
+        }
 
     fun attach(context: Context) {
         if (prefs != null) return
@@ -137,11 +206,17 @@ object AerixSession {
         soundEnabled = store.getBoolean("sound", true)
         animationsEnabled = store.getBoolean("animations", true)
         blurStrength = store.getFloat("blur", 0.7f)
+        wallpaperPath = store.getString("wallpaper", null)
+        wallpaperIsVideo = store.getBoolean("wallpaperVideo", false)
+        wallpaperTint = store.getInt("wallpaperTint", 0).takeIf { it != 0 }
+        followWallpaperTint = store.getBoolean("followTint", true)
+        backgroundDim = store.getFloat("dim", 0.30f)
     }
 
     fun setPalette(id: String) {
         paletteId = AerixPalettes.byId(id).id
-        prefs?.edit()?.putString("palette", paletteId)?.apply()
+        followWallpaperTint = false
+        prefs?.edit()?.putString("palette", paletteId)?.putBoolean("followTint", false)?.apply()
     }
 
     fun setSound(enabled: Boolean) {
@@ -158,31 +233,56 @@ object AerixSession {
         blurStrength = value.coerceIn(0f, 1f)
         prefs?.edit()?.putFloat("blur", blurStrength)?.apply()
     }
+
+    fun setDim(value: Float) {
+        backgroundDim = value.coerceIn(0f, 0.85f)
+        prefs?.edit()?.putFloat("dim", backgroundDim)?.apply()
+    }
+
+    fun setRailIconSize(value: Float) {
+        railIconSize = value.coerceIn(36f, 64f)
+    }
+
+    fun setWallpaper(path: String?, isVideo: Boolean, tint: Int?) {
+        wallpaperPath = path
+        wallpaperIsVideo = isVideo
+        wallpaperTint = tint
+        prefs?.edit()
+            ?.putString("wallpaper", path)
+            ?.putBoolean("wallpaperVideo", isVideo)
+            ?.putInt("wallpaperTint", tint ?: 0)
+            ?.apply()
+    }
+
+    fun setFollowTint(enabled: Boolean) {
+        followWallpaperTint = enabled
+        prefs?.edit()?.putBoolean("followTint", enabled)?.apply()
+    }
+
+    fun toggleWordmark() { showWordmark = !showWordmark }
+    fun toggleRail() { showRail = !showRail }
+    fun toggleVersionChip() { showVersionChip = !showVersionChip }
+    fun togglePlay() { showPlay = !showPlay }
 }
 
-/** Spring specs tuned to feel like Zalith's own Material motion: quick, a little bouncy. */
+/** Spring specs tuned to feel like Zalith's own Material motion. */
 object AerixMotion {
-    val press: androidx.compose.animation.core.SpringSpec<Float> =
-        spring(dampingRatio = 0.42f, stiffness = 780f)
-
-    val enter: androidx.compose.animation.core.SpringSpec<Float> = spring(
-        dampingRatio = 0.78f,
-        stiffness = 420f
-    )
-
-    val settle: androidx.compose.animation.core.SpringSpec<Float> = spring(
+    val press: SpringSpec<Float> = spring(dampingRatio = 0.42f, stiffness = 780f)
+    val enter: SpringSpec<Float> = spring(dampingRatio = 0.78f, stiffness = 420f)
+    val settle: SpringSpec<Float> = spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessLow
     )
 }
 
 enum class AerixRoute {
-    HOME, DISCOVER, LIBRARY, ACCOUNTS, SETTINGS,
+    HOME, DISCOVER, LIBRARY, ACCOUNTS, SETTINGS, BACKGROUNDS, EDIT,
     INSTANCE, MODS, PACKS, WORLDS, SCREENSHOTS, SERVERS, STORAGE, LOGS
 }
 
-/** The four destinations that live in the bottom-left rail. */
+/** The destinations that live in the bottom-left rail. */
 enum class AerixTab(val route: AerixRoute, val label: String, val icon: Int) {
+    HOME(AerixRoute.HOME, "Home", R.drawable.aerix_ic_home),
     DISCOVER(AerixRoute.DISCOVER, "Discover", R.drawable.aerix_ic_spark),
     LIBRARY(AerixRoute.LIBRARY, "Library", R.drawable.aerix_ic_grid),
     ACCOUNTS(AerixRoute.ACCOUNTS, "Accounts", R.drawable.aerix_ic_shirt),
@@ -191,10 +291,7 @@ enum class AerixTab(val route: AerixRoute, val label: String, val icon: Int) {
 
 val LocalAerixPalette = staticCompositionLocalOf { AerixPalettes.all.first() }
 
-/**
- * Neutral surface tokens kept for the download panel and any upstream widget
- * that still asks for named colours.
- */
+/** Neutral surface tokens kept for the download panel. */
 object AerixColors {
     val Surface: Color = Color(0xE61A1C21)
     val TextPrimary: Color = Color(0xFFF3F4F8)

@@ -96,6 +96,7 @@ class AerixActions(
     val openVersionsUpstream: () -> Unit,
     val openVersionPage: (Version, AerixVersionPage) -> Unit,
     val openLogView: () -> Unit,
+    val openWeb: (String) -> Unit,
     val openFolder: (File) -> Unit,
     val openFiles: () -> Unit,
     val playServer: (String) -> Unit,
@@ -115,20 +116,38 @@ fun AerixHome(
 
     Box(modifier = Modifier.fillMaxSize()) {
         AerixBackdrop(version = currentVersion) {
-            GlassChip(
-                text = "AERIX",
+            Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 20.dp, top = 18.dp)
-            )
+                    .padding(start = 20.dp, top = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (AerixSession.showWordmark) {
+                    GlassChip(text = "AERIX")
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassChip(
+                        text = "Backgrounds",
+                        iconRes = R.drawable.aerix_ic_layers,
+                        onClick = { onOpenTab(AerixRoute.BACKGROUNDS) }
+                    )
+                    GlassChip(
+                        text = "Edit",
+                        iconRes = R.drawable.aerix_ic_tune,
+                        onClick = { onOpenTab(AerixRoute.EDIT) }
+                    )
+                }
+            }
 
-            AerixRail(
-                selected = null,
-                onSelect = onOpenTab,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 20.dp, bottom = 18.dp)
-            )
+            if (AerixSession.showRail) {
+                AerixRail(
+                    selected = AerixRoute.HOME,
+                    onSelect = onOpenTab,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 20.dp, bottom = 18.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -137,7 +156,7 @@ fun AerixHome(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                GlassCapsule(
+                if (AerixSession.showVersionChip) GlassCapsule(
                     text = currentVersion?.getVersionName() ?: "Choose version",
                     modifier = Modifier.width(252.dp),
                     leading = {
@@ -152,7 +171,7 @@ fun AerixHome(
                     }
                 )
 
-                GlassCapsule(
+                if (AerixSession.showPlay) GlassCapsule(
                     text = "Play",
                     modifier = Modifier.width(252.dp),
                     primary = true,
