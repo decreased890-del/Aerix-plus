@@ -580,7 +580,9 @@ private fun InstanceCarousel(
             modifier = Modifier.fillMaxSize()
         ) { page ->
             val version = versions[page]
-            val offset = pagerState.getPageOffsetFraction(page)
+            // Manual page offset: getPageOffsetFraction() does not exist in the Compose
+            // foundation version Zalith pins, currentPageOffsetFraction does (CI-proven).
+            val offset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
             val dist = abs(offset).coerceIn(0f, 1f)
             val scale = 1f - dist * 0.14f
             val alpha = 1f - dist * 0.55f
@@ -596,7 +598,9 @@ private fun InstanceCarousel(
                         this.alpha = alpha
                     },
                 onClick = {
-                    scope.launch { pagerState.animateScrollToPage(page, AerixMotion.page) }
+                    // Default pager spring: this foundation version has no AnimationSpec
+                    // overload of animateScrollToPage (CI-proven), the default is springy.
+                    scope.launch { pagerState.animateScrollToPage(page) }
                     onSelectVersion(version)
                 },
                 onLaunch = { onLaunch(version) }
@@ -606,7 +610,7 @@ private fun InstanceCarousel(
             onClick = {
                 if (pagerState.currentPage > 0) {
                     scope.launch {
-                        pagerState.animateScrollToPage(pagerState.currentPage - 1, AerixMotion.page)
+                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
                     }
                 }
             },
@@ -617,7 +621,7 @@ private fun InstanceCarousel(
             onClick = {
                 if (pagerState.currentPage < versions.lastIndex) {
                     scope.launch {
-                        pagerState.animateScrollToPage(pagerState.currentPage + 1, AerixMotion.page)
+                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
                     }
                 }
             },
