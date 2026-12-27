@@ -151,6 +151,7 @@ import com.movtery.zalithlauncher.ui.aerix.AerixSettingsPage
 import com.movtery.zalithlauncher.ui.aerix.AerixVersionPage
 import com.movtery.zalithlauncher.ui.aerix.LocalAerixPalette
 import com.movtery.zalithlauncher.ui.aerix.LocalAerixSound
+import com.movtery.zalithlauncher.ui.aerix.loadWidgets
 import com.movtery.zalithlauncher.ui.aerix.rememberAerixSound
 
 @Composable
