@@ -694,26 +694,82 @@ fun AerixGlassHost(
     }
 }
 
-/** Decodes an applied wallpaper at full quality (capped at 2048px to stay smooth). */
+/** Decodes an applied wallpaper at full quality (capped at 4096px to stay sharp). */
 @Composable
 fun rememberWallpaperImage(path: String?, isVideo: Boolean): ImageBitmap? = remember(path, isVideo) {
-    if (path == null || isVideo) null else runCatching { decodeSampled(File(path), 2048) }.getOrNull()
+    if (path == null || isVideo) null else runCatching { decodeSampled(File(path), 4096) }.getOrNull()
 }
 
 /** Looping, muted video wallpaper rendered behind the glass. */
 @Composable
 fun VideoWallpaper(path: String) {
-    androidx.compose.ui.viewinterop.AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            android.widget.VideoView(context).apply {
-                setVideoURI(android.net.Uri.fromFile(File(path)))
-                setOnPreparedListener { player ->
-                    player.isLooping = true
-                    player.setVolume(0f, 0f)
-                    start()
+    LoopingVideo(path = path, loop = true, modifier = Modifier.fillMaxSize())
+}
+
+/**
+ * Muted video that fills its bounds, centre-cropped like an image with
+ * ContentScale.Crop. A TextureView + MediaPlayer is used instead of VideoView:
+ * VideoView re-measures itself to the video aspect ratio, so inside a
+ * fillMaxSize container it shrinks into the top-left corner instead of filling
+ * the screen, and the old factory-only AndroidView never released the player
+ * when the composable left composition. Keying on the path recreates the
+ * player cleanly whenever the source changes.
+ */
+@Composable
+fun LoopingVideo(path: String, loop: Boolean, modifier: Modifier = Modifier) {
+    val file = remember(path) { File(path) }
+    androidx.compose.runtime.key(path, loop) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            modifier = modifier,
+            factory = { context ->
+                android.view.TextureView(context).apply {
+                    surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+                        private var player: android.media.MediaPlayer? = null
+
+                        override fun onSurfaceTextureAvailable(
+                            surfaceTexture: android.graphics.SurfaceTexture,
+                            width: Int,
+                            height: Int
+                        ) {
+                            player?.release()
+                            player = runCatching {
+                                android.media.MediaPlayer().apply {
+                                    setSurface(android.view.Surface(surfaceTexture))
+                                    setDataSource(context, android.net.Uri.fromFile(file))
+                                    isLooping = loop
+                                    setVolume(0f, 0f)
+                                    setVideoScalingMode(
+                                        android.media.MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
+                                    )
+                                    setOnPreparedListener { prepared ->
+                                        runCatching { prepared.start() }
+                                    }
+                                    setOnErrorListener { _, _, _ -> true }
+                                    prepareAsync()
+                                }
+                            }.getOrNull()
+                        }
+
+                        override fun onSurfaceTextureSizeChanged(
+                            surfaceTexture: android.graphics.SurfaceTexture,
+                            width: Int,
+                            height: Int
+                        ) = Unit
+
+                        override fun onSurfaceTextureDestroyed(
+                            surfaceTexture: android.graphics.SurfaceTexture
+                        ): Boolean {
+                            player?.release()
+                            player = null
+                            return true
+                        }
+
+                        override fun onSurfaceTextureUpdated(
+                            surfaceTexture: android.graphics.SurfaceTexture
+                        ) = Unit
+                    }
                 }
             }
-        }
-    )
+        )
+    }
 }

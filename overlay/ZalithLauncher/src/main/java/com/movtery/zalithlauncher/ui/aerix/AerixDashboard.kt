@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +53,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.version.installed.Version
 import java.io.File
@@ -173,144 +173,180 @@ fun DashboardWidgets(
     containerWidth: androidx.compose.ui.unit.Dp,
     containerHeight: androidx.compose.ui.unit.Dp
 ) {
-    val palette = LocalAerixPalette.current
     val editing = AerixSession.editing
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     AerixSession.widgets.forEach { widget ->
-        val selected = AerixSession.selectedWidgetId == widget.id
-        val width = (baseWidth(widget.kind) * widget.scale).dp
-        val height = (baseHeight(widget.kind) * widget.scale).dp
-        Box(
-            modifier = Modifier
-                .offset(
-                    x = (containerWidth - width).coerceAtLeast(0.dp) * widget.x,
-                    y = (containerHeight - height).coerceAtLeast(0.dp) * widget.y
-                )
-                .alpha(widget.opacity)
-                .then(
-                    if (editing) {
-                        Modifier
-                            .pointerInput(widget.id) {
-                                val widthPx = containerWidth.toPx().coerceAtLeast(1f)
-                                val heightPx = containerHeight.toPx().coerceAtLeast(1f)
-                                detectDragGestures { _, drag ->
-                                    val nextX = (widget.x + drag.x / widthPx).coerceIn(0f, 1f)
-                                    val nextY = (widget.y + drag.y / heightPx).coerceIn(0f, 1f)
-                                    AerixSession.updateWidget(
-                                        widget.copy(x = nextX, y = nextY),
-                                        null
-                                    )
-                                }
-                            }
-                            .aerixClickable { AerixSession.selectedWidgetId = widget.id }
-                    } else {
-                        Modifier.aerixClickable {
-                            when (widget.kind) {
-                                AerixWidgetKind.OPTION -> widget.route
-                                    ?.let { route -> runCatching { AerixRoute.valueOf(route) }.getOrNull() }
-                                    ?.let(onOpenRoute)
+        androidx.compose.runtime.key(widget.id) {
+            DashboardWidgetBox(
+                widget = widget,
+                versions = versions,
+                editing = editing,
+                containerWidth = containerWidth,
+                containerHeight = containerHeight,
+                context = context,
+                onOpenRoute = onOpenRoute,
+                onSelectVersion = onSelectVersion
+            )
+        }
+    }
+}
 
-                                AerixWidgetKind.INSTANCE -> versions.firstOrNull {
-                                    it.getVersionName() == widget.versionName
-                                }?.let { version ->
-                                    onSelectVersion(version)
+@Composable
+private fun DashboardWidgetBox(
+    widget: AerixWidget,
+    versions: List<Version>,
+    editing: Boolean,
+    containerWidth: androidx.compose.ui.unit.Dp,
+    containerHeight: androidx.compose.ui.unit.Dp,
+    context: Context,
+    onOpenRoute: (AerixRoute) -> Unit,
+    onSelectVersion: (Version) -> Unit
+) {
+    val palette = LocalAerixPalette.current
+    val selected = AerixSession.selectedWidgetId == widget.id
+    // Always read the freshest widget inside the drag handler: the pointerInput
+    // block is keyed on the id, so without this every drag delta would be added
+    // to the position captured when the gesture started and the widget would
+    // snap back instead of following the finger.
+    val currentWidget by rememberUpdatedState(widget)
+    val width = (baseWidth(widget.kind) * widget.scale).dp
+    val height = (baseHeight(widget.kind) * widget.scale).dp
+    Box(
+        modifier = Modifier
+            .offset(
+                x = (containerWidth - width).coerceAtLeast(0.dp) * widget.x,
+                y = (containerHeight - height).coerceAtLeast(0.dp) * widget.y
+            )
+            .alpha(widget.opacity)
+            .then(
+                if (editing) {
+                    Modifier
+                        .pointerInput(widget.id) {
+                            val widthPx = containerWidth.toPx().coerceAtLeast(1f)
+                            val heightPx = containerHeight.toPx().coerceAtLeast(1f)
+                            detectDragGestures(
+                                onDragEnd = {
+                                    AerixSession.updateWidget(currentWidget, context)
+                                },
+                                onDragCancel = {
+                                    AerixSession.updateWidget(currentWidget, context)
                                 }
-
-                                else -> Unit
+                            ) { change, dragAmount ->
+                                change.consume()
+                                val w = currentWidget
+                                val widgetWidthPx = (baseWidth(w.kind) * w.scale).dp.toPx()
+                                val widgetHeightPx = (baseHeight(w.kind) * w.scale).dp.toPx()
+                                val rangeX = (widthPx - widgetWidthPx).coerceAtLeast(1f)
+                                val rangeY = (heightPx - widgetHeightPx).coerceAtLeast(1f)
+                                val nextX = (w.x + dragAmount.x / rangeX).coerceIn(0f, 1f)
+                                val nextY = (w.y + dragAmount.y / rangeY).coerceIn(0f, 1f)
+                                AerixSession.updateWidget(
+                                    w.copy(x = nextX, y = nextY),
+                                    null
+                                )
                             }
                         }
-                    }
-                )
-                .clip(RoundedCornerShape(widget.radius.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.08f))
-                    )
-                )
-                .then(
-                    if (selected && editing) {
-                        Modifier.background(palette.primary.copy(alpha = 0.22f))
-                    } else {
-                        Modifier
-                    }
-                )
-                .size(width = width, height = height),
-            contentAlignment = Alignment.Center
-        ) {
-            when (widget.kind) {
-                AerixWidgetKind.IMAGE -> {
-                    val art = rememberWallpaperImage(widget.filePath, false)
-                    if (art != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = art,
-                            contentDescription = widget.label,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        WidgetLabel(widget.label)
-                    }
-                }
+                        .aerixClickable { AerixSession.selectedWidgetId = widget.id }
+                } else {
+                    Modifier.aerixClickable {
+                        when (widget.kind) {
+                            AerixWidgetKind.OPTION -> widget.route
+                                ?.let { route -> runCatching { AerixRoute.valueOf(route) }.getOrNull() }
+                                ?.let(onOpenRoute)
 
-                AerixWidgetKind.VIDEO -> {
-                    if (widget.filePath != null && File(widget.filePath).isFile) {
-                        AndroidView(
-                            modifier = Modifier.fillMaxSize(),
-                            factory = { ctx ->
-                                android.widget.VideoView(ctx).apply {
-                                    setVideoURI(android.net.Uri.fromFile(File(widget.filePath)))
-                                    setOnPreparedListener { player ->
-                                        player.isLooping = widget.loop
-                                        player.setVolume(0f, 0f)
-                                        start()
-                                    }
-                                }
+                            AerixWidgetKind.INSTANCE -> versions.firstOrNull {
+                                it.getVersionName() == widget.versionName
+                            }?.let { version ->
+                                onSelectVersion(version)
                             }
-                        )
-                    } else {
-                        WidgetLabel(widget.label)
+
+                            else -> Unit
+                        }
                     }
                 }
-
-                AerixWidgetKind.INSTANCE -> {
-                    val version = versions.firstOrNull { it.getVersionName() == widget.versionName }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        VersionLogo(version = version, size = (44 * widget.scale).dp)
-                        Text(
-                            text = widget.label,
-                            color = palette.text,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
-                        )
-                    }
+            )
+            .clip(RoundedCornerShape(widget.radius.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.08f))
+                )
+            )
+            .then(
+                if (selected && editing) {
+                    Modifier.background(palette.primary.copy(alpha = 0.22f))
+                } else {
+                    Modifier
                 }
+            )
+            .size(width = width, height = height),
+        contentAlignment = Alignment.Center
+    ) {
+        when (widget.kind) {
+            AerixWidgetKind.IMAGE -> {
+                val art = rememberWallpaperImage(widget.filePath, false)
+                if (art != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = art,
+                        contentDescription = widget.label,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    WidgetLabel(widget.label)
+                }
+            }
 
-                AerixWidgetKind.OPTION -> {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(iconForRoute(widget.route)),
-                            contentDescription = null,
-                            tint = palette.text,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = widget.label,
-                            color = palette.text,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+            AerixWidgetKind.VIDEO -> {
+                if (widget.filePath != null && File(widget.filePath).isFile) {
+                    LoopingVideo(
+                        path = widget.filePath,
+                        loop = widget.loop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    WidgetLabel(widget.label)
+                }
+            }
+
+            AerixWidgetKind.INSTANCE -> {
+                val version = versions.firstOrNull { it.getVersionName() == widget.versionName }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    VersionLogo(version = version, size = (44 * widget.scale).dp)
+                    Text(
+                        text = widget.label,
+                        color = palette.text,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
+                    )
+                }
+            }
+
+            AerixWidgetKind.OPTION -> {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(iconForRoute(widget.route)),
+                        contentDescription = null,
+                        tint = palette.text,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = widget.label,
+                        color = palette.text,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -468,6 +504,9 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                         scale = it
                         AerixSession.updateWidget(widget.copy(scale = it), null)
                     },
+                    onValueChangeFinished = {
+                        AerixSession.updateWidget(widget.copy(scale = scale), context)
+                    },
                     valueRange = 0.5f..2f
                 )
             }
@@ -478,6 +517,9 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                         opacity = it
                         AerixSession.updateWidget(widget.copy(opacity = it), null)
                     },
+                    onValueChangeFinished = {
+                        AerixSession.updateWidget(widget.copy(opacity = opacity), context)
+                    },
                     valueRange = 0.2f..1f
                 )
             }
@@ -487,6 +529,9 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                     onValueChange = {
                         radius = it
                         AerixSession.updateWidget(widget.copy(radius = it), null)
+                    },
+                    onValueChangeFinished = {
+                        AerixSession.updateWidget(widget.copy(radius = radius), context)
                     },
                     valueRange = 0f..48f
                 )
