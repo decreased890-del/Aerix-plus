@@ -23,24 +23,37 @@ Mobile rules applied here (and worth applying to the port):
 
 | Image | Stock screen (upstream) | Shows |
 | --- | --- | --- |
-| `gen/00-home.png` | `LauncherScreen` + `AerixDashboard` | Reference for the shell: widgets, nav pill, the one Play capsule |
-| `gen/01-download.png` | `content/DownloadScreen.kt` | Game channel/loader chips, version grid, Install/Installed pills |
-| `gen/02-addons.png` | `content/download/SearchModScreen.kt`, `DownloadModScreen.kt` | Search + filters, mod cards with install state |
-| `gen/03-version-settings.png` | `content/VersionSettingsScreen.kt` | Instance header, renderer chips, RAM slider, toggles |
-| `gen/04-instances.png` | `content/VersionsManageScreen.kt` | Loader count chips, instance grid, RAM badges |
-| `gen/05-accounts.png` | `content/AccountManageScreen.kt` (+ wardrobe) | Account card, status pills, add-account rows |
-| `gen/06-settings.png` | `content/SettingsScreen.kt` | Palette swatches, grouped settings grid |
-| `gen/07-controls.png` | control settings / layout editor | Control preview with joystick + hotbar, sliders |
-| `gen/08-logs.png` | `content/LogViewScreen.kt` | Level filters, colour-coded log console, copy bar |
-| `gen/09-files.png` | `content/FileSelectorScreen.kt` | Breadcrumb, folder/file rows with sizes |
-| `gen/10-addon-info.png` | `content/addoninfo/AddonInfoScreen.kt` | Hero banner, chips, about card, install CTA |
-| `gen/11-export.png` | `content/VersionExportScreen.kt` | Instance summary, include toggles, archive target |
-| `gen/12-multiplayer.png` | `content/MultiplayerScreen.kt` | Address field + Join, server rows, featured card |
-| `gen/13-library.png` | instance content (mods / packs / worlds) | Content tabs, on/off pills |
-| `gen/14-install-progress.png` | install queue / `DownloadGameScreen` | Overall progress, per-step status list |
-| `gen/15-modpacks.png` | `download/DownloadModPackScreen.kt` | Modpack cards with banners and install state |
-| `gen/16-about.png` | `content/LicenseScreen.kt` + about | App identity, legal & credits rows |
-| `gen/17-crash-report.png` | crash / `LogViewScreen` tail | Error summary, stack trace, memory hint |
+| `gen/00-home.jpg` | `LauncherScreen` + `AerixDashboard` | Reference for the shell: widgets, nav pill, the one Play capsule |
+| `gen/01-download.jpg` | `content/DownloadScreen.kt` | Game channel/loader chips, version grid, Install/Installed pills |
+| `gen/02-addons.jpg` | `content/download/SearchModScreen.kt`, `DownloadModScreen.kt` | Search + filters, mod cards with install state |
+| `gen/03-version-settings.jpg` | `content/VersionSettingsScreen.kt` | Instance header, renderer chips, RAM slider, toggles |
+| `gen/04-instances.jpg` | `content/VersionsManageScreen.kt` | Loader count chips, instance grid, RAM badges |
+| `gen/05-accounts.jpg` | `content/AccountManageScreen.kt` (+ wardrobe) | Account card, status pills, add-account rows |
+| `gen/06-settings.jpg` | `content/SettingsScreen.kt` | Palette swatches, grouped settings grid |
+| `gen/07-controls.jpg` | control settings / layout editor | Control preview with joystick + hotbar, sliders |
+| `gen/08-logs.jpg` | `content/LogViewScreen.kt` | Level filters, colour-coded log console, copy bar |
+| `gen/09-files.jpg` | `content/FileSelectorScreen.kt` | Breadcrumb, folder/file rows with sizes |
+| `gen/10-addon-info.jpg` | `content/addoninfo/AddonInfoScreen.kt` | Hero banner, chips, about card, install CTA |
+| `gen/11-export.jpg` | `content/VersionExportScreen.kt` | Instance summary, include toggles, archive target |
+| `gen/12-multiplayer.jpg` | `content/MultiplayerScreen.kt` | Address field + Join, server rows, featured card |
+| `gen/13-library.jpg` | instance content (mods / packs / worlds) | Content tabs, on/off pills |
+| `gen/14-install-progress.jpg` | install queue / `DownloadGameScreen` | Overall progress, per-step status list |
+| `gen/15-modpacks.jpg` | `download/DownloadModPackScreen.kt` | Modpack cards with banners and install state |
+| `gen/16-about.jpg` | `content/LicenseScreen.kt` + about | App identity, legal & credits rows |
+| `gen/17-crash-report.jpg` | crash / `LogViewScreen` tail | Error summary, stack trace, memory hint |
+| `gen/18-wardrobe.jpg` | `account/WardrobeSkinContent.kt`, `WardrobeCapeContent.kt` | 3D skin preview, skin/cape grid, selection ring |
+| `gen/19-java-manager.jpg` | Java runtime manager | Default runtime card, installed runtimes, add runtime |
+| `gen/20-worlds.jpg` | worlds list of an instance | World banners, game-mode pills |
+| `gen/21-resourcepacks.jpg` | resource pack manager | Active pack card, available packs with eye toggles |
+| `gen/22-shaders.jpg` | shader pack manager | Shader preview, installed packs |
+| `gen/23-webview.jpg` | `content/WebViewScreen.kt` | In-app browser chrome and viewport |
+| `gen/24-favorites.jpg` | `download/addon/favorites/FavoritesScreen.kt` | Saved mods/packs grid with install state |
+| `gen/25-select-version.jpg` | `download/game/SelectGameVersionScreen.kt` | Loader choice, version radios, continue bar |
+| `gen/26-storage.jpg` | storage page | Usage bar, per-folder breakdown |
+| `gen/27-screenshots.jpg` | screenshots page | Gallery grid with selection |
+
+`gen/overview.jpg` is a contact sheet of every screen. Covering this list means every page that the
+Aerix shell still delegates to stock Compose now has a themed reference.
 
 `generate_aerix_screens.py` is an earlier, fully vector renderer of the same pages (portrait, no AI
 imagery). It is kept because it is reproducible offline: `python3 generate_aerix_screens.py`.
