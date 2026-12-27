@@ -54,8 +54,9 @@ Mobile rules applied here (and worth applying to the port):
 
 ## AI tab
 
-The shell has no AI area at all right now (nothing in `AerixTheme.kt`, `AerixPages.kt` or the rail).
-These mockups define the tab, its screens and its settings so it can be built as a sixth rail slot:
+Built in `AerixAi.kt` (commit `e17ee28`): `AerixRoute.AI` / `AI_SETTINGS` / `AI_HISTORY`, the sixth
+rail slot (`AerixTab.AI`), and a keyless OpenAI-compatible client with a local fallback. These are the
+mockups the implementation follows:
 
 | Image | Screen | Shows |
 | --- | --- | --- |
