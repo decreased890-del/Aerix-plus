@@ -37,9 +37,22 @@ data class AerixPalette(
 
 object AerixPalettes {
     val all: List<AerixPalette> = listOf(
-        // Approved default direction (v9-final-sunset mockups): warm cream sunset,
-        // burnt-orange primary, dark-brown ink on white cards. Keep first: byId()
-        // falls back to it and LocalAerixPalette defaults to it.
+        // Aerix Plus direction (copied Nemesis layout): white boxes, #e8141b red,
+        // near-black ink. Keep first: byId() falls back to it and
+        // LocalAerixPalette defaults to it.
+        AerixPalette(
+            id = "aerixplus",
+            label = "Aerix Plus",
+            background = Color(0xFFFFFBFB),
+            backgroundAlt = Color(0xFFFFECEC),
+            primary = Color(0xFFE8141B),
+            primaryAlt = Color(0xFFFF4141),
+            onPrimary = Color.White,
+            text = Color(0xFF1A1A1A),
+            textMuted = Color(0xFF777777)
+        ),
+        // Previous approved direction (v9-final-sunset mockups): warm cream sunset,
+        // burnt-orange primary. Still selectable in Settings.
         AerixPalette(
             id = "sunset",
             label = "Sunset",
@@ -132,23 +145,23 @@ object AerixPalettes {
             green = a.green + (b.green - a.green) * t,
             blue = a.blue + (b.blue - a.blue) * t
         )
-        val cream = Color(0xFFFFF4E6)
+        val cream = Color(0xFFFFFBFB)
         val background = mix(cream, tint, 0.22f)
         val alt = mix(cream, tint, 0.38f)
-        // Vivid-enough version of the tint for buttons; fall back to sunset orange when the
-        // tint is nearly black/white so primary actions always read as Aerix orange family.
-        val vivid = mix(tint, Color(0xFFE85D1F), 0.35f)
-        val primary = if (tint.luminance() in 0.12f..0.85f) vivid else Color(0xFFE85D1F)
+        // Vivid-enough version of the tint for buttons; fall back to Aerix Plus red when the
+        // tint is nearly black/white so primary actions always read as Aerix red family.
+        val vivid = mix(tint, Color(0xFFE8141B), 0.35f)
+        val primary = if (tint.luminance() in 0.12f..0.85f) vivid else Color(0xFFE8141B)
         return AerixPalette(
             id = "wallpaper",
             label = "Wallpaper",
             background = background,
             backgroundAlt = alt,
             primary = primary,
-            primaryAlt = mix(primary, Color(0xFFFF9E3D), 0.45f),
+            primaryAlt = mix(primary, Color(0xFFFF4141), 0.45f),
             onPrimary = Color.White,
-            text = Color(0xFF3B2416),
-            textMuted = mix(Color(0xFF9A7B66), tint, 0.25f)
+            text = Color(0xFF1A1A1A),
+            textMuted = mix(Color(0xFF777777), tint, 0.25f)
         )
     }
 
@@ -160,7 +173,7 @@ object AerixSession {
     private const val PREFS = "aerix_glass"
     private var prefs: android.content.SharedPreferences? = null
 
-    var paletteId by mutableStateOf("sunset")
+    var paletteId by mutableStateOf("aerixplus")
         private set
     var soundEnabled by mutableStateOf(true)
         private set
@@ -222,17 +235,19 @@ object AerixSession {
         if (prefs != null) return
         val store = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = store
-        // One-time migration to the approved sunset default: installs still carrying the old
-        // violet default land on Sunset once; any choice made afterwards is respected.
-        if (!store.getBoolean("sunsetDefaultApplied", false)) {
-            paletteId = "sunset"
+        // One-time migration to the Aerix Plus default: installs still carrying an older
+        // default land on Aerix Plus (white/red, matching the home layout) once; any
+        // choice made afterwards is respected and every palette stays selectable.
+        if (!store.getBoolean("aerixPlusDefaultApplied", false)) {
+            paletteId = "aerixplus"
             store.edit()
-                .putString("palette", "sunset")
+                .putString("palette", "aerixplus")
                 .putBoolean("followTint", false)
                 .putBoolean("sunsetDefaultApplied", true)
+                .putBoolean("aerixPlusDefaultApplied", true)
                 .apply()
         } else {
-            paletteId = AerixPalettes.byId(store.getString("palette", "sunset") ?: "sunset").id
+            paletteId = AerixPalettes.byId(store.getString("palette", "aerixplus") ?: "aerixplus").id
         }
         soundEnabled = store.getBoolean("sound", true)
         animationsEnabled = store.getBoolean("animations", true)
@@ -331,12 +346,12 @@ enum class AerixTab(val route: AerixRoute, val label: String, val icon: Int) {
 
 val LocalAerixPalette = staticCompositionLocalOf { AerixPalettes.all.first() }
 
-/** Neutral surface tokens kept for the download panel. Sunset values (light-first). */
+/** Neutral surface tokens kept for the download panel. Aerix Plus values (light-first). */
 object AerixColors {
-    val Surface: Color = Color(0xF2FFF9F1)
-    val TextPrimary: Color = Color(0xFF3B2416)
-    val TextSecondary: Color = Color(0xFF9A7B66)
-    val Border: Color = Color(0x33E85D1F)
-    val Emerald: Color = Color(0xFFE85D1F)
-    val InputBg: Color = Color(0x14E85D1F)
+    val Surface: Color = Color(0xF2FFFFFF)
+    val TextPrimary: Color = Color(0xFF1A1A1A)
+    val TextSecondary: Color = Color(0xFF777777)
+    val Border: Color = Color(0x33E8141B)
+    val Emerald: Color = Color(0xFFE8141B)
+    val InputBg: Color = Color(0x14E8141B)
 }

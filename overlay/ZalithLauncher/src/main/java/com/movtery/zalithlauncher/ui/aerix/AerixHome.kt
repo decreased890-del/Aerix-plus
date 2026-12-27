@@ -153,19 +153,16 @@ fun AerixHome(
                 )
 
                 if (!editing) {
-                    // Approved sunset dashboard (v9-final-sunset/00): logo + greeting header,
-                    // floating instance carousel, stats row, centre-Play bottom bar.
-                    SunsetDashboard(
+                    // Aerix Plus home: the Nemesis launcher layout copied 1:1 (renamed
+                    // Aerix Plus) and bridged to the real launcher actions. The page
+                    // file is docs/aerix-plus-launcher.html, shipped as an asset; see
+                    // AerixNemesisHome. The sunset dashboard below is kept in this file
+                    // as the previous home design.
+                    AerixNemesisHome(
                         versions = versions,
                         currentVersion = currentVersion,
-                        onLaunch = { version ->
-                            sound?.launch()
-                            actions.launch(version)
-                        },
-                        onSelectVersion = { version -> actions.select(version) },
-                        onOpenPicker = { pickerOpen = true },
-                        onOpenTab = onOpenTab,
-                        onNewInstance = { actions.openVersionsUpstream() }
+                        actions = actions,
+                        onOpenTab = onOpenTab
                     )
                 } else {
                     Column(
