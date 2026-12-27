@@ -438,6 +438,7 @@ private fun WidgetLabel(text: String) {
 }
 
 fun iconForRoute(route: String?): Int = when (route) {
+    AerixRoute.AI.name -> R.drawable.aerix_ic_ai
     AerixRoute.DISCOVER.name -> R.drawable.aerix_ic_spark
     AerixRoute.LIBRARY.name -> R.drawable.aerix_ic_grid
     AerixRoute.ACCOUNTS.name -> R.drawable.aerix_ic_shirt
@@ -832,6 +833,7 @@ private fun AddTile(label: String, icon: Int, onClick: () -> Unit) {
 }
 
 fun launcherOptions(): List<Pair<AerixRoute, String>> = listOf(
+    AerixRoute.AI to "Aerix AI",
     AerixRoute.DISCOVER to "Discover",
     AerixRoute.LIBRARY to "Library",
     AerixRoute.ACCOUNTS to "Accounts",

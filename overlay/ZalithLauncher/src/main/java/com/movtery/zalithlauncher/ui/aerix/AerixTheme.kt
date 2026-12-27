@@ -292,7 +292,8 @@ object AerixMotion {
 }
 
 enum class AerixRoute {
-    HOME, DISCOVER, LIBRARY, ACCOUNTS, SETTINGS, BACKGROUNDS, WALLPAPERS, EDIT,
+    HOME, DISCOVER, AI, AI_SETTINGS, AI_HISTORY,
+    LIBRARY, ACCOUNTS, SETTINGS, BACKGROUNDS, WALLPAPERS, EDIT,
     INSTANCE, MODS, PACKS, WORLDS, SCREENSHOTS, SERVERS, STORAGE, LOGS
 }
 
@@ -300,6 +301,7 @@ enum class AerixRoute {
 enum class AerixTab(val route: AerixRoute, val label: String, val icon: Int) {
     HOME(AerixRoute.HOME, "Home", R.drawable.aerix_ic_home),
     DISCOVER(AerixRoute.DISCOVER, "Discover", R.drawable.aerix_ic_spark),
+    AI(AerixRoute.AI, "AI", R.drawable.aerix_ic_ai),
     LIBRARY(AerixRoute.LIBRARY, "Library", R.drawable.aerix_ic_grid),
     ACCOUNTS(AerixRoute.ACCOUNTS, "Accounts", R.drawable.aerix_ic_shirt),
     SETTINGS(AerixRoute.SETTINGS, "Settings", R.drawable.aerix_ic_tune)

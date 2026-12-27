@@ -79,6 +79,9 @@ fun AerixScreen(
     onBack: () -> Unit
 ) {
     when (route) {
+        AerixRoute.AI -> AerixAiPage(currentVersion, actions, onNavigate, onBack)
+        AerixRoute.AI_SETTINGS -> AerixAiSettingsPage(currentVersion, actions, onNavigate, onBack)
+        AerixRoute.AI_HISTORY -> AerixAiHistoryPage(currentVersion, actions, onNavigate, onBack)
         AerixRoute.DISCOVER -> DiscoverPage(currentVersion, actions, onNavigate, onBack)
         AerixRoute.LIBRARY -> LibraryPage(versions, currentVersion, actions, onNavigate, onBack)
         AerixRoute.ACCOUNTS -> AccountsPage(currentVersion, actions, onNavigate, onBack)

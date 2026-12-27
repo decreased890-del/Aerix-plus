@@ -442,7 +442,9 @@ fun AerixRail(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalAerixPalette.current
-    val slot = AerixSession.railIconSize.dp
+    // Keep the rail the same width as the original five tabs once more tabs are added.
+    val tabs = AerixTab.entries.size
+    val slot = AerixSession.railIconSize.dp * (5f / tabs.coerceAtLeast(1))
     GlassPanel(modifier = modifier.height(slot + 16.dp), shape = RoundedCornerShape(50)) {
         Row(
             modifier = Modifier
@@ -522,6 +524,7 @@ fun AerixFrame(
     playEnabled: Boolean,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
+    showPlay: Boolean = true,
     topTrailing: @Composable RowScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -542,13 +545,17 @@ fun AerixFrame(
                 ) {
                     AerixRail(selected = selected, onSelect = onSelectTab)
                     Spacer(Modifier.weight(1f))
-                    GlassCapsule(
-                        text = playLabel,
-                        primary = true,
-                        enabled = playEnabled,
-                        onClick = onPlay,
-                        leading = { PlayGlyph(size = 15.dp, color = LocalAerixPalette.current.onPrimary) }
-                    )
+                    if (showPlay) {
+                        GlassCapsule(
+                            text = playLabel,
+                            primary = true,
+                            enabled = playEnabled,
+                            onClick = onPlay,
+                            leading = {
+                                PlayGlyph(size = 15.dp, color = LocalAerixPalette.current.onPrimary)
+                            }
+                        )
+                    }
                 }
             }
         }
