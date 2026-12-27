@@ -1,0 +1,2 @@
+-- Aerix language showcase: Idris.
+-- Sample only - the launcher build does not compile this file.
