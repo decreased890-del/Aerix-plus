@@ -11,8 +11,12 @@
 package com.movtery.zalithlauncher.ui.aerix
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -47,15 +52,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.ui.components.VideoPlayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 enum class AerixWidgetKind(val label: String) {
     OPTION("Launcher option"),
@@ -149,7 +160,24 @@ fun AerixSession.setWidgets(list: List<AerixWidget>, context: Context?) {
 }
 
 fun AerixSession.addWidget(widget: AerixWidget, context: Context?) {
-    setWidgets(widgets + widget, context)
+    // New widgets used to spawn at the exact same centre point and stack.
+    // Cascade them so every added item starts visible and grabbable.
+    val placed = if (widget.x == 0.5f && widget.y == 0.45f && widgets.isNotEmpty()) {
+        val n = widgets.size
+        widget.copy(
+            x = (0.5f + ((n % 3) - 1) * 0.13f).coerceIn(0.05f, 0.95f),
+            y = (0.45f + (((n / 3) % 3) - 1) * 0.13f).coerceIn(0.05f, 0.95f)
+        )
+    } else {
+        widget
+    }
+    setWidgets(widgets + placed, context)
+}
+
+/** Persists the current in-memory copy of one widget (used when a drag ends). */
+fun AerixSession.persistWidget(id: String, context: Context?) {
+    val current = widgets.firstOrNull { it.id == id } ?: return
+    updateWidget(current, context)
 }
 
 fun AerixSession.removeWidget(id: String, context: Context?) {
@@ -161,7 +189,7 @@ fun AerixSession.updateWidget(updated: AerixWidget, context: Context?) {
     setWidgets(widgets.map { if (it.id == updated.id) updated else it }, context)
 }
 
-fun newWidgetId(): String = "w" + System.currentTimeMillis().toString(36)
+fun newWidgetId(): String = "w-" + UUID.randomUUID().toString()
 
 /* ------------------------------- rendering ------------------------------- */
 
@@ -171,9 +199,11 @@ fun DashboardWidgets(
     onOpenRoute: (AerixRoute) -> Unit,
     onSelectVersion: (Version) -> Unit,
     containerWidth: androidx.compose.ui.unit.Dp,
-    containerHeight: androidx.compose.ui.unit.Dp
+    containerHeight: androidx.compose.ui.unit.Dp,
+    onMissingWidget: () -> Unit = {}
 ) {
     val palette = LocalAerixPalette.current
+    val context = LocalContext.current
     val editing = AerixSession.editing
 
     AerixSession.widgets.forEach { widget ->
@@ -190,19 +220,44 @@ fun DashboardWidgets(
                 .then(
                     if (editing) {
                         Modifier
-                            .pointerInput(widget.id) {
+                            .pointerInput(widget.id, containerWidth, containerHeight) {
                                 val widthPx = containerWidth.toPx().coerceAtLeast(1f)
                                 val heightPx = containerHeight.toPx().coerceAtLeast(1f)
-                                detectDragGestures { _, drag ->
-                                    val nextX = (widget.x + drag.x / widthPx).coerceIn(0f, 1f)
-                                    val nextY = (widget.y + drag.y / heightPx).coerceIn(0f, 1f)
-                                    AerixSession.updateWidget(
-                                        widget.copy(x = nextX, y = nextY),
-                                        null
-                                    )
+                                coroutineScope {
+                                // Tap (without dragging) selects the widget.
+                                launch {
+                                    detectTapGestures {
+                                        AerixSession.selectedWidgetId = widget.id
+                                    }
+                                }
+                                detectDragGestures(
+                                    onDragStart = {
+                                        AerixSession.selectedWidgetId = widget.id
+                                    },
+                                    onDragEnd = {
+                                        AerixSession.persistWidget(widget.id, context)
+                                    },
+                                    onDragCancel = {
+                                        AerixSession.persistWidget(widget.id, context)
+                                    }
+                                ) { _, drag ->
+                                    // Always read the LATEST widget from the session:
+                                    // the captured copy goes stale on the first
+                                    // frame, which made widgets jump back to their
+                                    // start point and appear stuck.
+                                    val current = AerixSession.widgets
+                                        .firstOrNull { it.id == widget.id } ?: widget
+                                    val nextX = (current.x + drag.x / widthPx).coerceIn(0f, 1f)
+                                    val nextY = (current.y + drag.y / heightPx).coerceIn(0f, 1f)
+                                    if (nextX != current.x || nextY != current.y) {
+                                        AerixSession.updateWidget(
+                                            current.copy(x = nextX, y = nextY),
+                                            null
+                                        )
+                                    }
+                                }
                                 }
                             }
-                            .aerixClickable { AerixSession.selectedWidgetId = widget.id }
                     } else {
                         Modifier.aerixClickable {
                             when (widget.kind) {
@@ -210,13 +265,24 @@ fun DashboardWidgets(
                                     ?.let { route -> runCatching { AerixRoute.valueOf(route) }.getOrNull() }
                                     ?.let(onOpenRoute)
 
-                                AerixWidgetKind.INSTANCE -> versions.firstOrNull {
-                                    it.getVersionName() == widget.versionName
-                                }?.let { version ->
-                                    onSelectVersion(version)
+                                AerixWidgetKind.INSTANCE -> {
+                                    val version = versions.firstOrNull {
+                                        it.getVersionName() == widget.versionName
+                                    }
+                                    if (version != null) {
+                                        onSelectVersion(version)
+                                    } else {
+                                        onMissingWidget()
+                                    }
                                 }
 
-                                else -> Unit
+                                // Tapping media opens the editor for it
+                                // instead of doing nothing.
+                                AerixWidgetKind.IMAGE,
+                                AerixWidgetKind.VIDEO -> {
+                                    AerixSession.toggleEditing()
+                                    AerixSession.selectedWidgetId = widget.id
+                                }
                             }
                         }
                     }
@@ -253,19 +319,16 @@ fun DashboardWidgets(
                 }
 
                 AerixWidgetKind.VIDEO -> {
-                    if (widget.filePath != null && File(widget.filePath).isFile) {
-                        AndroidView(
+                    val videoPath = widget.filePath
+                    if (videoPath != null && File(videoPath).isFile) {
+                        val uri = remember(videoPath) { Uri.fromFile(File(videoPath)) }
+                        VideoPlayer(
+                            videoUri = uri,
                             modifier = Modifier.fillMaxSize(),
-                            factory = { ctx ->
-                                android.widget.VideoView(ctx).apply {
-                                    setVideoURI(android.net.Uri.fromFile(File(widget.filePath)))
-                                    setOnPreparedListener { player ->
-                                        player.isLooping = widget.loop
-                                        player.setVolume(0f, 0f)
-                                        start()
-                                    }
-                                }
-                            }
+                            autoPlay = true,
+                            loop = widget.loop,
+                            muted = true,
+                            refreshTrigger = "$videoPath-${widget.loop}"
                         )
                     } else {
                         WidgetLabel(widget.label)
@@ -429,16 +492,40 @@ fun DashboardEditRail(
     }
 }
 
-/** Per widget options: size, transparency, corners and video loop. */
+/** Per widget options: size, transparency, corners, media and video loop. */
 @Composable
 fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
     val palette = LocalAerixPalette.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val widget = AerixSession.widgets.firstOrNull { it.id == AerixSession.selectedWidgetId }
         ?: return
-    var scale by remember(widget.id) { mutableStateOf(widget.scale) }
-    var opacity by remember(widget.id) { mutableStateOf(widget.opacity) }
-    var radius by remember(widget.id) { mutableStateOf(widget.radius) }
+    var mediaError by remember(widget.id) { mutableStateOf<String?>(null) }
+    val mediaPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            val isVideo = widget.kind == AerixWidgetKind.VIDEO
+            scope.launch {
+                val file = withContext(Dispatchers.IO) { copyWidgetMedia(context, uri, isVideo) }
+                val current = AerixSession.widgets.firstOrNull { it.id == widget.id }
+                if (file != null && current != null) {
+                    val label = if (current.label == current.kind.label) {
+                        file.nameWithoutExtension
+                    } else {
+                        current.label
+                    }
+                    AerixSession.updateWidget(
+                        current.copy(filePath = file.absolutePath, label = label),
+                        context
+                    )
+                    mediaError = null
+                } else {
+                    mediaError = "Could not read that file"
+                }
+            }
+        }
+    }
 
     GlassPanel(modifier = modifier.height(96.dp), shape = RoundedCornerShape(24.dp), strong = true) {
         Row(
@@ -456,37 +543,45 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = widget.kind.label,
-                    color = palette.textMuted,
-                    fontSize = 10.sp
+                    text = mediaError ?: widget.kind.label,
+                    color = if (mediaError != null) palette.primary else palette.textMuted,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             SliderColumn("Size") {
                 Slider(
-                    value = scale,
+                    value = widget.scale,
                     onValueChange = {
-                        scale = it
                         AerixSession.updateWidget(widget.copy(scale = it), null)
+                    },
+                    onValueChangeFinished = {
+                        AerixSession.persistWidget(widget.id, context)
                     },
                     valueRange = 0.5f..2f
                 )
             }
             SliderColumn("Opacity") {
                 Slider(
-                    value = opacity,
+                    value = widget.opacity,
                     onValueChange = {
-                        opacity = it
                         AerixSession.updateWidget(widget.copy(opacity = it), null)
+                    },
+                    onValueChangeFinished = {
+                        AerixSession.persistWidget(widget.id, context)
                     },
                     valueRange = 0.2f..1f
                 )
             }
             SliderColumn("Corners") {
                 Slider(
-                    value = radius,
+                    value = widget.radius,
                     onValueChange = {
-                        radius = it
                         AerixSession.updateWidget(widget.copy(radius = it), null)
+                    },
+                    onValueChangeFinished = {
+                        AerixSession.persistWidget(widget.id, context)
                     },
                     valueRange = 0f..48f
                 )
@@ -502,6 +597,16 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                     )
                 }
             }
+            if (widget.kind == AerixWidgetKind.IMAGE || widget.kind == AerixWidgetKind.VIDEO) {
+                GlassCapsule(
+                    text = "Media",
+                    onClick = {
+                        mediaPicker.launch(
+                            if (widget.kind == AerixWidgetKind.VIDEO) "video/*" else "image/*"
+                        )
+                    }
+                )
+            }
             GlassCapsule(
                 text = "Remove",
                 onClick = { AerixSession.removeWidget(widget.id, context) }
@@ -509,6 +614,22 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Copies picked widget media into app storage (runs on IO). */
+private fun copyWidgetMedia(context: Context, uri: Uri, isVideo: Boolean): File? = runCatching {
+    val ext = if (isVideo) "mp4" else "img"
+    val target = File(context.filesDir, "aerix_widget_${System.currentTimeMillis()}.$ext")
+    val copied = context.contentResolver.openInputStream(uri)?.use { input ->
+        target.outputStream().use { output -> input.copyTo(output) }
+        true
+    } ?: false
+    if (!copied || target.length() == 0L) {
+        target.delete()
+        null
+    } else {
+        target
+    }
+}.getOrNull()
 
 @Composable
 private fun SliderColumn(label: String, content: @Composable () -> Unit) {
@@ -527,6 +648,7 @@ fun DashboardAddSheet(
     val palette = LocalAerixPalette.current
     val context = androidx.compose.ui.platform.LocalContext.current
     var tab by remember { mutableStateOf(0) }
+    var hint by remember { mutableStateOf<String?>(null) }
 
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         GlassPanel(
@@ -584,7 +706,10 @@ fun DashboardAddSheet(
                                 onClick = {
                                     when (kind) {
                                         AerixWidgetKind.INSTANCE -> {
-                                            versions.firstOrNull()?.let { version ->
+                                            val version = versions.firstOrNull()
+                                            if (version == null) {
+                                                hint = "No instances yet — create one from the Library first."
+                                            } else {
                                                 AerixSession.addWidget(
                                                     AerixWidget(
                                                         id = newWidgetId(),
@@ -594,6 +719,7 @@ fun DashboardAddSheet(
                                                     ),
                                                     context
                                                 )
+                                                onDismiss()
                                             }
                                         }
                                         else -> {
@@ -605,9 +731,9 @@ fun DashboardAddSheet(
                                                 ),
                                                 context
                                             )
+                                            onDismiss()
                                         }
                                     }
-                                    onDismiss()
                                 }
                             )
                         }
@@ -615,11 +741,11 @@ fun DashboardAddSheet(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = when (tab) {
+                    text = hint ?: when (tab) {
                         0 -> "Any launcher screen can live on your dashboard."
-                        else -> "Image and video widgets pick their media in the widget options below."
+                        else -> "Image and video widgets pick their media with the Media button in the widget options."
                     },
-                    color = palette.textMuted,
+                    color = if (hint != null) palette.primary else palette.textMuted,
                     fontSize = 10.sp
                 )
             }
