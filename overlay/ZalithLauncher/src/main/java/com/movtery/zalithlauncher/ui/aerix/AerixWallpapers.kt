@@ -89,6 +89,9 @@ data class AerixWallpaperItem(
     val downloadUrl: String get() = videoUrl ?: still ?: preview ?: ""
 }
 
+/** A downloaded wallpaper plus what it really is, so a video that fell back to a still applies as a still. */
+data class AerixWallpaperDownload(val file: File, val isVideo: Boolean)
+
 data class AerixWallpaperResult(
     val items: List<AerixWallpaperItem> = emptyList(),
     val error: String? = null
@@ -177,7 +180,14 @@ object AerixWallpapers {
         val results = AerixWallpaperSource.entries.map { source ->
             withContext(Dispatchers.IO) { load(source, force) }
         }
+        // The same wallpaper is often listed by several sites; keep the first (highest quality) one.
+        val seenTitles = HashSet<String>()
         val items = results.flatMap { it.items }
+            .sortedByDescending { it.quality }
+            .filter { item ->
+                val key = item.title.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+                key.isEmpty() || seenTitles.add(key)
+            }
         return if (items.isNotEmpty()) {
             AerixWallpaperResult(items)
         } else {
@@ -228,31 +238,47 @@ object AerixWallpapers {
      * Every download gets a unique name: reusing one fixed path left the running player (and the
      * decoded bitmap cache) pointing at the previous file, which made new wallpapers look broken.
      */
-    suspend fun download(item: AerixWallpaperItem, context: Context): File? =
+    suspend fun download(item: AerixWallpaperItem, context: Context): AerixWallpaperDownload? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val url = item.downloadUrl
-                if (url.isBlank()) throw IOException("Nothing to download")
-                val bytes = AerixWallpaperHttp.getBytes(url, referer = item.page)
-                    ?: throw IOException("Download failed")
-                if (bytes.size < 512) throw IOException("Downloaded file was empty")
+                val candidates = LinkedHashSet<String>()
+                item.downloadUrl.takeIf { it.isNotBlank() }?.let { candidates += it }
+                item.still?.takeIf { it.isNotBlank() }?.let { candidates += it }
+                item.preview?.takeIf { it.isNotBlank() }?.let { candidates += it }
+                if (candidates.isEmpty()) throw IOException("Nothing to download")
 
-                val stamp = System.currentTimeMillis().toString(36)
-                val target = if (item.isVideo) {
-                    val extension = videoExtension(bytes) ?: throw IOException("Not a video file")
-                    File(context.filesDir, "aerix_wallpaper_$stamp.$extension")
-                } else {
-                    if (!looksLikeImage(bytes)) throw IOException("Not an image file")
-                    File(context.filesDir, "aerix_wallpaper_$stamp.img")
+                var written: AerixWallpaperDownload? = null
+                var lastFailure: Throwable? = null
+                for (url in candidates) {
+                    val attempt = runCatching {
+                        val bytes = AerixWallpaperHttp.getBytes(url, referer = item.page)
+                            ?: throw IOException("Download failed")
+                        if (bytes.size < 512) throw IOException("Downloaded file was empty")
+                        val stamp = System.currentTimeMillis().toString(36)
+                        val container = videoExtension(bytes)
+                        if (container == null && !looksLikeImage(bytes)) {
+                            throw IOException("Not a wallpaper file")
+                        }
+                        val target = if (container != null) {
+                            File(context.filesDir, "aerix_wallpaper_$stamp.$container")
+                        } else {
+                            File(context.filesDir, "aerix_wallpaper_$stamp.img")
+                        }
+                        target.outputStream().use { it.write(bytes) }
+                        if (target.length() < 512L) {
+                            target.delete()
+                            throw IOException("Could not write wallpaper")
+                        }
+                        AerixWallpaperDownload(target, isVideo = container != null)
+                    }
+                    attempt.onSuccess { written = it }
+                    if (written != null) break
+                    lastFailure = attempt.exceptionOrNull()
                 }
 
-                target.outputStream().use { it.write(bytes) }
-                if (target.length() < 512L) {
-                    target.delete()
-                    throw IOException("Could not write wallpaper")
-                }
-                removeOldWallpapers(context, target)
-                target
+                val result = written ?: throw (lastFailure ?: IOException("Download failed"))
+                removeOldWallpapers(context, result.file)
+                result
             }.getOrNull()
         }
 
@@ -295,24 +321,52 @@ object AerixWallpapers {
 
     /* ------------------------------ listing ------------------------------ */
 
+    private data class ListingCard(
+        val preview: String,
+        val still: String,
+        val video: String? = null
+    )
+
+    /**
+     * Card-scoped parsing.
+     *
+     * Tag pages are full of site chrome: logos, hero screenshots and the "Free Live Wallpapers for
+     * Windows" banner. Scraping every matching `<img>` pulled those in, which is exactly why the grid
+     * showed the same desktophut banner over and over. Now each card is read from its own anchor — the
+     * post link plus the image inside it — so an image can never be site chrome, can never be paired
+     * with the wrong page, and cannot repeat.
+     */
     private fun parseListing(html: String, source: AerixWallpaperSource): List<AerixWallpaperItem> {
-        val pages = postLinks(html, source)
-        val alts = altIndex(html)
-        val raw = when (source) {
-            AerixWallpaperSource.WALLSFLOW -> wallsflowCards(html, alts)
-            AerixWallpaperSource.DESKTOPHUT -> desktophutCards(html, alts)
-            AerixWallpaperSource.MOEWALLS -> moewallsCards(html, alts)
-            AerixWallpaperSource.MOTIONBGS -> motionbgsCards(html, alts)
+        val cards = LinkedHashMap<String, AerixWallpaperItem>()
+
+        for (anchor in ANCHOR.findAll(html)) {
+            val href = normalise(decodeEntities(anchor.groupValues[1])) ?: continue
+            if (!isPostLink(href, source)) continue
+            val imgTag = IMG_TAG.find(anchor.groupValues[2])?.value ?: continue
+            val rawSrc = imageSrc(imgTag) ?: continue
+            val media = mediaFor(rawSrc, source) ?: continue
+            val alt = ALT_ATTR.find(imgTag)?.groupValues?.get(1)?.let { decodeEntities(it) }
+            val title = cleanAlt(alt) ?: titleOf(media.preview.substringAfterLast('/'))
+            val id = identity(media.still)
+            if (cards.containsKey(id)) continue
+            cards[id] = AerixWallpaperItem(
+                id = id,
+                title = title,
+                preview = media.preview,
+                still = media.still,
+                videoUrl = media.video,
+                page = href,
+                source = source.label,
+                quality = qualityScore(media.still) + (if (media.video != null) 500 else 0)
+            )
         }
 
-        val seen = LinkedHashMap<String, AerixWallpaperItem>()
-        raw.forEachIndexed { index, card ->
-            val id = identity(card.still ?: card.preview ?: return@forEachIndexed)
-            if (seen.containsKey(id)) return@forEachIndexed
-            val page = pages.getOrNull(index)
-            seen[id] = card.copy(id = id, page = page, source = source.label)
+        // Safety net for a layout change or a JS-only page. The chrome filter still applies.
+        if (cards.isEmpty()) {
+            fallbackCards(html, source).forEach { item -> cards.putIfAbsent(item.id, item) }
         }
-        return seen.values
+
+        return cards.values
             .sortedWith(
                 compareByDescending<AerixWallpaperItem> { it.isVideo }
                     .thenByDescending { it.quality }
@@ -320,91 +374,108 @@ object AerixWallpapers {
             .take(MAX_ITEMS)
     }
 
-    /** Wallsflow serves thumbnails from `cloud.wallsflow.com/.../thumbs/x.webp`. */
-    private fun wallsflowCards(
-        html: String,
-        alts: Map<String, String>
-    ): List<AerixWallpaperItem> =
-        WALLSFLOW_THUMB.findAll(html).mapNotNull { match ->
-            val preview = match.value
-            val still = preview.replace("/thumbs/", "/")
-            card(
-                title = cleanAlt(alts[preview])
-                    ?: titleOf(preview.substringAfterLast('/').substringAfter('_')),
-                preview = preview,
-                still = still
-            )
-        }.toList()
+    /** True when the href is a wallpaper detail page on that site (never a tag, image or asset). */
+    private fun isPostLink(href: String, source: AerixWallpaperSource): Boolean {
+        val url = href.substringBefore('#')
+        return when (source) {
+            AerixWallpaperSource.WALLSFLOW ->
+                url.startsWith("https://wallsflow.com/live-wallpapers/")
 
-    /** Desktophut images are already full size and live under `/images/`. */
-    private fun desktophutCards(
-        html: String,
-        alts: Map<String, String>
-    ): List<AerixWallpaperItem> =
-        DESKTOPHUT_IMAGE.findAll(html).mapNotNull { match ->
-            val url = match.value
-            val legacy = url.contains("/images/thumb_", true)
-            card(
-                title = cleanAlt(alts[url]) ?: titleOf(url.substringAfterLast('/')),
-                preview = url,
-                still = url,
-                // Old `thumb_…` cards are low resolution: keep them, but rank them below the rest.
-                penalty = if (legacy) 900 else 0
-            )
-        }.toList()
+            AerixWallpaperSource.DESKTOPHUT -> {
+                val tail = url.removePrefix("https://www.desktophut.com/")
+                url.startsWith("https://www.desktophut.com/") &&
+                    tail.isNotBlank() &&
+                    !tail.contains('/') &&
+                    !tail.startsWith("tag") &&
+                    !tail.startsWith("page") &&
+                    CHROME_WORDS.none { tail.contains(it, true) }
+            }
 
-    /** MoeWalls thumbs are `slug-thumb-364x205.jpg`; the full preview is `slug-thumb.jpg`. */
-    private fun moewallsCards(
-        html: String,
-        alts: Map<String, String>
-    ): List<AerixWallpaperItem> =
-        MOEWALLS_THUMB.findAll(html).mapNotNull { match ->
-            val preview = match.value
-            val still = SIZE_SUFFIX.replace(preview, "")
-            card(
-                title = cleanAlt(alts[preview])
-                    ?: titleOf(preview.substringAfterLast('/').substringBefore("-thumb")),
-                preview = preview,
-                still = still
-            )
-        }.distinctBy { it.still }.toList()
+            AerixWallpaperSource.MOEWALLS ->
+                MOEWALLS_POST.matches(url) || MOEWALLS_POST.matches("$url/")
+
+            AerixWallpaperSource.MOTIONBGS ->
+                MOTIONBGS_POST.matches(url) && CHROME_WORDS.none { url.contains(it, true) }
+        }
+    }
+
+    /** Maps a card image to its preview/still/video flavours, or null when it is site chrome. */
+    private fun mediaFor(src: String, source: AerixWallpaperSource): ListingCard? = when (source) {
+        AerixWallpaperSource.WALLSFLOW -> {
+            if (!WALLSFLOW_THUMB.matches(src)) {
+                null
+            } else {
+                ListingCard(preview = src, still = src.replace("/thumbs/", "/"))
+            }
+        }
+
+        AerixWallpaperSource.MOEWALLS -> {
+            if (!MOEWALLS_THUMB.matches(src)) {
+                null
+            } else {
+                ListingCard(preview = src, still = SIZE_SUFFIX.replace(src, ""))
+            }
+        }
+
+        AerixWallpaperSource.MOTIONBGS -> {
+            val match = MOTIONBGS_THUMB.find(src)
+            if (match == null) {
+                null
+            } else {
+                val id = match.groupValues[1]
+                val file = match.groupValues[2]
+                ListingCard(
+                    preview = src,
+                    still = "https://motionbgs.com/media/$id/$file",
+                    video = "https://motionbgs.com/dl/4k/$id"
+                )
+            }
+        }
+
+        AerixWallpaperSource.DESKTOPHUT -> {
+            val name = src.substringAfterLast('/').lowercase()
+            val allowed = DESKTOPHUT_IMAGE.matches(src) &&
+                CHROME_WORDS.none { name.contains(it) } &&
+                (DESKTOPHUT_FILE.matches(name) || name.startsWith("thumb_"))
+            if (!allowed) null else ListingCard(preview = src, still = src)
+        }
+    }
 
     /**
-     * MotionBGs uses `motionbgs.com/i/c/364x205/media/<id>/<slug>.jpg`. The full still drops the
-     * `/i/c/.../` prefix and the very same id exposes a direct mp4 at `/dl/4k/<id>`.
+     * Direct-image scan used when a page yields no usable anchors.
+     *
+     * Wallsflow puts the thumbnail *outside* the post link (the anchor wraps only the heading), so its
+     * cards only ever come from here. Post links are paired by document order to keep the video lookup
+     * working for the pages that do expose an mp4.
      */
-    private fun motionbgsCards(
-        html: String,
-        alts: Map<String, String>
-    ): List<AerixWallpaperItem> =
-        MOTIONBGS_THUMB.findAll(html).mapNotNull { match ->
-            val preview = match.value
-            val id = match.groupValues[1]
-            val file = match.groupValues[2]
-            card(
-                title = cleanAlt(alts[preview]) ?: titleOf(file),
-                preview = preview,
-                still = "https://motionbgs.com/media/$id/$file",
-                video = "https://motionbgs.com/dl/4k/$id"
+    private fun fallbackCards(html: String, source: AerixWallpaperSource): List<AerixWallpaperItem> {
+        val alts = altIndex(html)
+        val pages = postLinks(html, source)
+        val cards = ArrayList<AerixWallpaperItem>()
+        IMG_TAG.findAll(html).forEach { tag ->
+            val src = imageSrc(tag.value) ?: return@forEach
+            val media = mediaFor(src, source) ?: return@forEach
+            cards += AerixWallpaperItem(
+                id = identity(media.still),
+                title = cleanAlt(alts[src]) ?: titleOf(media.preview.substringAfterLast('/')),
+                preview = media.preview,
+                still = media.still,
+                videoUrl = media.video,
+                source = source.label,
+                quality = qualityScore(media.still)
             )
-        }.distinctBy { it.still }.toList()
+        }
+        val seen = LinkedHashMap<String, AerixWallpaperItem>()
+        cards.distinctBy { it.id }.forEachIndexed { index, item ->
+            seen.putIfAbsent(
+                item.id,
+                if (item.page.isNullOrBlank()) item.copy(page = pages.getOrNull(index)) else item
+            )
+        }
+        return seen.values.toList()
+    }
 
-    private fun card(
-        title: String,
-        preview: String,
-        still: String,
-        video: String? = null,
-        penalty: Int = 0
-    ): AerixWallpaperItem = AerixWallpaperItem(
-        id = identity(still),
-        title = title,
-        preview = preview,
-        still = still,
-        videoUrl = video,
-        quality = qualityScore(still) + (if (video != null) 500 else 0) - penalty
-    )
-
-    /** Post pages, in the same order as the cards above (used only for the video lookup). */
+    /** Detail-page links in document order, used for the video second pass. */
     private fun postLinks(html: String, source: AerixWallpaperSource): List<String> {
         val regex = when (source) {
             AerixWallpaperSource.WALLSFLOW -> WALLSFLOW_POST
@@ -412,10 +483,12 @@ object AerixWallpapers {
             AerixWallpaperSource.MOEWALLS -> MOEWALLS_POST
             AerixWallpaperSource.MOTIONBGS -> MOTIONBGS_POST
         }
-        return regex.findAll(html)
-            .map { normalise(it.value) }
-            .filterNotNull()
-            .toList()
+        val found = LinkedHashSet<String>()
+        regex.findAll(html).forEach { match ->
+            val url = normalise(match.value)
+            if (url != null && isPostLink(url, source)) found += url
+        }
+        return found.toList()
     }
 
     /** Pulls a direct video link out of a post page, preferring the highest resolution. */
@@ -432,15 +505,21 @@ object AerixWallpapers {
 
     /* ------------------------------ helpers ------------------------------ */
 
+    /** Best image URL of an `<img>` tag: lazy `data-src`, then `srcset`, then `src`. */
+    private fun imageSrc(tag: String): String? {
+        val raw = DATA_SRC_ATTR.find(tag)?.groupValues?.get(1)
+            ?: SRCSET_ATTR.find(tag)?.groupValues?.get(1)?.trim()?.substringBefore(' ')
+            ?: SRC_ATTR.find(tag)?.groupValues?.get(1)
+            ?: return null
+        return normalise(decodeEntities(raw))
+    }
+
     /** `src -> alt` for every image on the page: the sites' own alt text makes the best titles. */
     private fun altIndex(html: String): Map<String, String> {
         val index = HashMap<String, String>()
         IMG_TAG.findAll(html).forEach { match ->
             val tag = match.value
-            val src = SRC_ATTR.find(tag)?.groupValues?.get(1)
-                ?.let { decodeEntities(it) }
-                ?.let { normalise(it) }
-                ?: return@forEach
+            val src = imageSrc(tag) ?: return@forEach
             val alt = ALT_ATTR.find(tag)?.groupValues?.get(1)?.let { decodeEntities(it) }
             if (!alt.isNullOrBlank()) index[src] = alt
         }
@@ -586,13 +665,27 @@ object AerixWallpapers {
     private val SIZE_SUFFIX = Regex("""-\d{1,4}x\d{1,4}(?=\.[a-z]{3,4})""", RegexOption.IGNORE_CASE)
     private val DOT_SIZE_SUFFIX = Regex("""\.\d{2,4}x\d{2,4}(?=\.[a-z]{3,4})""", RegexOption.IGNORE_CASE)
     private val IMG_TAG = Regex("""<img\b[^>]*>""", RegexOption.IGNORE_CASE)
-    private val SRC_ATTR = Regex(
-        """(?:data-src|src)\s*=\s*["']([^"']+)["']""",
-        RegexOption.IGNORE_CASE
+    /** One anchor block: the link and everything inside it, so a card image stays with its page. */
+    private val ANCHOR = Regex(
+        """<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>(.*?)</a>""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
     )
+    /** Filenames that belong to the site layout, never to a wallpaper. */
+    private val CHROME_WORDS = listOf(
+        "logo", "icon", "favicon", "banner", "hero", "avatar", "sprite", "screenshot",
+        "placeholder", "watermark", "free-live-wallpapers", "og-"
+    )
+    private val SRC_ATTR = Regex("""src\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    private val DATA_SRC_ATTR = Regex("""data-src\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    private val SRCSET_ATTR = Regex("""srcset\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
     private val ALT_ATTR = Regex("""alt\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
     private val SIZE_QUALITY = Regex("""-(\d{1,4})x(\d{1,4})""", RegexOption.IGNORE_CASE)
-    /** Desktophut prefixes file names with a random id, e.g. `vB8FD5g1qh-minecraft-sunset.webp`. */
+    /** A real desktophut wallpaper file: `<id>-<slug>.webp`. */
+    private val DESKTOPHUT_FILE = Regex(
+        """^[a-z0-9]{6,14}-[a-z0-9][a-z0-9\-]{4,}\.(?:webp|jpe?g|png)$""",
+        RegexOption.IGNORE_CASE
+    )
+    /** Desktophut prefixes file names with a random id, e.g. `vB5FD5g1qh-minecraft-sunset.webp`. */
     private val HASH_PREFIX = Regex("""^[A-Za-z0-9]{8,14}-""")
 }
 
@@ -977,26 +1070,30 @@ fun WallpaperGalleryPage(
                                     applyingId = item.id
                                     note = "Downloading ${item.title}…"
                                     scope.launch {
-                                        val file = AerixWallpapers.download(item, context)
-                                        if (file == null) {
+                                        val download = AerixWallpapers.download(item, context)
+                                        if (download == null) {
                                             note = "Could not download ${item.title}. Try another one."
                                         } else {
-                                            val tint = if (item.isVideo) {
+                                            val tint = if (download.isVideo) {
                                                 null
                                             } else {
-                                                withContext(Dispatchers.IO) { averageTint(file) }
+                                                withContext(Dispatchers.IO) {
+                                                    averageTint(download.file)
+                                                }
                                             }
                                             AerixSession.setWallpaper(
-                                                file.absolutePath,
-                                                item.isVideo,
+                                                download.file.absolutePath,
+                                                download.isVideo,
                                                 tint,
                                                 origin = item.id
                                             )
                                             appliedId = item.id
-                                            note = if (item.isVideo) {
-                                                "Applied ${item.title} as a live wallpaper"
-                                            } else {
-                                                "Applied ${item.title}"
+                                            note = when {
+                                                download.isVideo ->
+                                                    "Applied ${item.title} as a live wallpaper"
+                                                item.isVideo ->
+                                                    "Applied ${item.title} (video missing, still used)"
+                                                else -> "Applied ${item.title}"
                                             }
                                         }
                                         applyingId = null

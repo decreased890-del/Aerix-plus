@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.game.version.installed.Version
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -92,8 +93,12 @@ data class AerixAiChat(
 
 object AerixAi {
 
-    const val DEFAULT_ENDPOINT = "https://text.pollinations.ai/openai"
-    const val DEFAULT_MODEL = "openai"
+    const val PROVIDER_DUCKDUCKGO = "ddg"
+    const val PROVIDER_POLLINATIONS = "pollinations"
+    const val PROVIDER_CUSTOM = "custom"
+
+    const val DEFAULT_ENDPOINT = "https://api.openai.com/v1/chat/completions"
+    const val DEFAULT_MODEL = "gpt-4o-mini"
 
     const val SYSTEM_PROMPT =
         "You are Aerix AI, the assistant built into a Minecraft launcher for Android phones. " +
@@ -107,6 +112,7 @@ object AerixAi {
 
     var loaded by mutableStateOf(false)
         private set
+    var provider by mutableStateOf(PROVIDER_DUCKDUCKGO)
     var endpoint by mutableStateOf(DEFAULT_ENDPOINT)
     var model by mutableStateOf(DEFAULT_MODEL)
     var apiKey by mutableStateOf("")
@@ -121,6 +127,8 @@ object AerixAi {
         if (loaded) return
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         store = prefs
+        provider = prefs.getString("provider", PROVIDER_DUCKDUCKGO).orEmpty()
+            .ifBlank { PROVIDER_DUCKDUCKGO }
         endpoint = prefs.getString("endpoint", DEFAULT_ENDPOINT).orEmpty().ifBlank { DEFAULT_ENDPOINT }
         model = prefs.getString("model", DEFAULT_MODEL).orEmpty().ifBlank { DEFAULT_MODEL }
         apiKey = prefs.getString("apiKey", "").orEmpty()
@@ -136,6 +144,7 @@ object AerixAi {
     fun persist() {
         val prefs = store ?: return
         prefs.edit()
+            .putString("provider", provider)
             .putString("endpoint", endpoint)
             .putString("model", model)
             .putString("apiKey", apiKey)
@@ -274,65 +283,204 @@ object AerixAi {
 /** Thin OpenAI-compatible client: JSON in, text out, no SDK and no bundled credentials. */
 object AerixAiClient {
 
+    private const val USER_AGENT =
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/122.0.0.0 Mobile Safari/537.36"
+
+    /** DuckDuckGo's own chat backend: no account and no API key, just a short lived vqd token. */
+    private const val DDG_STATUS = "https://duckduckgo.com/duckchat/v1/status"
+    private const val DDG_CHAT = "https://duckduckgo.com/duckchat/v1/chat"
+
+    /**
+     * Tries the selected provider, then the other free one, then gives up so the caller can fall back
+     * to [AerixAi.offlineAnswer]. Nothing here needs a key unless the user picks "Custom".
+     */
     suspend fun reply(history: List<AerixAiMessage>): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
-            if (AerixAi.useOfflineFirst) error("Offline mode is on")
-            val endpoint = AerixAi.endpoint.trim()
-            if (endpoint.isBlank()) error("No endpoint configured")
+        if (AerixAi.useOfflineFirst) {
+            return@withContext Result.failure(IOException("Offline mode is on"))
+        }
+        val order = when (AerixAi.provider) {
+            AerixAi.PROVIDER_CUSTOM -> listOf(AerixAi.PROVIDER_CUSTOM)
+            AerixAi.PROVIDER_POLLINATIONS ->
+                listOf(AerixAi.PROVIDER_POLLINATIONS, AerixAi.PROVIDER_DUCKDUCKGO)
+            else -> listOf(AerixAi.PROVIDER_DUCKDUCKGO, AerixAi.PROVIDER_POLLINATIONS)
+        }
 
-            val payload = JSONObject()
-            payload.put("model", AerixAi.model.trim().ifBlank { AerixAi.DEFAULT_MODEL })
-            payload.put("temperature", AerixAi.creativity.coerceIn(0f, 1.4f))
-            val chat = JSONArray()
-            chat.put(JSONObject().put("role", "system").put("content", AerixAi.SYSTEM_PROMPT))
-            history.takeLast(12).forEach { message ->
-                chat.put(
-                    JSONObject()
-                        .put("role", if (message.isUser) "user" else "assistant")
-                        .put("content", message.text)
-                )
-            }
-            payload.put("messages", chat)
-
-            val target = if (endpoint.contains("pollinations", true) &&
-                !endpoint.contains("referrer=", true)
-            ) {
-                val separator = if (endpoint.contains('?')) '&' else '?'
-                "$endpoint${separator}referrer=aerixplus"
-            } else {
-                endpoint
-            }
-
-            val connection = URL(target).openConnection() as HttpURLConnection
-            try {
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 20_000
-                connection.readTimeout = 60_000
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.setRequestProperty("Accept", "application/json")
-                val key = AerixAi.apiKey.trim()
-                if (key.isNotEmpty()) {
-                    connection.setRequestProperty("Authorization", "Bearer $key")
+        var lastFailure: Throwable? = null
+        for (provider in order) {
+            val attempt = runCatching {
+                when (provider) {
+                    AerixAi.PROVIDER_CUSTOM -> openAiCompatible(history)
+                    AerixAi.PROVIDER_POLLINATIONS -> pollinations(history)
+                    else -> duckDuckGo(history)
                 }
-                connection.outputStream.use { it.write(payload.toString().toByteArray()) }
-
-                val code = connection.responseCode
-                val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                if (code !in 200..299) {
-                    val hint = when (code) {
-                        401, 403 -> "that endpoint wants an API key — add one in AI settings"
-                        429 -> "the free endpoint is busy, retry in a moment"
-                        in 500..599 -> "the AI service is having trouble"
-                        else -> "HTTP $code"
-                    }
-                    error(hint)
-                }
-                parseReply(body)
-            } finally {
-                connection.disconnect()
             }
+            attempt.onSuccess { if (it.isNotBlank()) return@withContext Result.success(it) }
+            lastFailure = attempt.exceptionOrNull() ?: lastFailure
+        }
+        Result.failure(lastFailure ?: IOException("No AI provider answered"))
+    }
+
+    /* ------------------------------ DuckDuckGo (free, keyless) ------------------------------ */
+
+    private fun duckDuckGo(history: List<AerixAiMessage>): String {
+        val status = URL(DDG_STATUS).openConnection() as HttpURLConnection
+        val token = try {
+            status.requestMethod = "GET"
+            status.connectTimeout = 15_000
+            status.readTimeout = 20_000
+            status.setRequestProperty("User-Agent", USER_AGENT)
+            status.setRequestProperty("Accept", "*/*")
+            status.setRequestProperty("x-vqd-accept", "1")
+            val code = status.responseCode
+            if (code !in 200..299) error("AI service refused (HTTP $code)")
+            status.getHeaderField("x-vqd-4")
+                ?: error("AI service did not hand out a token")
+        } finally {
+            status.disconnect()
+        }
+
+        val payload = JSONObject()
+        payload.put("model", duckDuckGoModel())
+        val array = JSONArray()
+        array.put(
+            JSONObject()
+                .put("role", "user")
+                .put("content", AerixAi.SYSTEM_PROMPT)
+        )
+        array.put(
+            JSONObject()
+                .put("role", "assistant")
+                .put("content", "Understood.")
+        )
+        history.takeLast(10).forEach { message ->
+            array.put(
+                JSONObject()
+                    .put("role", if (message.isUser) "user" else "assistant")
+                    .put("content", message.text)
+            )
+        }
+        payload.put("messages", array)
+
+        val connection = URL(DDG_CHAT).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 90_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("Accept", "text/event-stream")
+            connection.setRequestProperty("User-Agent", USER_AGENT)
+            connection.setRequestProperty("x-vqd-4", token)
+            connection.outputStream.use { it.write(payload.toString().toByteArray()) }
+
+            val code = connection.responseCode
+            if (code !in 200..299) error("AI service answered HTTP $code")
+
+            val text = StringBuilder()
+            connection.inputStream.bufferedReader().use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val data = line.removePrefix("data:").trim()
+                    if (data.isEmpty()) continue
+                    if (data == "[DONE]") break
+                    val chunk = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                    val piece = chunk.optString("message")
+                    if (piece.isNotEmpty()) text.append(piece)
+                }
+            }
+            if (text.isBlank()) error("The AI service sent an empty reply")
+            return text.toString().trim()
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun duckDuckGoModel(): String {
+        val model = AerixAi.model.trim()
+        val known = listOf("gpt-4o-mini", "claude", "llama", "mistral", "o3-mini", "haiku")
+        return if (known.any { model.contains(it, true) } && model.isNotBlank()) {
+            model
+        } else {
+            "gpt-4o-mini"
+        }
+    }
+
+    /* ------------------------------ Pollinations (free, keyless) ------------------------------ */
+
+    private fun pollinations(history: List<AerixAiMessage>): String {
+        val prompt = history.lastOrNull { it.isUser }?.text?.trim().orEmpty()
+        if (prompt.isEmpty()) error("Nothing to ask")
+        val model = AerixAi.model.trim().ifBlank { "openai" }
+        val encoded = java.net.URLEncoder.encode(prompt, "UTF-8")
+        val url = "https://text.pollinations.ai/$encoded?model=$model&referrer=aerixplus"
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 60_000
+            connection.setRequestProperty("User-Agent", USER_AGENT)
+            connection.setRequestProperty("Accept", "text/plain")
+            val code = connection.responseCode
+            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) error("AI service answered HTTP $code")
+            val text = body.trim()
+            if (text.isEmpty() || text.startsWith("<")) error("The AI service sent a web page")
+            return text
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /* ------------------------------ custom OpenAI-compatible endpoint ------------------------------ */
+
+    private fun openAiCompatible(history: List<AerixAiMessage>): String {
+        val endpoint = AerixAi.endpoint.trim()
+        if (endpoint.isBlank()) error("No endpoint configured")
+
+        val payload = JSONObject()
+        payload.put("model", AerixAi.model.trim().ifBlank { AerixAi.DEFAULT_MODEL })
+        payload.put("temperature", AerixAi.creativity.coerceIn(0f, 1.4f))
+        val chat = JSONArray()
+        chat.put(JSONObject().put("role", "system").put("content", AerixAi.SYSTEM_PROMPT))
+        history.takeLast(12).forEach { message ->
+            chat.put(
+                JSONObject()
+                    .put("role", if (message.isUser) "user" else "assistant")
+                    .put("content", message.text)
+            )
+        }
+        payload.put("messages", chat)
+
+        val connection = URL(endpoint).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 20_000
+            connection.readTimeout = 60_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.setRequestProperty("Accept", "application/json")
+            val key = AerixAi.apiKey.trim()
+            if (key.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer $key")
+            connection.outputStream.use { it.write(payload.toString().toByteArray()) }
+
+            val code = connection.responseCode
+            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val hint = when (code) {
+                    401, 403 -> "that endpoint wants an API key — add one in AI settings"
+                    402 -> "that endpoint wants a paid token — use the free provider"
+                    429 -> "the free endpoint is busy, retry in a moment"
+                    in 500..599 -> "the AI service is having trouble"
+                    else -> "HTTP $code"
+                }
+                error(hint)
+            }
+            return parseReply(body)
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -356,7 +504,6 @@ object AerixAiClient {
             if (error.isNotBlank()) error(error.take(160))
             error("The AI service sent something unexpected")
         }
-        // Some gateways answer with plain text instead of JSON.
         return trimmed.takeIf { !it.startsWith("<") } ?: error("The AI service sent a web page")
     }
 }
@@ -696,24 +843,71 @@ fun AerixAiSettingsPage(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SectionCaption("MODEL")
-            AiField(
-                label = "Endpoint",
-                value = AerixAi.endpoint,
-                onValueChange = { AerixAi.endpoint = it },
-                hint = "Any OpenAI-compatible /chat/completions URL"
+            SectionCaption("PROVIDER")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassCapsule(
+                    text = "Free · no key",
+                    primary = AerixAi.provider == AerixAi.PROVIDER_DUCKDUCKGO,
+                    onClick = {
+                        AerixAi.provider = AerixAi.PROVIDER_DUCKDUCKGO
+                        AerixAi.persist()
+                        status = "Using the free keyless provider"
+                    }
+                )
+                GlassCapsule(
+                    text = "Pollinations",
+                    primary = AerixAi.provider == AerixAi.PROVIDER_POLLINATIONS,
+                    onClick = {
+                        AerixAi.provider = AerixAi.PROVIDER_POLLINATIONS
+                        AerixAi.persist()
+                        status = "Using Pollinations"
+                    }
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassCapsule(
+                    text = "Custom endpoint + key",
+                    primary = AerixAi.provider == AerixAi.PROVIDER_CUSTOM,
+                    onClick = {
+                        AerixAi.provider = AerixAi.PROVIDER_CUSTOM
+                        AerixAi.persist()
+                        status = "Using your own endpoint"
+                    }
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = if (AerixAi.provider == AerixAi.PROVIDER_CUSTOM) {
+                    "Your key is stored on this device only and sent to the endpoint below."
+                } else {
+                    "Free providers need no account or key: the launcher asks DuckDuckGo's own chat " +
+                        "backend first and Pollinations second."
+                },
+                color = palette.textMuted,
+                fontSize = 9.sp,
+                lineHeight = 13.sp
             )
+
+            Spacer(Modifier.height(6.dp))
+            SectionCaption("MODEL")
             AiField(
                 label = "Model",
                 value = AerixAi.model,
                 onValueChange = { AerixAi.model = it },
-                hint = "openai · mistral · gpt-4o-mini · llama"
+                hint = "gpt-4o-mini · claude-3-haiku · llama-3.3-70b"
             )
             AiField(
-                label = "API key",
+                label = "Endpoint (custom provider only)",
+                value = AerixAi.endpoint,
+                onValueChange = { AerixAi.endpoint = it },
+                hint = "https://api.openai.com/v1/chat/completions"
+            )
+            AiField(
+                label = "API key (custom provider only)",
                 value = AerixAi.apiKey,
                 onValueChange = { AerixAi.apiKey = it },
-                hint = "Optional — the default endpoint needs none",
+                hint = "Optional — the free providers need no key",
                 masked = !showKey,
                 trailing = {
                     GlassChip(
@@ -781,7 +975,7 @@ fun AerixAiSettingsPage(
                                 listOf(AerixAiMessage("user", "Reply with the single word: ready"))
                             )
                             status = result.fold(
-                                onSuccess = { "Reachable · ${it.take(60)}" },
+                                onSuccess = { "Answered · ${it.take(60)}" },
                                 onFailure = { "Failed · ${it.message?.take(80)}" }
                             )
                             testing = false
@@ -819,9 +1013,9 @@ fun AerixAiSettingsPage(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Aerix AI talks to whatever endpoint is set above. The default is the free, " +
-                    "keyless Pollinations text API; nothing is stored outside this device except " +
-                    "the messages you send to that endpoint.",
+                text = "Aerix AI answers through a free provider by default, so there is nothing to " +
+                    "sign up for. Nothing leaves this device except the messages you send to that " +
+                    "provider; switch to a custom endpoint above to use your own key.",
                 color = palette.textMuted,
                 fontSize = 9.sp,
                 lineHeight = 13.sp

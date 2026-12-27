@@ -51,6 +51,11 @@ Mobile rules applied here (and worth applying to the port):
 | `gen/25-select-version.jpg` | `download/game/SelectGameVersionScreen.kt` | Loader choice, version radios, continue bar |
 | `gen/26-storage.jpg` | storage page | Usage bar, per-folder breakdown |
 | `gen/27-screenshots.jpg` | screenshots page | Gallery grid with selection |
+| `gen/33-renderer-settings.jpg` | renderer settings (Krypton/Wrapper) | Global renderer card, driver toggles, plugin compatibility |
+| `gen/34-game-settings.jpg` | per-instance game settings | Window/perf toggles, render distance, GUI scale chips |
+| `gen/35-controls-list.jpg` | controls key map | Key tiles, action rows, per-row edit pills |
+| `gen/36-gamepad.jpg` | gamepad mapping | Connected device card, button→action rows, rebind |
+| `gen/37-accounts-list.jpg` | upstream account manager | Account rows with skin heads, radio select, add account |
 
 ## AI tab
 

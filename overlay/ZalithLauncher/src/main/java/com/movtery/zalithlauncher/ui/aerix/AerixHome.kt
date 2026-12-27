@@ -218,19 +218,21 @@ fun AerixHome(
                         )
                     }
 
-                    GlassCapsule(
-                        text = "Done",
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 20.dp, bottom = 18.dp),
-                        primary = true,
-                        onClick = { AerixSession.toggleEditing() }
-                    )
-
                     DashboardWidgetOptions(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 18.dp)
+                    )
+
+                    // Declared after the options bar so it is drawn on top of it: the glass bar used to
+                    // swallow the tap, which made "Done" look dead.
+                    GlassCapsule(
+                        text = "Done",
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 20.dp, bottom = 128.dp),
+                        primary = true,
+                        onClick = { AerixSession.toggleEditing() }
                     )
                 }
             }

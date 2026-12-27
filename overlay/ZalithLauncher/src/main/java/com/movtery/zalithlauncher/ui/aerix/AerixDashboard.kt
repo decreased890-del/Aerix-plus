@@ -680,19 +680,31 @@ fun DashboardAddSheet(
     var tab by remember { mutableStateOf(0) }
     val slot = remember { AerixSession.freeWidgetSlot() }
 
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        // Without this the platform gives the dialog a ~300dp window on a phone, which squeezed the
+        // header row until "Launcher" and "Widgets" wrapped one letter per line.
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         GlassPanel(
-            modifier = Modifier.fillMaxWidth(0.9f).height(320.dp),
+            modifier = Modifier.fillMaxWidth(0.94f).height(336.dp),
             shape = RoundedCornerShape(28.dp),
             strong = true
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = "Add to dashboard",
                         color = palette.text,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(Modifier.width(12.dp))
                     ChipToggle("Launcher", tab == 0) { tab = 0 }
@@ -797,7 +809,13 @@ private fun ChipToggle(label: String, active: Boolean, onClick: () -> Unit) {
             .aerixClickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        Text(text = label, color = palette.text, fontSize = 11.sp)
+        Text(
+            text = label,
+            color = palette.text,
+            fontSize = 11.sp,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -825,7 +843,8 @@ private fun AddTile(label: String, icon: Int, onClick: () -> Unit) {
             text = label,
             color = palette.text,
             fontSize = 10.sp,
-            maxLines = 2,
+            maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp)
         )
