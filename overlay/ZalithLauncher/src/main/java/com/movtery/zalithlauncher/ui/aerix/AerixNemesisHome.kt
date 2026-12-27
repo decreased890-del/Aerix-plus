@@ -129,27 +129,27 @@ fun AerixNemesisHome(
                         // touching navigation state.
                         hostView.post {
                             when (dest) {
-                                "settings" -> latestOnOpenTab.value(AerixRoute.SETTINGS)
-                                "versions" -> latestOnOpenTab.value(AerixRoute.LIBRARY)
-                                "mods" -> latestOnOpenTab.value(AerixRoute.MODS)
-                                "skins" -> latestActions.value.openAccountsUpstream()
-                                "servers" -> latestOnOpenTab.value(AerixRoute.SERVERS)
+                                "settings" -> latestOnOpenTab(AerixRoute.SETTINGS)
+                                "versions" -> latestOnOpenTab(AerixRoute.LIBRARY)
+                                "mods" -> latestOnOpenTab(AerixRoute.MODS)
+                                "skins" -> latestActions.openAccountsUpstream()
+                                "servers" -> latestOnOpenTab(AerixRoute.SERVERS)
                                 "shaders" -> {
-                                    val version = latestVersion.value
+                                    val version = latestVersion
                                     if (version != null) {
-                                        latestActions.value.openVersionPage(
+                                        latestActions.openVersionPage(
                                             version,
                                             AerixVersionPage.SHADERS
                                         )
                                     } else {
-                                        latestOnOpenTab.value(AerixRoute.LIBRARY)
+                                        latestOnOpenTab(AerixRoute.LIBRARY)
                                     }
                                 }
 
-                                "shots" -> latestOnOpenTab.value(AerixRoute.SCREENSHOTS)
-                                "console" -> latestOnOpenTab.value(AerixRoute.LOGS)
-                                "files" -> latestActions.value.openFiles()
-                                "accounts" -> latestOnOpenTab.value(AerixRoute.ACCOUNTS)
+                                "shots" -> latestOnOpenTab(AerixRoute.SCREENSHOTS)
+                                "console" -> latestOnOpenTab(AerixRoute.LOGS)
+                                "files" -> latestActions.openFiles()
+                                "accounts" -> latestOnOpenTab(AerixRoute.ACCOUNTS)
                                 else -> Unit
                             }
                         }
@@ -158,11 +158,11 @@ fun AerixNemesisHome(
                     @JavascriptInterface
                     fun nativeLaunch() {
                         hostView.post {
-                            val version = latestVersion.value
+                            val version = latestVersion
                             if (version != null) {
-                                latestActions.value.launch(version)
+                                latestActions.launch(version)
                             } else {
-                                latestOnOpenTab.value(AerixRoute.LIBRARY)
+                                latestOnOpenTab(AerixRoute.LIBRARY)
                             }
                         }
                     }
