@@ -33,10 +33,14 @@ Mobile rules applied here (and worth applying to the port):
 | `gen/07-controls.png` | control settings / layout editor | Control preview with joystick + hotbar, sliders |
 | `gen/08-logs.png` | `content/LogViewScreen.kt` | Level filters, colour-coded log console, copy bar |
 | `gen/09-files.png` | `content/FileSelectorScreen.kt` | Breadcrumb, folder/file rows with sizes |
-
-Still to render in this set (next pass): `10-addon-info` (`addoninfo/AddonInfoScreen.kt`),
-`11-export` (`VersionExportScreen.kt`), `12-multiplayer` (`MultiplayerScreen.kt`),
-`13-library` (instance content / mods list).
+| `gen/10-addon-info.png` | `content/addoninfo/AddonInfoScreen.kt` | Hero banner, chips, about card, install CTA |
+| `gen/11-export.png` | `content/VersionExportScreen.kt` | Instance summary, include toggles, archive target |
+| `gen/12-multiplayer.png` | `content/MultiplayerScreen.kt` | Address field + Join, server rows, featured card |
+| `gen/13-library.png` | instance content (mods / packs / worlds) | Content tabs, on/off pills |
+| `gen/14-install-progress.png` | install queue / `DownloadGameScreen` | Overall progress, per-step status list |
+| `gen/15-modpacks.png` | `download/DownloadModPackScreen.kt` | Modpack cards with banners and install state |
+| `gen/16-about.png` | `content/LicenseScreen.kt` + about | App identity, legal & credits rows |
+| `gen/17-crash-report.png` | crash / `LogViewScreen` tail | Error summary, stack trace, memory hint |
 
 `generate_aerix_screens.py` is an earlier, fully vector renderer of the same pages (portrait, no AI
 imagery). It is kept because it is reproducible offline: `python3 generate_aerix_screens.py`.
