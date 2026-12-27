@@ -147,6 +147,7 @@ import com.movtery.zalithlauncher.ui.aerix.AerixHome
 import com.movtery.zalithlauncher.ui.aerix.AerixRoute
 import com.movtery.zalithlauncher.ui.aerix.AerixScreen
 import com.movtery.zalithlauncher.ui.aerix.AerixSession
+import com.movtery.zalithlauncher.ui.aerix.AerixSurfaceTheme
 import com.movtery.zalithlauncher.ui.aerix.AerixSettingsPage
 import com.movtery.zalithlauncher.ui.aerix.AerixVersionPage
 import com.movtery.zalithlauncher.ui.aerix.LocalAerixPalette
@@ -405,6 +406,9 @@ fun MainScreen(
         LocalAerixPalette provides AerixSession.palette,
         LocalAerixSound provides sound
     ) {
+        // Colours, shapes and the black text outline apply to the Aerix pages *and* to every
+        // upstream screen the shell still opens, so nothing falls back to the stock Material look.
+        AerixSurfaceTheme {
         if (inUpstreamScreen) {
             AerixGlassHost(
                 palette = AerixSession.palette,
@@ -478,7 +482,8 @@ fun MainScreen(
                 }
             }
         }
-    }
+            }
+}
 }
 
 @Composable
