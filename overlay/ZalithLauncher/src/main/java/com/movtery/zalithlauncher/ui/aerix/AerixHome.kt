@@ -126,7 +126,8 @@ fun AerixHome(
                     onOpenRoute = onOpenTab,
                     onSelectVersion = { version -> actions.select(version) },
                     containerWidth = maxWidth,
-                    containerHeight = maxHeight
+                    containerHeight = maxHeight,
+                    onMissingWidget = { actions.notify("That instance no longer exists") }
                 )
 
                 if (!editing) {
@@ -187,7 +188,6 @@ fun AerixHome(
                             text = "Play",
                             modifier = Modifier.width(252.dp),
                             primary = true,
-                            enabled = currentVersion != null,
                             leading = { PlayGlyph(size = 16.dp, color = palette.onPrimary) },
                             onClick = {
                                 val target = currentVersion

@@ -106,7 +106,6 @@ private fun PageFrame(
     actions: AerixActions,
     onNavigate: (AerixRoute) -> Unit,
     onBack: () -> Unit,
-    playEnabled: Boolean = version != null,
     trailing: @Composable RowScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -117,7 +116,6 @@ private fun PageFrame(
         selected = route,
         onSelectTab = onNavigate,
         playLabel = "Play",
-        playEnabled = playEnabled,
         onPlay = {
             val target = version
             if (target != null) {
@@ -534,7 +532,13 @@ private fun SettingsPage(
                         },
                         valueRange = 0f..1f
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().aerixClickable {
+                            animOn = !animOn
+                            AerixSession.setAnimations(animOn)
+                        },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = "Animations",
                             color = palette.text,
@@ -549,7 +553,13 @@ private fun SettingsPage(
                             }
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().aerixClickable {
+                            soundOn = !soundOn
+                            AerixSession.setSound(soundOn)
+                        },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = "Sounds",
                             color = palette.text,
@@ -869,6 +879,10 @@ private fun ModsPage(
                                     mods = loadMods(dir)
                                 }
                             )
+                        },
+                        onClick = {
+                            toggleMod(file)
+                            mods = loadMods(dir)
                         }
                     )
                 }
@@ -1166,7 +1180,8 @@ private fun ServersPage(
                             ) {
                                 PlayGlyph(size = 12.dp, color = palette.onPrimary)
                             }
-                        }
+                        },
+                        onClick = { actions.playServer(server.originIp) }
                     )
                 }
             }

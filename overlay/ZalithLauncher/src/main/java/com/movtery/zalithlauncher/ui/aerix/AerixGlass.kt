@@ -11,6 +11,7 @@
 package com.movtery.zalithlauncher.ui.aerix
 
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -43,7 +44,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -67,6 +70,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.ui.components.VideoPlayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -191,7 +197,8 @@ fun AerixBackdrop(
                 modifier = Modifier.fillMaxSize()
             )
 
-            AerixSession.wallpaperIsVideo && wallpaperPath != null -> VideoWallpaper(path = wallpaperPath)
+            AerixSession.wallpaperIsVideo && wallpaperPath != null &&
+                File(wallpaperPath).isFile -> VideoWallpaper(path = wallpaperPath)
 
             art != null -> {
                 Image(
@@ -294,7 +301,8 @@ fun Modifier.aerixClickable(
     enabled: Boolean = true,
     onClick: () -> Unit
 ): Modifier {
-    val sound = LocalAerixSound.current
+    val sound by rememberUpdatedState(LocalAerixSound.current)
+    val currentOnClick by rememberUpdatedState(onClick)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -302,18 +310,20 @@ fun Modifier.aerixClickable(
         animationSpec = AerixMotion.press,
         label = "aerix-press"
     )
+    // clickable stays OUTSIDE the press-scale layer so the hit area never
+    // shrinks while the press animation runs.
     return this
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
         .clickable(
             enabled = enabled,
             interactionSource = interaction,
             indication = androidx.compose.foundation.LocalIndication.current
         ) {
-            onClick()
+            currentOnClick()
             sound?.tap()
+        }
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
         }
 }
 
@@ -509,7 +519,6 @@ fun AerixFrame(
     selected: AerixRoute?,
     onSelectTab: (AerixRoute) -> Unit,
     playLabel: String,
-    playEnabled: Boolean,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
     topTrailing: @Composable RowScope.() -> Unit = {},
@@ -535,7 +544,6 @@ fun AerixFrame(
                     GlassCapsule(
                         text = playLabel,
                         primary = true,
-                        enabled = playEnabled,
                         onClick = onPlay,
                         leading = { PlayGlyph(size = 15.dp, color = LocalAerixPalette.current.onPrimary) }
                     )
@@ -694,26 +702,34 @@ fun AerixGlassHost(
     }
 }
 
-/** Decodes an applied wallpaper at full quality (capped at 2048px to stay smooth). */
+/**
+ * Decodes an applied wallpaper at full quality (capped at 2048px to stay
+ * smooth) OFF the main thread, so applying a big image never freezes taps.
+ */
 @Composable
-fun rememberWallpaperImage(path: String?, isVideo: Boolean): ImageBitmap? = remember(path, isVideo) {
-    if (path == null || isVideo) null else runCatching { decodeSampled(File(path), 2048) }.getOrNull()
-}
-
-/** Looping, muted video wallpaper rendered behind the glass. */
-@Composable
-fun VideoWallpaper(path: String) {
-    androidx.compose.ui.viewinterop.AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            android.widget.VideoView(context).apply {
-                setVideoURI(android.net.Uri.fromFile(File(path)))
-                setOnPreparedListener { player ->
-                    player.isLooping = true
-                    player.setVolume(0f, 0f)
-                    start()
-                }
+fun rememberWallpaperImage(path: String?, isVideo: Boolean): ImageBitmap? {
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, path, isVideo) {
+        value = if (path == null || isVideo) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching { decodeSampled(File(path), 2048) }.getOrNull()
             }
         }
+    }
+    return bitmap
+}
+
+/** Looping, muted video wallpaper rendered behind the glass (Media3/ExoPlayer). */
+@Composable
+fun VideoWallpaper(path: String) {
+    val uri = remember(path) { Uri.fromFile(File(path)) }
+    VideoPlayer(
+        videoUri = uri,
+        modifier = Modifier.fillMaxSize(),
+        autoPlay = true,
+        loop = true,
+        muted = true,
+        refreshTrigger = path
     )
 }

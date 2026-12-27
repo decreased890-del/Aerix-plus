@@ -169,6 +169,8 @@ object AerixSession {
         private set
     var wallpaperTint by mutableStateOf<Int?>(null)
         private set
+    var wallpaperSourceUrl by mutableStateOf<String?>(null)
+        private set
     var followWallpaperTint by mutableStateOf(true)
         private set
 
@@ -219,6 +221,7 @@ object AerixSession {
         wallpaperPath = store.getString("wallpaper", null)
         wallpaperIsVideo = store.getBoolean("wallpaperVideo", false)
         wallpaperTint = store.getInt("wallpaperTint", 0).takeIf { it != 0 }
+        wallpaperSourceUrl = store.getString("wallpaperSource", null)?.takeIf { it.isNotBlank() }
         followWallpaperTint = store.getBoolean("followTint", true)
         backgroundDim = store.getFloat("dim", 0.30f)
     }
@@ -253,14 +256,16 @@ object AerixSession {
         railIconSize = value.coerceIn(36f, 64f)
     }
 
-    fun setWallpaper(path: String?, isVideo: Boolean, tint: Int?) {
+    fun setWallpaper(path: String?, isVideo: Boolean, tint: Int?, sourceUrl: String? = null) {
         wallpaperPath = path
         wallpaperIsVideo = isVideo
         wallpaperTint = tint
+        wallpaperSourceUrl = sourceUrl
         prefs?.edit()
             ?.putString("wallpaper", path)
             ?.putBoolean("wallpaperVideo", isVideo)
             ?.putInt("wallpaperTint", tint ?: 0)
+            ?.putString("wallpaperSource", sourceUrl ?: "")
             ?.apply()
     }
 

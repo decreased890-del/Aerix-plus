@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.version.installed.Version
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private val WALLPAPER_SITES = listOf(
@@ -63,13 +67,17 @@ fun BackgroundsPage(
 ) {
     val palette = LocalAerixPalette.current
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf<String?>(null) }
 
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            status = if (applyWallpaper(context, uri, isVideo = false)) "Wallpaper applied" else "Could not read that image"
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { applyWallpaper(context, uri, isVideo = false) }
+                status = if (ok) "Wallpaper applied" else "Could not read that image"
+            }
         }
     }
 
@@ -77,7 +85,10 @@ fun BackgroundsPage(
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            status = if (applyWallpaper(context, uri, isVideo = true)) "Video wallpaper applied" else "Could not read that video"
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { applyWallpaper(context, uri, isVideo = true) }
+                status = if (ok) "Video wallpaper applied" else "Could not read that video"
+            }
         }
     }
 
@@ -88,7 +99,6 @@ fun BackgroundsPage(
         selected = AerixRoute.BACKGROUNDS,
         onSelectTab = onNavigate,
         playLabel = "Play",
-        playEnabled = version != null,
         onPlay = {
             if (version != null) actions.launch(version) else actions.notify("Choose an instance first")
         },
@@ -152,6 +162,9 @@ fun BackgroundsPage(
                             checked = AerixSession.followWallpaperTint,
                             onCheckedChange = { AerixSession.setFollowTint(it) }
                         )
+                    },
+                    onClick = {
+                        AerixSession.setFollowTint(!AerixSession.followWallpaperTint)
                     }
                 )
             }
@@ -198,7 +211,6 @@ fun EditDashboardPage(
         selected = AerixRoute.EDIT,
         onSelectTab = onNavigate,
         playLabel = "Play",
-        playEnabled = version != null,
         onPlay = {
             if (version != null) actions.launch(version) else actions.notify("Choose an instance first")
         }
@@ -294,7 +306,10 @@ fun EditDashboardPage(
 private fun ToggleRow(label: String, checked: Boolean, onChange: () -> Unit) {
     val palette = LocalAerixPalette.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .aerixClickable { onChange() }
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -330,12 +345,21 @@ private fun SmallIcon(iconRes: Int) {
 
 /** Copies the picked media into app storage and applies it, extracting a theme colour for images. */
 private fun applyWallpaper(context: Context, uri: Uri, isVideo: Boolean): Boolean = runCatching {
-    val target = File(context.filesDir, if (isVideo) "aerix_wallpaper.mp4" else "aerix_wallpaper.img")
+    // Unique filename per apply: reusing one fixed path meant Compose saw an
+    // unchanged path string and kept showing the previous wallpaper/video.
+    val ext = if (isVideo) "mp4" else "img"
+    val target = File(context.filesDir, "aerix_wallpaper_${System.currentTimeMillis()}.$ext")
     context.contentResolver.openInputStream(uri)?.use { input ->
         target.outputStream().use { output -> input.copyTo(output) }
     } ?: return false
+    if (target.length() == 0L) {
+        target.delete()
+        return false
+    }
     val tint = if (isVideo) null else averageTint(target)
+    val oldPath = AerixSession.wallpaperPath
     AerixSession.setWallpaper(target.absolutePath, isVideo, tint)
+    deleteOldWallpaperFile(context, oldPath, target.absolutePath)
     true
 }.getOrDefault(false)
 

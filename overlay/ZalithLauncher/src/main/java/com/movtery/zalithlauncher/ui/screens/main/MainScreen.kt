@@ -214,8 +214,18 @@ fun MainScreen(
         )
     }
 
-    val mainScreenKey = screenBackStackModel.mainScreen.currentKey
-    val inUpstreamScreen = mainScreenKey != null && mainScreenKey !is NormalNavKey.LauncherMain
+    // Derive upstream visibility from the back stack itself. The previous
+    // version gated on `currentKey`, which upstream screens only set once
+    // they are already composed — a deadlock that made every button opening
+    // an upstream screen (Discover, Settings rows, Library "New", ...) look
+    // dead because the hosted screen never appeared.
+    val mainBackStack = screenBackStackModel.mainScreen.backStack
+    val upstreamTopKey = mainBackStack.lastOrNull()
+    val inUpstreamScreen = upstreamTopKey != null && upstreamTopKey !is NormalNavKey.LauncherMain
+
+    LaunchedEffect(upstreamTopKey) {
+        screenBackStackModel.mainScreen.currentKey = upstreamTopKey
+    }
 
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
@@ -250,11 +260,11 @@ fun MainScreen(
 
     fun goBack() {
         when {
+            inUpstreamScreen -> onBack(screenBackStackModel.mainScreen.backStack)
             routeStack.size > 1 -> {
                 forward = false
                 routeStack.removeAt(routeStack.lastIndex)
             }
-            inUpstreamScreen -> screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
         }
     }
 
@@ -362,16 +372,19 @@ fun MainScreen(
         notify = { message -> eventViewModel.sendToast(androidText(message)) }
     )
 
-    BackHandler(enabled = true) { goBack() }
+    // Only intercept system back when there is somewhere to go back to;
+    // on the Aerix home the default back behaviour (exit) must happen.
+    BackHandler(enabled = routeStack.size > 1 || inUpstreamScreen) { goBack() }
 
     CompositionLocalProvider(
         LocalAerixPalette provides AerixSession.palette,
         LocalAerixSound provides sound
     ) {
+      Box(modifier = Modifier.fillMaxSize()) {
         if (inUpstreamScreen) {
             AerixGlassHost(
                 palette = AerixSession.palette,
-                onBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() }
+                onBack = { onBack(screenBackStackModel.mainScreen.backStack) }
             ) {
                 NavStateHost(rootKey = screenBackStackModel.mainScreen) {
                     NavigationUI(
@@ -422,7 +435,9 @@ fun MainScreen(
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        // Only laid out while tasks run, so an invisible full-screen
+        // overlay can never sit above the UI intercepting taps.
+        if (!noTasksRunning) {
             TaskMenu(
                 isExpanded = isTaskMenuExpanded,
                 modifier = Modifier
@@ -434,6 +449,7 @@ fun MainScreen(
                 changeTasksExpandedState()
             }
         }
+      }
     }
 }
 
