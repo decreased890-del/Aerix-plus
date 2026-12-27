@@ -1,23 +1,36 @@
-# Aerix screens — stock ZalithLauncher 2 pages in the dashboard's glass theme
+# Aerix screens — approved Sunset direction (build target)
 
-Every page below is still drawn by upstream Compose code (stock Material look) while the shell around
-it is Aerix. These 16:9 landscape **mobile** mockups show each one rebuilt with the same visual system
-the dashboard uses, so the port has a target to match:
+**Approved final direction:** `v9-final-sunset/` — 36 landscape mobile mockups (00–35) plus
+`overview.jpg` contact sheet. The Compose shell now builds exactly this (`AerixTheme.kt` palette
+`sunset`, default for every install; `AerixHome.kt` dashboard; `AerixGlass.kt` chrome):
 
-| Token | Value (palette `violet`, `AerixTheme.kt`) |
+| Token | Value (palette `sunset`, `AerixTheme.kt`) |
 | --- | --- |
-| Backdrop | `#180F2C` → `#261747` over a blurred wallpaper, `AerixBackdrop` |
-| Panel | `GlassPanel`: white 18% → 7% vertical gradient, 1px white 40% → 6% border, 28dp corners |
-| Accent | `#8B5CFF` → `#B785FF` gradient (`primary` → `primaryAlt`) |
-| Type | Inter 400/500/600/700, 9–16sp ramp, muted `#BFB2DE` |
-| Chrome | `AerixTopBar` (glass chip: back + title, capsules right), `AerixRail` (5 round slots), Play capsule |
+| Backdrop | `#FFF4E6` → `#FFE7CF` cream/peach over a blurred wallpaper, `AerixBackdrop` (no black dim wash on light palettes) |
+| Panel | `GlassPanel`: near-opaque white `#FFFEFB` → `#FFF6EA`, 1px primary 20% → 7% border, 28dp corners, soft warm shadow |
+| Accent | `#E85D1F` → `#FF9E3D` gradient (`primary` → `primaryAlt`), white `onPrimary` |
+| Ink | Text `#3B2416`, muted `#9A7B66` on white/cream (no text halo on light themes) |
+| Chrome | `AerixTopBar` (chip: back + title), `SunsetBottomBar` cream bar with icon+label tabs and raised orange centre Play circle |
+| Motion | `AerixMotion` springs everywhere: press 0.42 damping / 780 stiffness (0.955x squash), page settle 0.72 / 380 — smooth and bouncy, Zalith 2 feel |
 
-Mobile rules applied here (and worth applying to the port):
+Dashboard anatomy (`00-dashboard-approved.jpg`, implemented in `SunsetDashboard`): Aerix cube
+logo + wordmark top-left, pixel avatar + time-based greeting + version pill top-centre,
+search/edit/settings round buttons top-right; floating `HorizontalPager` carousel (170dp content
+padding so side cards peek, centre card full scale with orange **Launch** pill, side cards dimmed
+and scaled down, spring page settle, settling a page selects that instance); stats row
+(Playtime / Mods / Storage — mods and storage are real folder counts, playtime is a placeholder
+until upstream exposes playtime); bottom bar Home / Instances / raised centre Play / Mods / More.
+
+Mobile rules applied here (and in the port):
 
 * Android status bar (time, wifi, signal, battery) stays visible — content is edge to edge under it.
-* One bottom navigation pill of five round slots, thumb sized; the active slot is the violet gradient.
-* **The Play capsule exists only on Home.** Interior pages get the nav pill and nothing else.
-* Everything is a tap target of at least 48dp, no hover, no scrollbars, no desktop side rails.
+* Landscape-first: every screen is designed wide (16:9) for phones held sideways.
+* One bottom navigation bar, thumb sized; the active tab is burnt orange. Pages that opt out of
+  Play (`showPlay = false`, the AI screens) get the same bar without the centre button.
+* Everything is a tap target of at least 44dp, no hover, no scrollbars, no desktop side rails.
+
+The older tables below describe the earlier violet-glass `gen/` reference set, kept for coverage
+of every upstream page. The visual target for the port is `v9-final-sunset/`, not `gen/`.
 
 ## Screens
 

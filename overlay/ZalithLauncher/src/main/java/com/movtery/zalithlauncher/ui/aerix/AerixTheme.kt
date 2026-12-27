@@ -37,6 +37,20 @@ data class AerixPalette(
 
 object AerixPalettes {
     val all: List<AerixPalette> = listOf(
+        // Approved default direction (v9-final-sunset mockups): warm cream sunset,
+        // burnt-orange primary, dark-brown ink on white cards. Keep first: byId()
+        // falls back to it and LocalAerixPalette defaults to it.
+        AerixPalette(
+            id = "sunset",
+            label = "Sunset",
+            background = Color(0xFFFFF4E6),
+            backgroundAlt = Color(0xFFFFE7CF),
+            primary = Color(0xFFE85D1F),
+            primaryAlt = Color(0xFFFF9E3D),
+            onPrimary = Color.White,
+            text = Color(0xFF3B2416),
+            textMuted = Color(0xFF9A7B66)
+        ),
         AerixPalette(
             id = "violet",
             label = "Violet",
@@ -107,41 +121,34 @@ object AerixPalettes {
 
     fun byId(id: String): AerixPalette = all.firstOrNull { it.id == id } ?: all.first()
 
-    /** Builds a palette around a wallpaper colour, so the theme follows the background. */
+    /**
+     * Builds a palette around a wallpaper colour, so the theme follows the background.
+     * Light-first (cream surfaces, brown ink) so wallpaper-following can never reintroduce
+     * the old dark glass look over the sunset-white cards.
+     */
     fun fromTint(tint: Color): AerixPalette {
-        val background = Color(
-            red = tint.red * 0.16f + 0.03f,
-            green = tint.green * 0.16f + 0.03f,
-            blue = tint.blue * 0.16f + 0.05f
+        fun mix(a: Color, b: Color, t: Float) = Color(
+            red = a.red + (b.red - a.red) * t,
+            green = a.green + (b.green - a.green) * t,
+            blue = a.blue + (b.blue - a.blue) * t
         )
-        val alt = Color(
-            red = tint.red * 0.26f + 0.05f,
-            green = tint.green * 0.26f + 0.05f,
-            blue = tint.blue * 0.28f + 0.07f
-        )
-        val primary = if (tint.luminance() < 0.28f) {
-            Color(
-                red = (tint.red + 0.35f).coerceAtMost(1f),
-                green = (tint.green + 0.30f).coerceAtMost(1f),
-                blue = (tint.blue + 0.38f).coerceAtMost(1f)
-            )
-        } else {
-            tint
-        }
+        val cream = Color(0xFFFFF4E6)
+        val background = mix(cream, tint, 0.22f)
+        val alt = mix(cream, tint, 0.38f)
+        // Vivid-enough version of the tint for buttons; fall back to sunset orange when the
+        // tint is nearly black/white so primary actions always read as Aerix orange family.
+        val vivid = mix(tint, Color(0xFFE85D1F), 0.35f)
+        val primary = if (tint.luminance() in 0.12f..0.85f) vivid else Color(0xFFE85D1F)
         return AerixPalette(
             id = "wallpaper",
             label = "Wallpaper",
             background = background,
             backgroundAlt = alt,
             primary = primary,
-            primaryAlt = Color(
-                red = (primary.red * 0.7f + 0.3f).coerceAtMost(1f),
-                green = (primary.green * 0.7f + 0.3f).coerceAtMost(1f),
-                blue = (primary.blue * 0.7f + 0.3f).coerceAtMost(1f)
-            ),
-            onPrimary = if (primary.luminance() > 0.6f) Color(0xFF14151A) else Color.White,
-            text = Color(0xFFF6F4FA),
-            textMuted = Color(0xFFB3AEC2)
+            primaryAlt = mix(primary, Color(0xFFFF9E3D), 0.45f),
+            onPrimary = Color.White,
+            text = Color(0xFF3B2416),
+            textMuted = mix(Color(0xFF9A7B66), tint, 0.25f)
         )
     }
 
@@ -153,7 +160,7 @@ object AerixSession {
     private const val PREFS = "aerix_glass"
     private var prefs: android.content.SharedPreferences? = null
 
-    var paletteId by mutableStateOf("violet")
+    var paletteId by mutableStateOf("sunset")
         private set
     var soundEnabled by mutableStateOf(true)
         private set
@@ -215,7 +222,18 @@ object AerixSession {
         if (prefs != null) return
         val store = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = store
-        paletteId = AerixPalettes.byId(store.getString("palette", "violet") ?: "violet").id
+        // One-time migration to the approved sunset default: installs still carrying the old
+        // violet default land on Sunset once; any choice made afterwards is respected.
+        if (!store.getBoolean("sunsetDefaultApplied", false)) {
+            paletteId = "sunset"
+            store.edit()
+                .putString("palette", "sunset")
+                .putBoolean("followTint", false)
+                .putBoolean("sunsetDefaultApplied", true)
+                .apply()
+        } else {
+            paletteId = AerixPalettes.byId(store.getString("palette", "sunset") ?: "sunset").id
+        }
         soundEnabled = store.getBoolean("sound", true)
         animationsEnabled = store.getBoolean("animations", true)
         blurStrength = store.getFloat("blur", 0.7f)
@@ -283,8 +301,12 @@ object AerixSession {
 
 /** Spring specs tuned to feel like Zalith's own Material motion. */
 object AerixMotion {
+    /** Bouncy press squash (0.955x) — the signature Zalith 2 feel, kept on every tap target. */
     val press: SpringSpec<Float> = spring(dampingRatio = 0.42f, stiffness = 780f)
     val enter: SpringSpec<Float> = spring(dampingRatio = 0.78f, stiffness = 420f)
+
+    /** Carousel page settles: slightly under-damped so the centre card lands with a soft bounce. */
+    val page: SpringSpec<Float> = spring(dampingRatio = 0.72f, stiffness = 380f)
     val settle: SpringSpec<Float> = spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessLow
@@ -309,12 +331,12 @@ enum class AerixTab(val route: AerixRoute, val label: String, val icon: Int) {
 
 val LocalAerixPalette = staticCompositionLocalOf { AerixPalettes.all.first() }
 
-/** Neutral surface tokens kept for the download panel. */
+/** Neutral surface tokens kept for the download panel. Sunset values (light-first). */
 object AerixColors {
-    val Surface: Color = Color(0xE61A1C21)
-    val TextPrimary: Color = Color(0xFFF3F4F8)
-    val TextSecondary: Color = Color(0xFFA2A6B2)
-    val Border: Color = Color(0x33FFFFFF)
-    val Emerald: Color = Color(0xFF8B5CFF)
-    val InputBg: Color = Color(0x1FFFFFFF)
+    val Surface: Color = Color(0xF2FFF9F1)
+    val TextPrimary: Color = Color(0xFF3B2416)
+    val TextSecondary: Color = Color(0xFF9A7B66)
+    val Border: Color = Color(0x33E85D1F)
+    val Emerald: Color = Color(0xFFE85D1F)
+    val InputBg: Color = Color(0x14E85D1F)
 }
