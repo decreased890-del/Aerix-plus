@@ -42,7 +42,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +62,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -432,7 +442,9 @@ fun AerixRail(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalAerixPalette.current
-    val slot = AerixSession.railIconSize.dp
+    // Keep the rail the same width as the original five tabs once more tabs are added.
+    val tabs = AerixTab.entries.size
+    val slot = AerixSession.railIconSize.dp * (5f / tabs.coerceAtLeast(1))
     GlassPanel(modifier = modifier.height(slot + 16.dp), shape = RoundedCornerShape(50)) {
         Row(
             modifier = Modifier
@@ -512,6 +524,7 @@ fun AerixFrame(
     playEnabled: Boolean,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
+    showPlay: Boolean = true,
     topTrailing: @Composable RowScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -532,13 +545,17 @@ fun AerixFrame(
                 ) {
                     AerixRail(selected = selected, onSelect = onSelectTab)
                     Spacer(Modifier.weight(1f))
-                    GlassCapsule(
-                        text = playLabel,
-                        primary = true,
-                        enabled = playEnabled,
-                        onClick = onPlay,
-                        leading = { PlayGlyph(size = 15.dp, color = LocalAerixPalette.current.onPrimary) }
-                    )
+                    if (showPlay) {
+                        GlassCapsule(
+                            text = playLabel,
+                            primary = true,
+                            enabled = playEnabled,
+                            onClick = onPlay,
+                            leading = {
+                                PlayGlyph(size = 15.dp, color = LocalAerixPalette.current.onPrimary)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -694,26 +711,229 @@ fun AerixGlassHost(
     }
 }
 
-/** Decodes an applied wallpaper at full quality (capped at 2048px to stay smooth). */
+/** Small cache so rotating / recomposing never re-decodes the wallpaper off the UI thread twice. */
+private object WallpaperBitmapCache {
+    private val entries = LinkedHashMap<String, ImageBitmap>()
+    // One decoded wallpaper only: a full screen ARGB_8888 bitmap is already ~10-25 MB.
+    private const val MAX_ENTRIES = 1
+
+    @Synchronized
+    fun get(path: String): ImageBitmap? = entries[path]
+
+    @Synchronized
+    fun put(path: String, bitmap: ImageBitmap) {
+        entries[path] = bitmap
+        while (entries.size > MAX_ENTRIES) {
+            val oldest = entries.keys.firstOrNull() ?: break
+            entries.remove(oldest)
+        }
+    }
+}
+
+/**
+ * Decodes an applied wallpaper at screen resolution (never upscaled, never downscaled below the
+ * device's own pixel size) on a background thread so page transitions stay smooth.
+ */
 @Composable
-fun rememberWallpaperImage(path: String?, isVideo: Boolean): ImageBitmap? = remember(path, isVideo) {
-    if (path == null || isVideo) null else runCatching { decodeSampled(File(path), 2048) }.getOrNull()
+fun rememberWallpaperImage(path: String?, isVideo: Boolean): ImageBitmap? {
+    val context = LocalContext.current
+    val maxSide = remember(context) {
+        runCatching {
+            val metrics = context.resources.displayMetrics
+            maxOf(metrics.widthPixels, metrics.heightPixels).coerceIn(1280, 2560)
+        }.getOrDefault(2048)
+    }
+    val state = produceState<ImageBitmap?>(
+        initialValue = if (path == null || isVideo) null else WallpaperBitmapCache.get(path),
+        path,
+        isVideo,
+        maxSide
+    ) {
+        if (path == null || isVideo) {
+            value = null
+            return@produceState
+        }
+        WallpaperBitmapCache.get(path)?.let {
+            value = it
+            return@produceState
+        }
+        val bitmap = withContext(Dispatchers.IO) {
+            runCatching { decodeSampled(File(path), maxSide) }.getOrNull()
+        }
+        if (bitmap != null) WallpaperBitmapCache.put(path, bitmap)
+        value = bitmap
+    }
+    return state.value
+}
+
+/**
+ * Looping, muted video surface at native quality.
+ *
+ * [android.widget.VideoView] hosts a SurfaceView: its surface lives in a separate layer behind the
+ * window, so anything Compose draws on top of it (like the glass gradient) hides the video. A
+ * TextureView is rendered inside the view hierarchy instead, so the video actually shows up behind
+ * the shell, can be clipped to rounded corners and composites with the rest of the UI.
+ */
+@Composable
+fun AerixVideoSurface(
+    path: String,
+    modifier: Modifier = Modifier,
+    loop: Boolean = true,
+    muted: Boolean = true
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val holder = remember(path) { AerixVideoHolder(path, loop, muted) }
+
+    key(path) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            modifier = modifier,
+            factory = { context -> holder.createView(context) }
+        )
+    }
+
+    LaunchedEffect(loop, muted) { holder.update(loop, muted) }
+
+    DisposableEffect(holder, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> holder.resume()
+                Lifecycle.Event.ON_STOP -> holder.pause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            holder.release()
+        }
+    }
+}
+
+/** Owns one [android.media.MediaPlayer] + [android.view.TextureView] pair. */
+private class AerixVideoHolder(
+    private val path: String,
+    private var loop: Boolean,
+    private var muted: Boolean
+) {
+    private var player: android.media.MediaPlayer? = null
+    private var textureView: android.view.TextureView? = null
+    private var videoWidth = 0
+    private var videoHeight = 0
+
+    fun createView(context: android.content.Context): android.view.TextureView {
+        val view = android.view.TextureView(context)
+        view.isOpaque = true
+        textureView = view
+        view.surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(
+                surface: android.graphics.SurfaceTexture,
+                width: Int,
+                height: Int
+            ) {
+                start(surface)
+            }
+
+            override fun onSurfaceTextureSizeChanged(
+                surface: android.graphics.SurfaceTexture,
+                width: Int,
+                height: Int
+            ) {
+                applyCoverTransform()
+            }
+
+            override fun onSurfaceTextureDestroyed(surface: android.graphics.SurfaceTexture): Boolean {
+                stopSurface()
+                return true
+            }
+
+            override fun onSurfaceTextureUpdated(surface: android.graphics.SurfaceTexture) = Unit
+        }
+        return view
+    }
+
+    private fun start(surface: android.graphics.SurfaceTexture) {
+        player?.let { existing ->
+            runCatching { existing.setSurface(android.view.Surface(surface)) }
+            return
+        }
+        runCatching {
+            val media = android.media.MediaPlayer()
+            media.setDataSource(path)
+            media.setSurface(android.view.Surface(surface))
+            media.isLooping = loop
+            media.setVolume(if (muted) 0f else 1f, if (muted) 0f else 1f)
+            media.setOnPreparedListener { prepared ->
+                videoWidth = prepared.videoWidth
+                videoHeight = prepared.videoHeight
+                applyCoverTransform()
+                runCatching { prepared.start() }
+            }
+            media.setOnVideoSizeChangedListener { _, width, height ->
+                videoWidth = width
+                videoHeight = height
+                applyCoverTransform()
+            }
+            media.setOnErrorListener { _, _, _ -> true }
+            media.prepareAsync()
+            player = media
+        }
+    }
+
+    /** Center-crop ("cover") the video so it fills the panel without letterboxing or stretching. */
+    private fun applyCoverTransform() {
+        val view = textureView ?: return
+        if (videoWidth <= 0 || videoHeight <= 0) return
+        val viewWidth = view.width.toFloat()
+        val viewHeight = view.height.toFloat()
+        if (viewWidth <= 0f || viewHeight <= 0f) return
+        val scale = maxOf(viewWidth / videoWidth, viewHeight / videoHeight)
+        val dx = (viewWidth - videoWidth * scale) / 2f
+        val dy = (viewHeight - videoHeight * scale) / 2f
+        val matrix = android.graphics.Matrix()
+        matrix.setScale(scale, scale)
+        matrix.postTranslate(dx, dy)
+        runCatching { view.setTransform(matrix) }
+    }
+
+    fun update(loop: Boolean, muted: Boolean) {
+        this.loop = loop
+        this.muted = muted
+        runCatching {
+            player?.isLooping = loop
+            player?.setVolume(if (muted) 0f else 1f, if (muted) 0f else 1f)
+        }
+    }
+
+    fun resume() {
+        runCatching { player?.start() }
+    }
+
+    fun pause() {
+        runCatching { player?.takeIf { it.isPlaying }?.pause() }
+    }
+
+    private fun stopSurface() {
+        runCatching { player?.setSurface(null) }
+    }
+
+    fun release() {
+        val media = player
+        player = null
+        runCatching {
+            if (media?.isPlaying == true) media.stop()
+        }
+        runCatching { media?.release() }
+        textureView = null
+    }
 }
 
 /** Looping, muted video wallpaper rendered behind the glass. */
 @Composable
 fun VideoWallpaper(path: String) {
-    androidx.compose.ui.viewinterop.AndroidView(
+    AerixVideoSurface(
+        path = path,
         modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            android.widget.VideoView(context).apply {
-                setVideoURI(android.net.Uri.fromFile(File(path)))
-                setOnPreparedListener { player ->
-                    player.isLooping = true
-                    player.setVolume(0f, 0f)
-                    start()
-                }
-            }
-        }
+        loop = true,
+        muted = true
     )
 }

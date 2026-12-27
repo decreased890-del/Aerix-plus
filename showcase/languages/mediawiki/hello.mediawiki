@@ -1,0 +1,2 @@
+<!-- Aerix language showcase: MediaWiki.
+<!-- Sample only - the launcher build does not compile this file.

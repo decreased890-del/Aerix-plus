@@ -1,0 +1,2 @@
+-- Aerix language showcase: PLpgSQL.
+-- Sample only - the launcher build does not compile this file.

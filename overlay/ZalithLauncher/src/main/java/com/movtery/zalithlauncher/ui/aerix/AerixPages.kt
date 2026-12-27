@@ -79,6 +79,9 @@ fun AerixScreen(
     onBack: () -> Unit
 ) {
     when (route) {
+        AerixRoute.AI -> AerixAiPage(currentVersion, actions, onNavigate, onBack)
+        AerixRoute.AI_SETTINGS -> AerixAiSettingsPage(currentVersion, actions, onNavigate, onBack)
+        AerixRoute.AI_HISTORY -> AerixAiHistoryPage(currentVersion, actions, onNavigate, onBack)
         AerixRoute.DISCOVER -> DiscoverPage(currentVersion, actions, onNavigate, onBack)
         AerixRoute.LIBRARY -> LibraryPage(versions, currentVersion, actions, onNavigate, onBack)
         AerixRoute.ACCOUNTS -> AccountsPage(currentVersion, actions, onNavigate, onBack)
@@ -106,7 +109,7 @@ private fun PageFrame(
     actions: AerixActions,
     onNavigate: (AerixRoute) -> Unit,
     onBack: () -> Unit,
-    playEnabled: Boolean = version != null,
+    playEnabled: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit
 ) {

@@ -12,7 +12,10 @@ package com.movtery.zalithlauncher.ui.aerix
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,15 +52,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.version.installed.Version
 import java.io.File
+import kotlin.math.abs
 
 enum class AerixWidgetKind(val label: String) {
     OPTION("Launcher option"),
@@ -111,11 +118,13 @@ fun AerixSession.loadWidgets(context: Context) {
                 )
             )
         }
-        AerixSession.setWidgets(parsed, context)
+        AerixSession.widgets = parsed
     }
 }
 
-private fun persistWidgets(context: Context, widgets: List<AerixWidget>) {
+/** Writes the current widget list to disk. Call after a drag/slider settles, not on every frame. */
+fun AerixSession.persistWidgets(context: Context?) {
+    val ctx = context ?: return
     runCatching {
         val array = org.json.JSONArray()
         widgets.forEach { widget ->
@@ -136,7 +145,7 @@ private fun persistWidgets(context: Context, widgets: List<AerixWidget>) {
                 }
             )
         }
-        context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
+        ctx.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString("items", array.toString())
             .apply()
@@ -145,23 +154,71 @@ private fun persistWidgets(context: Context, widgets: List<AerixWidget>) {
 
 fun AerixSession.setWidgets(list: List<AerixWidget>, context: Context?) {
     widgets = list
-    if (context != null) persistWidgets(context, list)
+    persistWidgets(context)
 }
 
 fun AerixSession.addWidget(widget: AerixWidget, context: Context?) {
-    setWidgets(widgets + widget, context)
+    widgets = widgets + widget
+    selectedWidgetId = widget.id
+    persistWidgets(context)
 }
 
 fun AerixSession.removeWidget(id: String, context: Context?) {
-    setWidgets(widgets.filterNot { it.id == id }, context)
+    widgets = widgets.filterNot { it.id == id }
     if (selectedWidgetId == id) selectedWidgetId = null
+    persistWidgets(context)
 }
 
 fun AerixSession.updateWidget(updated: AerixWidget, context: Context?) {
-    setWidgets(widgets.map { if (it.id == updated.id) updated else it }, context)
+    widgets = widgets.map { if (it.id == updated.id) updated else it }
+    persistWidgets(context)
+}
+
+/**
+ * Edits one widget by id using the freshest value, so sliders and drags never write back a stale
+ * copy of the other fields.
+ */
+fun AerixSession.mutateWidget(
+    id: String,
+    context: Context? = null,
+    transform: (AerixWidget) -> AerixWidget
+): AerixWidget? {
+    var result: AerixWidget? = null
+    widgets = widgets.map { widget ->
+        if (widget.id == id) {
+            transform(widget).also { result = it }
+        } else {
+            widget
+        }
+    }
+    persistWidgets(context)
+    return result
 }
 
 fun newWidgetId(): String = "w" + System.currentTimeMillis().toString(36)
+
+/**
+ * Free slot for a new widget: cascades instead of stacking every new item on the exact same spot
+ * (which made freshly added widgets look "stuck" on top of each other).
+ */
+fun AerixSession.freeWidgetSlot(): Pair<Float, Float> {
+    val steps = listOf(
+        0.32f to 0.30f,
+        0.55f to 0.34f,
+        0.30f to 0.52f,
+        0.58f to 0.56f,
+        0.42f to 0.72f,
+        0.66f to 0.24f,
+        0.24f to 0.72f,
+        0.70f to 0.70f,
+        0.46f to 0.44f
+    )
+    steps.forEach { (x, y) ->
+        val taken = widgets.any { abs(it.x - x) < 0.09f && abs(it.y - y) < 0.09f }
+        if (!taken) return x to y
+    }
+    return 0.5f to 0.45f
+}
 
 /* ------------------------------- rendering ------------------------------- */
 
@@ -175,141 +232,180 @@ fun DashboardWidgets(
 ) {
     val palette = LocalAerixPalette.current
     val editing = AerixSession.editing
+    val context = LocalContext.current
 
     AerixSession.widgets.forEach { widget ->
-        val selected = AerixSession.selectedWidgetId == widget.id
-        val width = (baseWidth(widget.kind) * widget.scale).dp
-        val height = (baseHeight(widget.kind) * widget.scale).dp
-        Box(
-            modifier = Modifier
-                .offset(
-                    x = (containerWidth - width).coerceAtLeast(0.dp) * widget.x,
-                    y = (containerHeight - height).coerceAtLeast(0.dp) * widget.y
-                )
-                .alpha(widget.opacity)
-                .then(
-                    if (editing) {
-                        Modifier
-                            .pointerInput(widget.id) {
-                                val widthPx = containerWidth.toPx().coerceAtLeast(1f)
-                                val heightPx = containerHeight.toPx().coerceAtLeast(1f)
-                                detectDragGestures { _, drag ->
-                                    val nextX = (widget.x + drag.x / widthPx).coerceIn(0f, 1f)
-                                    val nextY = (widget.y + drag.y / heightPx).coerceIn(0f, 1f)
-                                    AerixSession.updateWidget(
-                                        widget.copy(x = nextX, y = nextY),
-                                        null
+        // Keyed by id so removing one widget never shuffles the state (and the video player) of
+        // the others around.
+        key(widget.id) {
+            val selected = AerixSession.selectedWidgetId == widget.id
+            val width = (baseWidth(widget.kind) * widget.scale).dp
+            val height = (baseHeight(widget.kind) * widget.scale).dp
+            Box(
+                modifier = Modifier
+                    .zIndex(if (selected && editing) 3f else 1f)
+                    .offset(
+                        x = (containerWidth - width).coerceAtLeast(0.dp) * widget.x,
+                        y = (containerHeight - height).coerceAtLeast(0.dp) * widget.y
+                    )
+                    .alpha(widget.opacity)
+                    .size(width = width, height = height)
+                    .clip(RoundedCornerShape(widget.radius.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.08f))
+                        )
+                    )
+                    .then(
+                        if (selected && editing) {
+                            Modifier
+                                .border(1.5.dp, palette.primary, RoundedCornerShape(widget.radius.dp))
+                                .background(palette.primary.copy(alpha = 0.18f))
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .then(
+                        if (editing) {
+                            Modifier
+                                .pointerInput(widget.id) {
+                                    var baseX = widget.x
+                                    var baseY = widget.y
+                                    var areaWidth = 1f
+                                    var areaHeight = 1f
+                                    var draggedX = 0f
+                                    var draggedY = 0f
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            // Always start from the value currently stored in the session:
+                                            // a stale closure made every drag snap back to the original spot.
+                                            val current = AerixSession.widgets.firstOrNull { it.id == widget.id }
+                                            baseX = current?.x ?: widget.x
+                                            baseY = current?.y ?: widget.y
+                                            areaWidth = (containerWidth.toPx() - size.width).coerceAtLeast(1f)
+                                            areaHeight = (containerHeight.toPx() - size.height).coerceAtLeast(1f)
+                                            draggedX = 0f
+                                            draggedY = 0f
+                                            AerixSession.selectedWidgetId = widget.id
+                                        },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            // Accumulate deltas; detectDragGestures reports per-event
+                                            // movement, not the total distance from the grab point.
+                                            draggedX += dragAmount.x
+                                            draggedY += dragAmount.y
+                                            val nextX = (baseX + draggedX / areaWidth).coerceIn(0f, 1f)
+                                            val nextY = (baseY + draggedY / areaHeight).coerceIn(0f, 1f)
+                                            AerixSession.mutateWidget(widget.id) {
+                                                it.copy(x = nextX, y = nextY)
+                                            }
+                                        },
+                                        onDragEnd = { AerixSession.persistWidgets(context) },
+                                        onDragCancel = { AerixSession.persistWidgets(context) }
+                                    )
+                                }
+                                .aerixClickable { AerixSession.selectedWidgetId = widget.id }
+                        } else {
+                            Modifier.aerixClickable {
+                                when (widget.kind) {
+                                    AerixWidgetKind.OPTION -> widget.route
+                                        ?.let { route -> runCatching { AerixRoute.valueOf(route) }.getOrNull() }
+                                        ?.let(onOpenRoute)
+
+                                    AerixWidgetKind.INSTANCE -> versions.firstOrNull {
+                                        it.getVersionName() == widget.versionName
+                                    }?.let { version ->
+                                        onSelectVersion(version)
+                                    }
+
+                                    else -> Unit
+                                }
+                            }
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                when (widget.kind) {
+                    AerixWidgetKind.IMAGE -> {
+                        val art = rememberWallpaperImage(widget.filePath, false)
+                        if (art != null) {
+                            androidx.compose.foundation.Image(
+                                bitmap = art,
+                                contentDescription = widget.label,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            WidgetLabel(widget.label)
+                        }
+                    }
+
+                    AerixWidgetKind.VIDEO -> {
+                        val path = widget.filePath
+                        if (path != null && File(path).isFile) {
+                            AerixVideoSurface(
+                                path = path,
+                                modifier = Modifier.fillMaxSize(),
+                                loop = widget.loop,
+                                muted = true
+                            )
+                        } else {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(text = "▶", color = palette.textMuted, fontSize = 16.sp)
+                                WidgetLabel(widget.label)
+                                if (editing) {
+                                    Text(
+                                        text = "Pick a video below",
+                                        color = palette.textMuted,
+                                        fontSize = 9.sp
                                     )
                                 }
                             }
-                            .aerixClickable { AerixSession.selectedWidgetId = widget.id }
-                    } else {
-                        Modifier.aerixClickable {
-                            when (widget.kind) {
-                                AerixWidgetKind.OPTION -> widget.route
-                                    ?.let { route -> runCatching { AerixRoute.valueOf(route) }.getOrNull() }
-                                    ?.let(onOpenRoute)
-
-                                AerixWidgetKind.INSTANCE -> versions.firstOrNull {
-                                    it.getVersionName() == widget.versionName
-                                }?.let { version ->
-                                    onSelectVersion(version)
-                                }
-
-                                else -> Unit
-                            }
                         }
                     }
-                )
-                .clip(RoundedCornerShape(widget.radius.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.08f))
-                    )
-                )
-                .then(
-                    if (selected && editing) {
-                        Modifier.background(palette.primary.copy(alpha = 0.22f))
-                    } else {
-                        Modifier
-                    }
-                )
-                .size(width = width, height = height),
-            contentAlignment = Alignment.Center
-        ) {
-            when (widget.kind) {
-                AerixWidgetKind.IMAGE -> {
-                    val art = rememberWallpaperImage(widget.filePath, false)
-                    if (art != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = art,
-                            contentDescription = widget.label,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        WidgetLabel(widget.label)
-                    }
-                }
 
-                AerixWidgetKind.VIDEO -> {
-                    if (widget.filePath != null && File(widget.filePath).isFile) {
-                        AndroidView(
-                            modifier = Modifier.fillMaxSize(),
-                            factory = { ctx ->
-                                android.widget.VideoView(ctx).apply {
-                                    setVideoURI(android.net.Uri.fromFile(File(widget.filePath)))
-                                    setOnPreparedListener { player ->
-                                        player.isLooping = widget.loop
-                                        player.setVolume(0f, 0f)
-                                        start()
-                                    }
-                                }
-                            }
-                        )
-                    } else {
-                        WidgetLabel(widget.label)
+                    AerixWidgetKind.INSTANCE -> {
+                        val version = versions.firstOrNull { it.getVersionName() == widget.versionName }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            VersionLogo(version = version, size = (44 * widget.scale).dp)
+                            Text(
+                                text = widget.label,
+                                color = palette.text,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
+                            )
+                        }
                     }
-                }
 
-                AerixWidgetKind.INSTANCE -> {
-                    val version = versions.firstOrNull { it.getVersionName() == widget.versionName }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        VersionLogo(version = version, size = (44 * widget.scale).dp)
-                        Text(
-                            text = widget.label,
-                            color = palette.text,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
-                        )
-                    }
-                }
-
-                AerixWidgetKind.OPTION -> {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(iconForRoute(widget.route)),
-                            contentDescription = null,
-                            tint = palette.text,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = widget.label,
-                            color = palette.text,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    AerixWidgetKind.OPTION -> {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(iconForRoute(widget.route)),
+                                contentDescription = null,
+                                tint = palette.text,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = widget.label,
+                                color = palette.text,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -342,6 +438,7 @@ private fun WidgetLabel(text: String) {
 }
 
 fun iconForRoute(route: String?): Int = when (route) {
+    AerixRoute.AI.name -> R.drawable.aerix_ic_ai
     AerixRoute.DISCOVER.name -> R.drawable.aerix_ic_spark
     AerixRoute.LIBRARY.name -> R.drawable.aerix_ic_grid
     AerixRoute.ACCOUNTS.name -> R.drawable.aerix_ic_shirt
@@ -367,7 +464,7 @@ fun DashboardEditRail(
     onAddClick: () -> Unit
 ) {
     val palette = LocalAerixPalette.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     GlassPanel(modifier = modifier.height(58.dp), shape = RoundedCornerShape(50)) {
         LazyRow(
             modifier = Modifier.fillMaxHeight().padding(horizontal = 8.dp),
@@ -429,24 +526,55 @@ fun DashboardEditRail(
     }
 }
 
-/** Per widget options: size, transparency, corners and video loop. */
+/** Per widget options: size, transparency, corners, video loop and media picker. */
 @Composable
 fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
     val palette = LocalAerixPalette.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val widget = AerixSession.widgets.firstOrNull { it.id == AerixSession.selectedWidgetId }
         ?: return
-    var scale by remember(widget.id) { mutableStateOf(widget.scale) }
-    var opacity by remember(widget.id) { mutableStateOf(widget.opacity) }
-    var radius by remember(widget.id) { mutableStateOf(widget.radius) }
+    var scale by remember(widget.id) { mutableFloatStateOf(widget.scale) }
+    var opacity by remember(widget.id) { mutableFloatStateOf(widget.opacity) }
+    var radius by remember(widget.id) { mutableFloatStateOf(widget.radius) }
+
+    val imagePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            val file = copyPickedMedia(context, uri, isVideo = false)
+            if (file != null) {
+                AerixSession.mutateWidget(widget.id, context) {
+                    it.copy(filePath = file.absolutePath, label = it.label.ifBlank { file.name })
+                }
+            }
+        }
+    }
+
+    val videoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            val file = copyPickedMedia(context, uri, isVideo = true)
+            if (file != null) {
+                AerixSession.mutateWidget(widget.id, context) {
+                    it.copy(filePath = file.absolutePath, label = it.label.ifBlank { file.name })
+                }
+            }
+        }
+    }
 
     GlassPanel(modifier = modifier.height(96.dp), shape = RoundedCornerShape(24.dp), strong = true) {
+        // Horizontally scrollable: on a phone the full option row is wider than the screen, which
+        // used to push "Remove" and the media pickers completely off screen.
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.width(140.dp)) {
+            Column(modifier = Modifier.width(128.dp)) {
                 Text(
                     text = widget.label,
                     color = palette.text,
@@ -466,8 +594,11 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                     value = scale,
                     onValueChange = {
                         scale = it
-                        AerixSession.updateWidget(widget.copy(scale = it), null)
+                        AerixSession.mutateWidget(widget.id) { current ->
+                            current.copy(scale = it)
+                        }
                     },
+                    onValueChangeFinished = { AerixSession.persistWidgets(context) },
                     valueRange = 0.5f..2f
                 )
             }
@@ -476,8 +607,11 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                     value = opacity,
                     onValueChange = {
                         opacity = it
-                        AerixSession.updateWidget(widget.copy(opacity = it), null)
+                        AerixSession.mutateWidget(widget.id) { current ->
+                            current.copy(opacity = it)
+                        }
                     },
+                    onValueChangeFinished = { AerixSession.persistWidgets(context) },
                     valueRange = 0.2f..1f
                 )
             }
@@ -486,8 +620,11 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                     value = radius,
                     onValueChange = {
                         radius = it
-                        AerixSession.updateWidget(widget.copy(radius = it), null)
+                        AerixSession.mutateWidget(widget.id) { current ->
+                            current.copy(radius = it)
+                        }
                     },
+                    onValueChangeFinished = { AerixSession.persistWidgets(context) },
                     valueRange = 0f..48f
                 )
             }
@@ -497,10 +634,24 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
                     Switch(
                         checked = widget.loop,
                         onCheckedChange = { loop ->
-                            AerixSession.updateWidget(widget.copy(loop = loop), context)
+                            AerixSession.mutateWidget(widget.id, context) {
+                                it.copy(loop = loop)
+                            }
                         }
                     )
                 }
+                GlassCapsule(
+                    text = "Video",
+                    iconRes = R.drawable.aerix_ic_monitor,
+                    onClick = { videoPicker.launch("video/*") }
+                )
+            }
+            if (widget.kind == AerixWidgetKind.IMAGE) {
+                GlassCapsule(
+                    text = "Image",
+                    iconRes = R.drawable.aerix_ic_layers,
+                    onClick = { imagePicker.launch("image/*") }
+                )
             }
             GlassCapsule(
                 text = "Remove",
@@ -512,7 +663,7 @@ fun DashboardWidgetOptions(modifier: Modifier = Modifier) {
 
 @Composable
 private fun SliderColumn(label: String, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.width(120.dp)) {
+    Column(modifier = Modifier.width(96.dp)) {
         Text(text = label, color = LocalAerixPalette.current.textMuted, fontSize = 9.sp)
         content()
     }
@@ -525,22 +676,35 @@ fun DashboardAddSheet(
     onDismiss: () -> Unit
 ) {
     val palette = LocalAerixPalette.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     var tab by remember { mutableStateOf(0) }
+    val slot = remember { AerixSession.freeWidgetSlot() }
 
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        // Without this the platform gives the dialog a ~300dp window on a phone, which squeezed the
+        // header row until "Launcher" and "Widgets" wrapped one letter per line.
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         GlassPanel(
-            modifier = Modifier.fillMaxWidth(0.9f).height(320.dp),
+            modifier = Modifier.fillMaxWidth(0.94f).height(336.dp),
             shape = RoundedCornerShape(28.dp),
             strong = true
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = "Add to dashboard",
                         color = palette.text,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(Modifier.width(12.dp))
                     ChipToggle("Launcher", tab == 0) { tab = 0 }
@@ -562,7 +726,9 @@ fun DashboardAddSheet(
                                             id = newWidgetId(),
                                             kind = AerixWidgetKind.OPTION,
                                             label = option.second,
-                                            route = option.first.name
+                                            route = option.first.name,
+                                            x = slot.first,
+                                            y = slot.second
                                         ),
                                         context
                                     )
@@ -590,7 +756,9 @@ fun DashboardAddSheet(
                                                         id = newWidgetId(),
                                                         kind = AerixWidgetKind.INSTANCE,
                                                         label = version.getVersionName(),
-                                                        versionName = version.getVersionName()
+                                                        versionName = version.getVersionName(),
+                                                        x = slot.first,
+                                                        y = slot.second
                                                     ),
                                                     context
                                                 )
@@ -601,7 +769,9 @@ fun DashboardAddSheet(
                                                 AerixWidget(
                                                     id = newWidgetId(),
                                                     kind = kind,
-                                                    label = kind.label
+                                                    label = kind.label,
+                                                    x = slot.first,
+                                                    y = slot.second
                                                 ),
                                                 context
                                             )
@@ -617,7 +787,7 @@ fun DashboardAddSheet(
                 Text(
                     text = when (tab) {
                         0 -> "Any launcher screen can live on your dashboard."
-                        else -> "Image and video widgets pick their media in the widget options below."
+                        else -> "Image and video widgets pick their media below, then drag them anywhere."
                     },
                     color = palette.textMuted,
                     fontSize = 10.sp
@@ -639,7 +809,13 @@ private fun ChipToggle(label: String, active: Boolean, onClick: () -> Unit) {
             .aerixClickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        Text(text = label, color = palette.text, fontSize = 11.sp)
+        Text(
+            text = label,
+            color = palette.text,
+            fontSize = 11.sp,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -667,7 +843,8 @@ private fun AddTile(label: String, icon: Int, onClick: () -> Unit) {
             text = label,
             color = palette.text,
             fontSize = 10.sp,
-            maxLines = 2,
+            maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp)
         )
@@ -675,6 +852,7 @@ private fun AddTile(label: String, icon: Int, onClick: () -> Unit) {
 }
 
 fun launcherOptions(): List<Pair<AerixRoute, String>> = listOf(
+    AerixRoute.AI to "Aerix AI",
     AerixRoute.DISCOVER to "Discover",
     AerixRoute.LIBRARY to "Library",
     AerixRoute.ACCOUNTS to "Accounts",

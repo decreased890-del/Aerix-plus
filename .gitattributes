@@ -1,0 +1,9 @@
+# GitHub's language card counts every tracked byte, so the build/design tooling used to show up as
+# "Python 2.5%" next to the launcher's Kotlin. These are tooling and documentation, not app source.
+apply_aerix.py                        linguist-documentation
+docs/**                               linguist-documentation
+*.md                                  linguist-documentation
+
+# Design mockups and the launcher's own assets should never be counted as source either.
+docs/aerix-screens/gen/**             linguist-documentation
+*.jpg                                 linguist-documentation

@@ -169,6 +169,9 @@ object AerixSession {
         private set
     var wallpaperTint by mutableStateOf<Int?>(null)
         private set
+    /** Identifier of the gallery entry the wallpaper came from, so the gallery can show "Applied". */
+    var wallpaperOrigin by mutableStateOf<String?>(null)
+        private set
     var followWallpaperTint by mutableStateOf(true)
         private set
 
@@ -219,6 +222,7 @@ object AerixSession {
         wallpaperPath = store.getString("wallpaper", null)
         wallpaperIsVideo = store.getBoolean("wallpaperVideo", false)
         wallpaperTint = store.getInt("wallpaperTint", 0).takeIf { it != 0 }
+        wallpaperOrigin = store.getString("wallpaperOrigin", null)
         followWallpaperTint = store.getBoolean("followTint", true)
         backgroundDim = store.getFloat("dim", 0.30f)
     }
@@ -253,14 +257,16 @@ object AerixSession {
         railIconSize = value.coerceIn(36f, 64f)
     }
 
-    fun setWallpaper(path: String?, isVideo: Boolean, tint: Int?) {
+    fun setWallpaper(path: String?, isVideo: Boolean, tint: Int?, origin: String? = null) {
         wallpaperPath = path
         wallpaperIsVideo = isVideo
         wallpaperTint = tint
+        wallpaperOrigin = origin
         prefs?.edit()
             ?.putString("wallpaper", path)
             ?.putBoolean("wallpaperVideo", isVideo)
             ?.putInt("wallpaperTint", tint ?: 0)
+            ?.putString("wallpaperOrigin", origin)
             ?.apply()
     }
 
@@ -286,7 +292,8 @@ object AerixMotion {
 }
 
 enum class AerixRoute {
-    HOME, DISCOVER, LIBRARY, ACCOUNTS, SETTINGS, BACKGROUNDS, WALLPAPERS, EDIT,
+    HOME, DISCOVER, AI, AI_SETTINGS, AI_HISTORY,
+    LIBRARY, ACCOUNTS, SETTINGS, BACKGROUNDS, WALLPAPERS, EDIT,
     INSTANCE, MODS, PACKS, WORLDS, SCREENSHOTS, SERVERS, STORAGE, LOGS
 }
 
@@ -294,6 +301,7 @@ enum class AerixRoute {
 enum class AerixTab(val route: AerixRoute, val label: String, val icon: Int) {
     HOME(AerixRoute.HOME, "Home", R.drawable.aerix_ic_home),
     DISCOVER(AerixRoute.DISCOVER, "Discover", R.drawable.aerix_ic_spark),
+    AI(AerixRoute.AI, "AI", R.drawable.aerix_ic_ai),
     LIBRARY(AerixRoute.LIBRARY, "Library", R.drawable.aerix_ic_grid),
     ACCOUNTS(AerixRoute.ACCOUNTS, "Accounts", R.drawable.aerix_ic_shirt),
     SETTINGS(AerixRoute.SETTINGS, "Settings", R.drawable.aerix_ic_tune)
