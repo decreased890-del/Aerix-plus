@@ -164,6 +164,7 @@ fun MainScreen(
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         AerixSession.attach(context.applicationContext)
+        AerixSession.loadWidgets(context.applicationContext)
     }
 
     var noTasksRunning by remember { mutableStateOf(true) }

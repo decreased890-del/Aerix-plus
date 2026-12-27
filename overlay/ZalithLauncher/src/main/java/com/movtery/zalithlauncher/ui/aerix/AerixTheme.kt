@@ -186,6 +186,16 @@ object AerixSession {
     var showPlay by mutableStateOf(true)
         private set
 
+    /** Dashboard widgets and editing state. */
+    var widgets by mutableStateOf<List<AerixWidget>>(emptyList())
+    var editing by mutableStateOf(false)
+    var selectedWidgetId by mutableStateOf<String?>(null)
+
+    fun toggleEditing() {
+        editing = !editing
+        if (!editing) selectedWidgetId = null
+    }
+
     var splashShown = false
 
     val palette: AerixPalette
@@ -276,7 +286,7 @@ object AerixMotion {
 }
 
 enum class AerixRoute {
-    HOME, DISCOVER, LIBRARY, ACCOUNTS, SETTINGS, BACKGROUNDS, EDIT,
+    HOME, DISCOVER, LIBRARY, ACCOUNTS, SETTINGS, BACKGROUNDS, WALLPAPERS, EDIT,
     INSTANCE, MODS, PACKS, WORLDS, SCREENSHOTS, SERVERS, STORAGE, LOGS
 }
 

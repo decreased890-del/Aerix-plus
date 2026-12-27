@@ -92,6 +92,7 @@ fun AerixScreen(
         AerixRoute.STORAGE -> StoragePage(currentVersion, actions, onNavigate, onBack)
         AerixRoute.LOGS -> LogsPage(currentVersion, actions, onNavigate, onBack)
         AerixRoute.BACKGROUNDS -> BackgroundsPage(currentVersion, actions, onNavigate, onBack)
+        AerixRoute.WALLPAPERS -> WallpaperGalleryPage(currentVersion, actions, onNavigate, onBack)
         AerixRoute.EDIT -> EditDashboardPage(currentVersion, actions, onNavigate, onBack)
         AerixRoute.HOME -> LibraryPage(versions, currentVersion, actions, onNavigate, onBack)
     }

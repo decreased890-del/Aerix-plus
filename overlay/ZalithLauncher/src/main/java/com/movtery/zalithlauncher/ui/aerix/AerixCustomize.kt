@@ -123,6 +123,15 @@ fun BackgroundsPage(
                     onClick = { videoPicker.launch("video/*") }
                 )
             }
+            item {
+                GlassRow(
+                    title = "Online gallery",
+                    caption = "Thumbnails from all four sites inside the app",
+                    leading = { SmallIcon(R.drawable.aerix_ic_store) },
+                    trailing = { Chevron(color = palette.textMuted) },
+                    onClick = { onNavigate(AerixRoute.WALLPAPERS) }
+                )
+            }
             item { SectionLabelText("Wallpaper sites") }
             items(WALLPAPER_SITES) { site ->
                 GlassRow(
@@ -331,7 +340,7 @@ private fun applyWallpaper(context: Context, uri: Uri, isVideo: Boolean): Boolea
 }.getOrDefault(false)
 
 /** Dominant colour of a bitmap, sampled coarsely so this stays instant on big images. */
-private fun averageTint(file: File): Int? = runCatching {
+fun averageTint(file: File): Int? = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.absolutePath, bounds)
     var sample = 1

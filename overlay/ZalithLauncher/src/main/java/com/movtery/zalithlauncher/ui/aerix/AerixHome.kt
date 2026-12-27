@@ -13,6 +13,7 @@ package com.movtery.zalithlauncher.ui.aerix
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -114,81 +115,123 @@ fun AerixHome(
     val sound = LocalAerixSound.current
     var pickerOpen by remember { mutableStateOf(false) }
 
+    var addSheet by remember { mutableStateOf(false) }
+    val editing = AerixSession.editing
+
     Box(modifier = Modifier.fillMaxSize()) {
         AerixBackdrop(version = currentVersion) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 20.dp, top = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (AerixSession.showWordmark) {
-                    GlassChip(text = "AERIX")
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlassChip(
-                        text = "Backgrounds",
-                        iconRes = R.drawable.aerix_ic_layers,
-                        onClick = { onOpenTab(AerixRoute.BACKGROUNDS) }
-                    )
-                    GlassChip(
-                        text = "Edit",
-                        iconRes = R.drawable.aerix_ic_tune,
-                        onClick = { onOpenTab(AerixRoute.EDIT) }
-                    )
-                }
-            }
-
-            if (AerixSession.showRail) {
-                AerixRail(
-                    selected = AerixRoute.HOME,
-                    onSelect = onOpenTab,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = 20.dp, bottom = 18.dp)
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                DashboardWidgets(
+                    versions = versions,
+                    onOpenRoute = onOpenTab,
+                    onSelectVersion = { version -> actions.select(version) },
+                    containerWidth = maxWidth,
+                    containerHeight = maxHeight
                 )
-            }
 
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 20.dp, bottom = 18.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (AerixSession.showVersionChip) GlassCapsule(
-                    text = currentVersion?.getVersionName() ?: "Choose version",
-                    modifier = Modifier.width(252.dp),
-                    leading = {
-                        if (currentVersion != null) {
-                            VersionLogo(version = currentVersion, size = 26.dp)
+                if (!editing) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(start = 20.dp, top = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (AerixSession.showWordmark) {
+                            GlassChip(text = "AERIX")
                         }
-                    },
-                    iconRes = if (currentVersion == null) R.drawable.aerix_ic_layers else null,
-                    trailingArrow = true,
-                    onClick = {
-                        pickerOpen = true
-                    }
-                )
-
-                if (AerixSession.showPlay) GlassCapsule(
-                    text = "Play",
-                    modifier = Modifier.width(252.dp),
-                    primary = true,
-                    enabled = currentVersion != null,
-                    leading = { PlayGlyph(size = 16.dp, color = palette.onPrimary) },
-                    onClick = {
-                        val target = currentVersion
-                        if (target != null) {
-                            sound?.launch()
-                            actions.launch(target)
-                        } else {
-                            pickerOpen = true
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GlassChip(
+                                text = "Backgrounds",
+                                iconRes = R.drawable.aerix_ic_layers,
+                                onClick = { onOpenTab(AerixRoute.BACKGROUNDS) }
+                            )
+                            GlassChip(
+                                text = "Edit",
+                                iconRes = R.drawable.aerix_ic_tune,
+                                onClick = { AerixSession.toggleEditing() }
+                            )
                         }
                     }
-                )
+
+                    if (AerixSession.showRail) {
+                        AerixRail(
+                            selected = AerixRoute.HOME,
+                            onSelect = onOpenTab,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 20.dp, bottom = 18.dp)
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 20.dp, bottom = 18.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (AerixSession.showVersionChip) GlassCapsule(
+                            text = currentVersion?.getVersionName() ?: "Choose version",
+                            modifier = Modifier.width(252.dp),
+                            leading = {
+                                if (currentVersion != null) {
+                                    VersionLogo(version = currentVersion, size = 26.dp)
+                                }
+                            },
+                            iconRes = if (currentVersion == null) R.drawable.aerix_ic_layers else null,
+                            trailingArrow = true,
+                            onClick = { pickerOpen = true }
+                        )
+
+                        if (AerixSession.showPlay) GlassCapsule(
+                            text = "Play",
+                            modifier = Modifier.width(252.dp),
+                            primary = true,
+                            enabled = currentVersion != null,
+                            leading = { PlayGlyph(size = 16.dp, color = palette.onPrimary) },
+                            onClick = {
+                                val target = currentVersion
+                                if (target != null) {
+                                    sound?.launch()
+                                    actions.launch(target)
+                                } else {
+                                    pickerOpen = true
+                                }
+                            }
+                        )
+                    }
+                } else {
+                    DashboardEditRail(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 14.dp),
+                        onAddClick = { addSheet = true }
+                    )
+
+                    GlassCapsule(
+                        text = "Done",
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 20.dp, bottom = 18.dp),
+                        primary = true,
+                        onClick = { AerixSession.toggleEditing() }
+                    )
+
+                    DashboardWidgetOptions(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 18.dp)
+                    )
+                }
             }
         }
+    }
+
+    if (addSheet) {
+        DashboardAddSheet(
+            versions = versions,
+            onDismiss = { addSheet = false }
+        )
     }
 
     if (pickerOpen) {
