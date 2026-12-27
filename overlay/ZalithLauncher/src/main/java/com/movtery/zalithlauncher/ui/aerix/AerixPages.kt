@@ -149,13 +149,6 @@ private fun DiscoverPage(
     onBack: () -> Unit
 ) {
     val palette = LocalAerixPalette.current
-    val entries = listOf(
-        Triple("Modpacks", "Curated packs that install in one tap", R.drawable.aerix_ic_store),
-        Triple("Mods", "Thousands of mods for every loader", R.drawable.aerix_ic_block),
-        Triple("Shaders", "Lighting packs and depth effects", R.drawable.aerix_ic_spark),
-        Triple("Resource packs", "Textures for blocks, items and UI", R.drawable.aerix_ic_layers),
-        Triple("Worlds", "Adventure and survival maps", R.drawable.aerix_ic_monitor)
-    )
 
     PageFrame(
         title = "Discover",
@@ -166,56 +159,58 @@ private fun DiscoverPage(
         onBack = onBack,
         trailing = {
             GlassCapsule(
-                text = "Browse",
-                iconRes = R.drawable.aerix_ic_store,
-                onClick = { actions.openDownload() }
+                text = "Favourites",
+                iconRes = R.drawable.aerix_ic_spark,
+                onClick = { actions.openDownloadPage(AerixDownloadPage.FAVORITES) }
             )
         }
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 6.dp)
         ) {
             item { SectionLabel("Browse content") }
-            items(entries) { entry ->
+            items(AerixDownloadPage.entries) { page ->
                 GlassRow(
-                    title = entry.first,
-                    caption = entry.second,
-                    leading = {
-                        Icon(
-                            painter = painterResource(entry.third),
-                            contentDescription = null,
-                            tint = palette.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    },
+                    title = page.label,
+                    caption = page.caption,
+                    leading = { RowIcon(downloadIcon(page), palette.primary) },
                     trailing = { Chevron(color = palette.textMuted) },
-                    onClick = { actions.openDownload() }
+                    onClick = { actions.openDownloadPage(page) }
                 )
             }
-            item {
-                Spacer(Modifier.height(4.dp))
-                SectionLabel("Installed")
-            }
+            item { SectionLabel("Your launcher") }
             item {
                 GlassRow(
                     title = "Instance library",
-                    caption = "Manage the ${"versions you own"}",
-                    leading = {
-                        Icon(
-                            painter = painterResource(R.drawable.aerix_ic_grid),
-                            contentDescription = null,
-                            tint = palette.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    },
+                    caption = "Manage everything you own",
+                    leading = { RowIcon(R.drawable.aerix_ic_grid, palette.primary) },
                     trailing = { Chevron(color = palette.textMuted) },
                     onClick = { onNavigate(AerixRoute.LIBRARY) }
                 )
             }
+            item {
+                GlassRow(
+                    title = "Accounts & skins",
+                    caption = "Switch account, change skins",
+                    leading = { RowIcon(R.drawable.aerix_ic_shirt, palette.primary) },
+                    trailing = { Chevron(color = palette.textMuted) },
+                    onClick = { onNavigate(AerixRoute.ACCOUNTS) }
+                )
+            }
         }
     }
+}
+
+private fun downloadIcon(page: AerixDownloadPage): Int = when (page) {
+    AerixDownloadPage.GAME -> R.drawable.aerix_ic_monitor
+    AerixDownloadPage.MODPACK -> R.drawable.aerix_ic_store
+    AerixDownloadPage.MOD -> R.drawable.aerix_ic_block
+    AerixDownloadPage.RESOURCE_PACK -> R.drawable.aerix_ic_layers
+    AerixDownloadPage.SAVES -> R.drawable.aerix_ic_home
+    AerixDownloadPage.SHADERS -> R.drawable.aerix_ic_spark
+    AerixDownloadPage.FAVORITES -> R.drawable.aerix_ic_memory
 }
 
 /* -------------------------------- Library -------------------------------- */
@@ -494,7 +489,7 @@ private fun SettingsPage(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
                         text = "Appearance",
@@ -508,21 +503,18 @@ private fun SettingsPage(
                             val active = entry.id == AerixSession.paletteId
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        Brush.linearGradient(
-                                            listOf(entry.primary, entry.primaryAlt)
-                                        )
+                                        Brush.linearGradient(listOf(entry.primary, entry.primaryAlt))
                                     )
-                                    .padding(2.dp)
                                     .aerixClickable { AerixSession.setPalette(entry.id) },
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (active) {
                                     Box(
                                         modifier = Modifier
-                                            .size(12.dp)
+                                            .size(11.dp)
                                             .clip(CircleShape)
                                             .background(Color.White)
                                     )
@@ -569,6 +561,13 @@ private fun SettingsPage(
                             }
                         )
                     }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = "This instance",
+                        color = palette.textMuted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
 
@@ -578,32 +577,35 @@ private fun SettingsPage(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SectionLabel("Launcher")
-                    SettingsRow("Language", "System default", actions)
-                    SettingsRow("Java runtime", "Automatic", actions)
-                    SettingsRow("Downloads", "Concurrent tasks", actions)
-                    SettingsRow("Storage", "Folders and cleanup", actions)
-                    SettingsRow("About", "Version and licences", actions)
-                    Spacer(Modifier.weight(1f))
-                    GlassCapsule(
-                        text = "All settings",
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = true,
-                        onClick = { actions.openSettingsUpstream() }
-                    )
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(AerixSettingsPage.entries) { page ->
+                            GlassRow(
+                                title = page.label,
+                                caption = page.caption,
+                                leading = { RowIcon(settingsIcon(page), palette.primary) },
+                                trailing = { Chevron(color = palette.textMuted) },
+                                onClick = { actions.openSettingsPage(page) }
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-private fun SettingsRow(title: String, caption: String, actions: AerixActions) {
-    GlassRow(
-        title = title,
-        caption = caption,
-        trailing = { Chevron(color = LocalAerixPalette.current.textMuted) },
-        onClick = { actions.openSettingsUpstream() }
-    )
+private fun settingsIcon(page: AerixSettingsPage): Int = when (page) {
+    AerixSettingsPage.RENDERER -> R.drawable.aerix_ic_monitor
+    AerixSettingsPage.GAME -> R.drawable.aerix_ic_memory
+    AerixSettingsPage.CONTROL -> R.drawable.aerix_ic_grid
+    AerixSettingsPage.GAMEPAD -> R.drawable.aerix_ic_shirt
+    AerixSettingsPage.LAUNCHER -> R.drawable.aerix_ic_tune
+    AerixSettingsPage.JAVA -> R.drawable.aerix_ic_store
+    AerixSettingsPage.CONTROL_MANAGER -> R.drawable.aerix_ic_layers
+    AerixSettingsPage.ABOUT -> R.drawable.aerix_ic_spark
 }
 
 /* ---------------------------- Instance options --------------------------- */
@@ -637,16 +639,16 @@ private fun InstancePage(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                GlassPanel(modifier = Modifier.width(300.dp).fillMaxHeight(), strong = true) {
+                GlassPanel(modifier = Modifier.width(290.dp).fillMaxHeight(), strong = true) {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        VersionLogo(version = target, size = 58.dp)
+                        VersionLogo(version = target, size = 54.dp)
                         Text(
                             text = target.getVersionName(),
                             color = palette.text,
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -658,9 +660,15 @@ private fun InstancePage(
                         )
                         Spacer(Modifier.weight(1f))
                         GlassCapsule(
-                            text = "Settings",
+                            text = "Instance settings",
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = { actions.openInstanceSettings(target) }
+                            primary = true,
+                            onClick = { actions.openVersionPage(target, AerixVersionPage.CONFIG) }
+                        )
+                        GlassCapsule(
+                            text = "Export as modpack",
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { actions.openVersionPage(target, AerixVersionPage.EXPORT) }
                         )
                         GlassCapsule(
                             text = "Open folder",
@@ -676,8 +684,27 @@ private fun InstancePage(
                 GlassPanel(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
+                        item { SectionLabel("Overview") }
+                        item {
+                            GlassRow(
+                                title = "Overview",
+                                caption = "Details, logs and quick actions",
+                                leading = { RowIcon(R.drawable.aerix_ic_monitor, palette.primary) },
+                                trailing = { Chevron(color = palette.textMuted) },
+                                onClick = { actions.openVersionPage(target, AerixVersionPage.OVERVIEW) }
+                            )
+                        }
+                        item {
+                            GlassRow(
+                                title = "Modify version",
+                                caption = "Change Minecraft or loader",
+                                leading = { RowIcon(R.drawable.aerix_ic_store, palette.primary) },
+                                trailing = { Chevron(color = palette.textMuted) },
+                                onClick = { actions.openVersionPage(target, AerixVersionPage.MODIFY) }
+                            )
+                        }
                         item { SectionLabel("Content") }
                         item {
                             GlassRow(
@@ -686,6 +713,15 @@ private fun InstancePage(
                                 leading = { RowIcon(R.drawable.aerix_ic_block, palette.primary) },
                                 trailing = { Chevron(color = palette.textMuted) },
                                 onClick = { onNavigate(AerixRoute.MODS) }
+                            )
+                        }
+                        item {
+                            GlassRow(
+                                title = "Worlds",
+                                caption = "${AerixData.worlds(target).size} saved",
+                                leading = { RowIcon(R.drawable.aerix_ic_home, palette.primary) },
+                                trailing = { Chevron(color = palette.textMuted) },
+                                onClick = { onNavigate(AerixRoute.WORLDS) }
                             )
                         }
                         item {
@@ -699,18 +735,18 @@ private fun InstancePage(
                         }
                         item {
                             GlassRow(
-                                title = "Worlds",
-                                caption = "${AerixData.worlds(target).size} saved",
-                                leading = { RowIcon(R.drawable.aerix_ic_monitor, palette.primary) },
+                                title = "Shaders",
+                                caption = "Shader packs and presets",
+                                leading = { RowIcon(R.drawable.aerix_ic_spark, palette.primary) },
                                 trailing = { Chevron(color = palette.textMuted) },
-                                onClick = { onNavigate(AerixRoute.WORLDS) }
+                                onClick = { actions.openVersionPage(target, AerixVersionPage.SHADERS) }
                             )
                         }
                         item {
                             GlassRow(
                                 title = "Screenshots",
                                 caption = "${AerixData.screenshots(target).size} captured",
-                                leading = { RowIcon(R.drawable.aerix_ic_spark, palette.primary) },
+                                leading = { RowIcon(R.drawable.aerix_ic_grid, palette.primary) },
                                 trailing = { Chevron(color = palette.textMuted) },
                                 onClick = { onNavigate(AerixRoute.SCREENSHOTS) }
                             )
@@ -737,10 +773,19 @@ private fun InstancePage(
                         item {
                             GlassRow(
                                 title = "Logs",
-                                caption = "latest.log output",
+                                caption = "Read the latest log here",
                                 leading = { RowIcon(R.drawable.aerix_ic_store, palette.primary) },
                                 trailing = { Chevron(color = palette.textMuted) },
                                 onClick = { onNavigate(AerixRoute.LOGS) }
+                            )
+                        }
+                        item {
+                            GlassRow(
+                                title = "Full log viewer",
+                                caption = "Search and share the raw log",
+                                leading = { RowIcon(R.drawable.aerix_ic_store, palette.primary) },
+                                trailing = { Chevron(color = palette.textMuted) },
+                                onClick = { actions.openLogView() }
                             )
                         }
                     }

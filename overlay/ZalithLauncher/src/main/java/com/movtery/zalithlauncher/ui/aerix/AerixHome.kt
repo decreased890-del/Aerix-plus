@@ -49,16 +49,53 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.version.installed.Version
 import java.io.File
 
+/** Download store destinations (all seven upstream download screens). */
+enum class AerixDownloadPage(val label: String, val caption: String) {
+    GAME("Game versions", "Install a fresh Minecraft version"),
+    MODPACK("Modpacks", "Curated packs that install in one tap"),
+    MOD("Mods", "Thousands of mods for every loader"),
+    RESOURCE_PACK("Resource packs", "Textures for blocks, items and UI"),
+    SAVES("Worlds", "Adventure and survival maps"),
+    SHADERS("Shaders", "Lighting packs and depth effects"),
+    FAVORITES("Favourites", "Everything you bookmarked")
+}
+
+/** Launcher settings destinations. */
+enum class AerixSettingsPage(val label: String, val caption: String) {
+    RENDERER("Renderer", "Rendering engine and driver"),
+    GAME("Game", "Memory, resolution, JVM arguments"),
+    CONTROL("Controls", "On screen controls and layout"),
+    GAMEPAD("Gamepad", "Controller mapping"),
+    LAUNCHER("Launcher", "Theme, language, downloads"),
+    JAVA("Java runtime", "Manage installed runtimes"),
+    CONTROL_MANAGER("Control layouts", "Import and organise layouts"),
+    ABOUT("About", "Version, credits and licences")
+}
+
+/** Per-instance screens. */
+enum class AerixVersionPage(val label: String, val caption: String) {
+    OVERVIEW("Overview", "Everything about this instance"),
+    CONFIG("Instance settings", "Java, memory and launch options"),
+    MODIFY("Modify version", "Change loader or Minecraft version"),
+    MODS("Mods", "Installed mod jars"),
+    SAVES("Worlds", "Saved worlds"),
+    PACKS("Resource packs", "Installed texture packs"),
+    SHADERS("Shaders", "Installed shader packs"),
+    SCREENSHOTS("Screenshots", "Captured in game"),
+    SERVERS("Servers", "Saved multiplayer entries"),
+    EXPORT("Export as modpack", "Package this instance")
+}
+
 /** Everything the shell can ask the host screen to do. */
 class AerixActions(
     val launch: (Version) -> Unit,
     val select: (Version) -> Unit,
-    val openDownload: () -> Unit,
+    val openDownloadPage: (AerixDownloadPage) -> Unit,
     val openAccountsUpstream: () -> Unit,
-    val openSettingsUpstream: () -> Unit,
+    val openSettingsPage: (AerixSettingsPage) -> Unit,
     val openVersionsUpstream: () -> Unit,
-    val openInstanceSettings: (Version) -> Unit,
-    val openExport: (Version) -> Unit,
+    val openVersionPage: (Version, AerixVersionPage) -> Unit,
+    val openLogView: () -> Unit,
     val openFolder: (File) -> Unit,
     val openFiles: () -> Unit,
     val playServer: (String) -> Unit,

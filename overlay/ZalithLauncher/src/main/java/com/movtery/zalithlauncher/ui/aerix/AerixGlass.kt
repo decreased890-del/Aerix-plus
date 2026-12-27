@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -608,6 +610,68 @@ fun EmptyGlassPanel(
                 fontSize = 12.sp
             )
             action?.invoke()
+        }
+    }
+}
+
+/**
+ * Chrome for the original launcher screens: they keep their own content and
+ * behaviour, but inherit the glass palette and sit inside the glass frame so the
+ * whole launcher looks like one app.
+ */
+@Composable
+fun AerixGlassHost(
+    palette: AerixPalette,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = palette.primary,
+            onPrimary = palette.onPrimary,
+            primaryContainer = palette.primary.copy(alpha = 0.45f),
+            onPrimaryContainer = palette.text,
+            inversePrimary = palette.primaryAlt,
+            secondary = palette.primaryAlt,
+            onSecondary = palette.onPrimary,
+            secondaryContainer = palette.primaryAlt.copy(alpha = 0.35f),
+            onSecondaryContainer = palette.text,
+            tertiary = palette.primaryAlt,
+            background = palette.background,
+            onBackground = palette.text,
+            surface = palette.backgroundAlt,
+            onSurface = palette.text,
+            surfaceVariant = palette.backgroundAlt,
+            onSurfaceVariant = palette.textMuted,
+            outline = Color.White.copy(alpha = 0.30f),
+            outlineVariant = Color.White.copy(alpha = 0.14f)
+        )
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AerixBackdrop(version = null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GlassChip(
+                            text = "Back",
+                            iconRes = R.drawable.ic_arrow_left_rounded,
+                            onClick = onBack
+                        )
+                        Spacer(Modifier.weight(1f))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(top = 10.dp)
+                    ) {
+                        content()
+                    }
+                }
+            }
         }
     }
 }

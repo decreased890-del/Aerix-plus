@@ -141,10 +141,14 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.platform.LocalContext
 import com.movtery.zalithlauncher.ui.aerix.AerixActions
 import com.movtery.zalithlauncher.ui.aerix.AerixColors
+import com.movtery.zalithlauncher.ui.aerix.AerixDownloadPage
+import com.movtery.zalithlauncher.ui.aerix.AerixGlassHost
 import com.movtery.zalithlauncher.ui.aerix.AerixHome
 import com.movtery.zalithlauncher.ui.aerix.AerixRoute
 import com.movtery.zalithlauncher.ui.aerix.AerixScreen
 import com.movtery.zalithlauncher.ui.aerix.AerixSession
+import com.movtery.zalithlauncher.ui.aerix.AerixSettingsPage
+import com.movtery.zalithlauncher.ui.aerix.AerixVersionPage
 import com.movtery.zalithlauncher.ui.aerix.LocalAerixPalette
 import com.movtery.zalithlauncher.ui.aerix.LocalAerixSound
 import com.movtery.zalithlauncher.ui.aerix.rememberAerixSound
@@ -252,29 +256,88 @@ fun MainScreen(
         }
     }
 
+    val openDownloadPage: (AerixDownloadPage) -> Unit = { page ->
+        val target = when (page) {
+            AerixDownloadPage.GAME -> screenBackStackModel.downloadGameScreen
+            AerixDownloadPage.MODPACK -> screenBackStackModel.downloadModPackScreen
+            AerixDownloadPage.MOD -> screenBackStackModel.downloadModScreen
+            AerixDownloadPage.RESOURCE_PACK -> screenBackStackModel.downloadResourcePackScreen
+            AerixDownloadPage.SAVES -> screenBackStackModel.downloadSavesScreen
+            AerixDownloadPage.SHADERS -> screenBackStackModel.downloadShadersScreen
+            AerixDownloadPage.FAVORITES -> screenBackStackModel.downloadFavoritesScreen
+        }
+        screenBackStackModel.navigateToDownload(target)
+    }
+
+    val openSettingsPage: (AerixSettingsPage) -> Unit = { page ->
+        val key: NormalNavKey.Settings = when (page) {
+            AerixSettingsPage.RENDERER -> NormalNavKey.Settings.Renderer
+            AerixSettingsPage.GAME -> NormalNavKey.Settings.Game
+            AerixSettingsPage.CONTROL -> NormalNavKey.Settings.Control
+            AerixSettingsPage.GAMEPAD -> NormalNavKey.Settings.Gamepad
+            AerixSettingsPage.LAUNCHER -> NormalNavKey.Settings.Launcher
+            AerixSettingsPage.JAVA -> NormalNavKey.Settings.JavaManager
+            AerixSettingsPage.CONTROL_MANAGER -> NormalNavKey.Settings.ControlManager
+            AerixSettingsPage.ABOUT -> NormalNavKey.Settings.AboutInfo
+        }
+        screenBackStackModel.settingsScreen.clearWith(key)
+        screenBackStackModel.mainScreen.removeAndNavigateTo(
+            removes = screenBackStackModel.clearBeforeNavKeys,
+            screenKey = screenBackStackModel.settingsScreen
+        )
+    }
+
+    val openVersionPage: (Version, AerixVersionPage) -> Unit = { version, page ->
+        if (page == AerixVersionPage.EXPORT) {
+            screenBackStackModel.mainScreen.navigateTo(
+                screenKey = NestedNavKey.VersionExport(version),
+                useClassEquality = true
+            )
+        } else {
+            val nested = NestedNavKey.VersionSettings(version)
+            nested.clearWith(
+                when (page) {
+                    AerixVersionPage.OVERVIEW -> NormalNavKey.Versions.OverView
+                    AerixVersionPage.CONFIG -> NormalNavKey.Versions.Config
+                    AerixVersionPage.MODIFY -> NormalNavKey.Versions.ModifyVersion
+                    AerixVersionPage.MODS -> NormalNavKey.Versions.ModsManager
+                    AerixVersionPage.SAVES -> NormalNavKey.Versions.SavesManager
+                    AerixVersionPage.PACKS -> NormalNavKey.Versions.ResourcePackManager
+                    AerixVersionPage.SHADERS -> NormalNavKey.Versions.ShadersManager
+                    AerixVersionPage.SCREENSHOTS -> NormalNavKey.Versions.ScreenshotsManager
+                    AerixVersionPage.SERVERS -> NormalNavKey.Versions.ServerList
+                    AerixVersionPage.EXPORT -> NormalNavKey.Versions.OverView
+                }
+            )
+            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                remove = NestedNavKey.VersionSettings::class,
+                screenKey = nested,
+                useClassEquality = true
+            )
+        }
+    }
+
+    val openLogView: () -> Unit = {
+        val logPath = currentVersion?.getLatestLog()?.absolutePath
+        if (logPath != null) {
+            screenBackStackModel.mainScreen.navigateTo(NormalNavKey.LogView(logPath))
+        } else {
+            eventViewModel.sendToast(androidText("No log file yet - start the game once"))
+        }
+    }
+
     val actions = AerixActions(
         launch = { version ->
             sound.launch()
             eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(version))
         },
         select = { version -> VersionsManager.saveVersion(version) },
-        openDownload = toDiscoverScreen,
+        openDownloadPage = openDownloadPage,
         openAccountsUpstream = toSkinsScreen,
-        openSettingsUpstream = toSettingsScreen,
+        openSettingsPage = openSettingsPage,
         openVersionsUpstream = toLibraryScreen,
-        openInstanceSettings = { version ->
-            screenBackStackModel.mainScreen.navigateTo(
-                screenKey = NestedNavKey.VersionSettings(version),
-                useClassEquality = true
-            )
-        },
-        openExport = { version ->
-            screenBackStackModel.mainScreen.removeAndNavigateTo(
-                remove = NestedNavKey.VersionSettings::class,
-                screenKey = NestedNavKey.VersionExport(version),
-                useClassEquality = true
-            )
-        },
+        openVersionPage = openVersionPage,
+        openLogView = openLogView,
         openFolder = { file ->
             eventViewModel.sendEvent(
                 EventViewModel.Event.OpenFileManager(rootPath = file.absolutePath)
@@ -301,7 +364,10 @@ fun MainScreen(
         LocalAerixSound provides sound
     ) {
         if (inUpstreamScreen) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            AerixGlassHost(
+                palette = AerixSession.palette,
+                onBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() }
+            ) {
                 NavStateHost(rootKey = screenBackStackModel.mainScreen) {
                     NavigationUI(
                         modifier = Modifier.fillMaxSize(),
