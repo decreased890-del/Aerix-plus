@@ -187,7 +187,9 @@ fun AerixHome(
                             text = "Play",
                             modifier = Modifier.width(252.dp),
                             primary = true,
-                            enabled = currentVersion != null,
+                            // Always tappable: with no instance it opens the picker instead of
+                            // swallowing the tap on a disabled button.
+                            enabled = true,
                             leading = { PlayGlyph(size = 16.dp, color = palette.onPrimary) },
                             onClick = {
                                 val target = currentVersion
@@ -201,12 +203,20 @@ fun AerixHome(
                         )
                     }
                 } else {
-                    DashboardEditRail(
+                    Column(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = 14.dp),
-                        onAddClick = { addSheet = true }
-                    )
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        DashboardEditRail(onAddClick = { addSheet = true })
+                        Text(
+                            text = "Drag a widget to move it · tap it for size, media and colours",
+                            color = palette.textMuted,
+                            fontSize = 10.sp
+                        )
+                    }
 
                     GlassCapsule(
                         text = "Done",

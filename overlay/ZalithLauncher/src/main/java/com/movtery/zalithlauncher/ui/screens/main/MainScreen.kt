@@ -154,6 +154,17 @@ import com.movtery.zalithlauncher.ui.aerix.LocalAerixSound
 import com.movtery.zalithlauncher.ui.aerix.loadWidgets
 import com.movtery.zalithlauncher.ui.aerix.rememberAerixSound
 
+/**
+ * Mirrors the top of the upstream back stack into `currentKey` immediately after a push.
+ *
+ * [NavigationUI] only syncs the key while it is composed, which is a chicken-and-egg problem for a
+ * shell that replaces the launcher home screen. Doing it here keeps every navigation action
+ * observable no matter where it comes from.
+ */
+private fun ScreenBackStackViewModel.syncMainKey() {
+    mainScreen.currentKey = mainScreen.backStack.lastOrNull()
+}
+
 @Composable
 fun MainScreen(
     screenBackStackModel: ScreenBackStackViewModel,
@@ -184,6 +195,7 @@ fun MainScreen(
 
     val toMainScreen: () -> Unit = {
         screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
+        screenBackStackModel.syncMainKey()
     }
     val toDiscoverScreen: () -> Unit = {
         screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModPackScreen)
@@ -193,18 +205,21 @@ fun MainScreen(
             removes = screenBackStackModel.clearBeforeNavKeys,
             screenKey = NormalNavKey.VersionsManager
         )
+        screenBackStackModel.syncMainKey()
     }
     val toSkinsScreen: () -> Unit = {
         screenBackStackModel.mainScreen.navigateTo(
             screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
             useClassEquality = true
         )
+        screenBackStackModel.syncMainKey()
     }
     val toSettingsScreen: () -> Unit = {
         screenBackStackModel.mainScreen.removeAndNavigateTo(
             removes = screenBackStackModel.clearBeforeNavKeys,
             screenKey = screenBackStackModel.settingsScreen
         )
+        screenBackStackModel.syncMainKey()
     }
     val openFileManager: () -> Unit = {
         eventViewModel.sendEvent(
@@ -214,6 +229,15 @@ fun MainScreen(
         )
     }
 
+    // Track the real back stack here instead of trusting currentKey alone: NavigationUI only mirrors
+    // the stack into currentKey while it is composed, and it is only composed while an upstream
+    // screen is already open. That circular dependency meant every push (downloads, settings,
+    // accounts, web links, log view, version manager, ...) was invisible and taps looked dead.
+    val mainBackStack = screenBackStackModel.mainScreen.backStack
+    val backStackTop = mainBackStack.lastOrNull()
+    LaunchedEffect(backStackTop) {
+        screenBackStackModel.mainScreen.currentKey = backStackTop
+    }
     val mainScreenKey = screenBackStackModel.mainScreen.currentKey
     val inUpstreamScreen = mainScreenKey != null && mainScreenKey !is NormalNavKey.LauncherMain
 
@@ -250,11 +274,16 @@ fun MainScreen(
 
     fun goBack() {
         when {
+            inUpstreamScreen -> {
+                // Pop the top of the upstream stack (nested-aware). Popping the *first* entry used to
+                // remove the launcher home key and strand the user on an unreachable screen.
+                onBack(mainBackStack)
+                screenBackStackModel.syncMainKey()
+            }
             routeStack.size > 1 -> {
                 forward = false
                 routeStack.removeAt(routeStack.lastIndex)
             }
-            inUpstreamScreen -> screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
         }
     }
 
@@ -269,6 +298,7 @@ fun MainScreen(
             AerixDownloadPage.FAVORITES -> screenBackStackModel.downloadFavoritesScreen
         }
         screenBackStackModel.navigateToDownload(target)
+        screenBackStackModel.syncMainKey()
     }
 
     val openSettingsPage: (AerixSettingsPage) -> Unit = { page ->
@@ -287,6 +317,7 @@ fun MainScreen(
             removes = screenBackStackModel.clearBeforeNavKeys,
             screenKey = screenBackStackModel.settingsScreen
         )
+        screenBackStackModel.syncMainKey()
     }
 
     val openVersionPage: (Version, AerixVersionPage) -> Unit = { version, page ->
@@ -295,6 +326,7 @@ fun MainScreen(
                 screenKey = NestedNavKey.VersionExport(version),
                 useClassEquality = true
             )
+            screenBackStackModel.syncMainKey()
         } else {
             val nested = NestedNavKey.VersionSettings(version)
             nested.clearWith(
@@ -316,6 +348,7 @@ fun MainScreen(
                 screenKey = nested,
                 useClassEquality = true
             )
+            screenBackStackModel.syncMainKey()
         }
     }
 
@@ -323,6 +356,7 @@ fun MainScreen(
         val logPath = currentVersion?.getLatestLog()?.absolutePath
         if (logPath != null) {
             screenBackStackModel.mainScreen.navigateTo(NormalNavKey.LogView(logPath))
+            screenBackStackModel.syncMainKey()
         } else {
             eventViewModel.sendToast(androidText("No log file yet - start the game once"))
         }
@@ -342,6 +376,7 @@ fun MainScreen(
         openLogView = openLogView,
         openWeb = { url ->
             screenBackStackModel.mainScreen.navigateTo(NormalNavKey.WebScreen(url))
+            screenBackStackModel.syncMainKey()
         },
         openFolder = { file ->
             eventViewModel.sendEvent(
@@ -362,7 +397,9 @@ fun MainScreen(
         notify = { message -> eventViewModel.sendToast(androidText(message)) }
     )
 
-    BackHandler(enabled = true) { goBack() }
+    // Only intercept back when there is something to go back to, so the system can still exit
+    // the launcher from the home screen.
+    BackHandler(enabled = inUpstreamScreen || routeStack.size > 1) { goBack() }
 
     CompositionLocalProvider(
         LocalAerixPalette provides AerixSession.palette,
@@ -371,7 +408,10 @@ fun MainScreen(
         if (inUpstreamScreen) {
             AerixGlassHost(
                 palette = AerixSession.palette,
-                onBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() }
+                onBack = {
+                    onBack(mainBackStack)
+                    screenBackStackModel.syncMainKey()
+                }
             ) {
                 NavStateHost(rootKey = screenBackStackModel.mainScreen) {
                     NavigationUI(
@@ -422,16 +462,20 @@ fun MainScreen(
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            TaskMenu(
-                isExpanded = isTaskMenuExpanded,
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(0.34f)
-                    .align(Alignment.CenterStart)
-                    .padding(all = 8.dp)
-            ) {
-                changeTasksExpandedState()
+        // Only put a full size layer on top of the shell while the task drawer can actually show:
+        // nothing in the overlay should ever sit above the UI and eat taps.
+        if (isTaskMenuExpanded) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                TaskMenu(
+                    isExpanded = isTaskMenuExpanded,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.34f)
+                        .align(Alignment.CenterStart)
+                        .padding(all = 8.dp)
+                ) {
+                    changeTasksExpandedState()
+                }
             }
         }
     }

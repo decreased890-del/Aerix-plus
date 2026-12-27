@@ -106,7 +106,7 @@ private fun PageFrame(
     actions: AerixActions,
     onNavigate: (AerixRoute) -> Unit,
     onBack: () -> Unit,
-    playEnabled: Boolean = version != null,
+    playEnabled: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit
 ) {

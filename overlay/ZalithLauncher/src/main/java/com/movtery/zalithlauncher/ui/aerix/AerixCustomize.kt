@@ -88,7 +88,7 @@ fun BackgroundsPage(
         selected = AerixRoute.BACKGROUNDS,
         onSelectTab = onNavigate,
         playLabel = "Play",
-        playEnabled = version != null,
+        playEnabled = true,
         onPlay = {
             if (version != null) actions.launch(version) else actions.notify("Choose an instance first")
         },
@@ -198,7 +198,7 @@ fun EditDashboardPage(
         selected = AerixRoute.EDIT,
         onSelectTab = onNavigate,
         playLabel = "Play",
-        playEnabled = version != null,
+        playEnabled = true,
         onPlay = {
             if (version != null) actions.launch(version) else actions.notify("Choose an instance first")
         }
@@ -328,16 +328,48 @@ private fun SmallIcon(iconRes: Int) {
     )
 }
 
-/** Copies the picked media into app storage and applies it, extracting a theme colour for images. */
-private fun applyWallpaper(context: Context, uri: Uri, isVideo: Boolean): Boolean = runCatching {
-    val target = File(context.filesDir, if (isVideo) "aerix_wallpaper.mp4" else "aerix_wallpaper.img")
+/**
+ * Copies a picked media uri into app storage without touching the bytes (so imports keep their
+ * original resolution). Writes through a temporary file first: a half-written wallpaper would
+ * otherwise leave the launcher with a broken background.
+ */
+fun copyPickedMedia(context: Context, uri: Uri, isVideo: Boolean): File? = runCatching {
+    val stamp = System.currentTimeMillis().toString(36)
+    val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull().orEmpty()
+    val extension = when {
+        !isVideo -> "img"
+        mime.contains("webm", true) || mime.contains("matroska", true) -> "webm"
+        else -> "mp4"
+    }
+    val target = File(context.filesDir, "aerix_wallpaper_$stamp.$extension")
+    val temp = File(context.filesDir, "aerix_wallpaper_$stamp.part")
     context.contentResolver.openInputStream(uri)?.use { input ->
-        target.outputStream().use { output -> input.copyTo(output) }
-    } ?: return false
-    val tint = if (isVideo) null else averageTint(target)
-    AerixSession.setWallpaper(target.absolutePath, isVideo, tint)
-    true
-}.getOrDefault(false)
+        temp.outputStream().use { output -> input.copyTo(output) }
+    } ?: return null
+    if (!temp.isFile || temp.length() < 512L) {
+        temp.delete()
+        return null
+    }
+    if (!temp.renameTo(target)) {
+        temp.copyTo(target, overwrite = true)
+        temp.delete()
+    }
+    // A new file name per import keeps the player and the bitmap cache from serving the old media.
+    context.filesDir.listFiles()?.forEach { file ->
+        if (file != target && file.name.startsWith("aerix_wallpaper")) {
+            runCatching { file.delete() }
+        }
+    }
+    target
+}.getOrNull()
+
+/** Copies the picked media into app storage and applies it, extracting a theme colour for images. */
+private fun applyWallpaper(context: Context, uri: Uri, isVideo: Boolean): Boolean {
+    val file = copyPickedMedia(context, uri, isVideo) ?: return false
+    val tint = if (isVideo) null else averageTint(file)
+    AerixSession.setWallpaper(file.absolutePath, isVideo, tint, origin = null)
+    return true
+}
 
 /** Dominant colour of a bitmap, sampled coarsely so this stays instant on big images. */
 fun averageTint(file: File): Int? = runCatching {
